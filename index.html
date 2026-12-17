@@ -35,18 +35,16 @@
       <label><input type="checkbox" id="web" checked> 🌐 Сеть</label>
     </div>
   </div>
-  <div class="status" id="status">Загрузка нейросети (при первом запуске ~350 МБ)...</div>
+  <div class="status" id="status">Подключение модулей...</div>
   <div class="chat" id="chat"></div>
   <div class="input-wrap">
     <div class="input-box">
-      <textarea id="prompt" rows="1" placeholder="Подождите загрузку..." disabled></textarea>
-      <button class="send" id="send" disabled>↑</button>
+      <textarea id="prompt" rows="1" placeholder="Задайте любой вопрос..."></textarea>
+      <button class="send" id="send">↑</button>
     </div>
   </div>
 
   <script type="module">
-    import { pipeline } from 'https://jsdelivr.net';
-
     const statusEl = document.getElementById('status');
     const chatEl = document.getElementById('chat');
     const promptEl = document.getElementById('prompt');
@@ -55,45 +53,97 @@
     let generator = null;
     let history = [];
 
-    document.getElementById('clear').onclick = () => { history = []; chatEl.innerHTML = ''; };
+    document.getElementById('clear').onclick = () => {
+      history = [];
+      chatEl.innerHTML = '';
+    };
+
+    const WIKI_API = 'https://' + 'ru.wikipedia.org/w/api.php';
+    const WIKI_REST = 'https://' + 'ru.wikipedia.org/api/rest_v1/page/summary/';
+    const DDG_API = 'https://' + 'https://duckduckgo.com';
+    const CDN_LIB = 'https://' + 'cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2';
 
     async function searchWeb(q) {
-      const clean = q.replace(/^(кто такой|что такое|расскажи про|найди|когда|сколько|где|почему|как)\s+/i, '').replace(/[?!.]+$/, '').trim();
+      const clean = q
+        .replace(/^(кто такой|кто такая|что такое|расскажи про|найди|когда родился|сколько|где находится|почему|как работает)\b\s*/i, '')
+        .replace(/[?!.]+$/, '')
+        .trim();
+
+      if (!clean) return null;
+
       try {
-        const r1 = await fetch(`https://wikipedia.org{encodeURIComponent(clean)}&format=json&origin=*&srlimit=1`);
+        const r1 = await fetch(`${WIKI_API}?action=query&list=search&srsearch=${encodeURIComponent(clean)}&format=json&origin=*&srlimit=1`);
         const d1 = await r1.json();
         if (d1?.query?.search?.length) {
           const title = d1.query.search[0].title;
-          const r2 = await fetch(`https://wikipedia.org{encodeURIComponent(title)}`);
+          const r2 = await fetch(`${WIKI_REST}${encodeURIComponent(title)}`);
           const d2 = await r2.json();
-          if (d2?.extract) return { text: d2.extract, title: d2.title, url: d2.content_urls?.desktop?.page || '' };
+          if (d2?.extract) {
+            return {
+              text: d2.extract,
+              title: `Википедия: ${d2.title}`,
+              url: d2.content_urls?.desktop?.page || ''
+            };
+          }
         }
-      } catch (e) {}
+
+        const r3 = await fetch(`${DDG_API}?q=${encodeURIComponent(clean)}&format=json&no_html=1`);
+        const d3 = await r3.json();
+        if (d3?.AbstractText) {
+          return {
+            text: d3.AbstractText,
+            title: d3.Heading || 'DuckDuckGo',
+            url: d3.AbstractURL || ''
+          };
+        }
+      } catch (e) {
+        console.warn('Ошибка поиска:', e);
+      }
       return null;
     }
 
     async function init() {
+      let progressStarted = false;
+
+      const fallbackTimer = setTimeout(() => {
+        if (!progressStarted && !generator) {
+          statusEl.style.color = '#38bdf8';
+          statusEl.textContent = 'Активен режим быстрого поиска в сети (нейросеть грузится в фоне)';
+        }
+      }, 10000);
+
       try {
+        const { pipeline, env } = await import(CDN_LIB);
+        try {
+          await caches.open('transformers-cache');
+        } catch (cacheErr) {
+          env.useBrowserCache = false;
+        }
+
+        statusEl.textContent = 'Загрузка нейросети Qwen 2.5 (~350 МБ)...';
         generator = await pipeline('text-generation', 'onnx-community/Qwen2.5-0.5B-Instruct', {
           dtype: 'q4',
           progress_callback: (p) => {
-            if (p.status === 'progress') statusEl.textContent = `Загрузка модели: ${Math.round(p.progress)}%`;
+            if (p.status === 'progress') {
+              progressStarted = true;
+              statusEl.style.color = '#f59e0b';
+              statusEl.textContent = `Загрузка весов ИИ: ${Math.round(p.progress)}%`;
+            }
           }
         });
+        clearTimeout(fallbackTimer);
         statusEl.classList.add('ready');
-        statusEl.textContent = 'Нейросеть готова к работе';
-        promptEl.disabled = false;
-        promptEl.placeholder = 'Напишите сообщение...';
-        sendBtn.disabled = false;
+        statusEl.textContent = 'Нейросеть Qwen 2.5 + поиск в сети готовы';
       } catch (err) {
-        statusEl.style.color = '#ef4444';
-        statusEl.textContent = 'Ошибка запуска: ' + err.message;
+        clearTimeout(fallbackTimer);
+        statusEl.style.color = '#38bdf8';
+        statusEl.textContent = 'Режим поиска в интернете активен (локальный ИИ недоступен в этом браузере)';
       }
     }
 
     async function send() {
       const text = promptEl.value.trim();
-      if (!text || !generator) return;
+      if (!text) return;
 
       const uRow = document.createElement('div');
       uRow.className = 'msg user';
@@ -107,7 +157,7 @@
 
       const aRow = document.createElement('div');
       aRow.className = 'msg';
-      aRow.innerHTML = `<div class="avatar">AI</div><div class="ai-box"><div class="b-area"></div><div class="t-area">Думаю...</div><div class="s-area"></div></div>`;
+      aRow.innerHTML = `<div class="avatar">AI</div><div class="ai-box"><div class="b-area"></div><div class="t-area">Ищу ответ...</div><div class="s-area"></div></div>`;
       chatEl.appendChild(aRow);
       chatEl.scrollTop = chatEl.scrollHeight;
 
@@ -120,119 +170,50 @@
         bArea.innerHTML = `<span class="badge">🔍 Поиск в сети...</span>`;
         info = await searchWeb(text);
         bArea.innerHTML = info
-          ? `<span class="badge">🌐 Википедия: ${info.title}</span>`
-          : `<span class="badge" style="color:#999;background:#333;">Без поиска в сети</span>`;
+          ? `<span class="badge">🌐 ${info.title}</span>`
+          : `<span class="badge" style="color:#999;background:#333;">В энциклопедии не найдено</span>`;
       }
 
-      const content = info ? `Факты из интернета:\n"${info.text}"\n\nОтветь на вопрос: ${text}` : text;
-      const msgs = [
-        { role: 'system', content: 'Ты полезный ИИ-ассистент. Отвечай кратко и по делу на русском языке.' },
-        ...history.slice(-4),
-        { role: 'user', content }
-      ];
-
-      try {
-        const out = await generator(msgs, { max_new_tokens: 250, temperature: 0.6 });
-        const reply = out[0].generated_text.at(-1).content;
-        tArea.textContent = reply;
-        if (info?.url) sArea.innerHTML = `<a class="src" href="${info.url}" target="_blank">↗ Источник</a>`;
-        history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
-      } catch (err) {
-        tArea.textContent = 'Ошибка: ' + err.message;
-      } finally {
-        promptEl.disabled = false;
-        sendBtn.disabled = false;
-        chatEl.scrollTop = chatEl.scrollHeight;
+      if (generator) {
+        tArea.textContent = 'Генерирую ответ...';
+        const content = info ? `Факты из интернета:\n"${info.text}"\n\nОтветь на вопрос: ${text}` : text;
+        const msgs = [
+          { role: 'system', content: 'Ты полезный ИИ-ассистент. Отвечай кратко и по делу на русском языке.' },
+          ...history.slice(-4),
+          { role: 'user', content }
+        ];
+        try {
+          const out = await generator(msgs, { max_new_tokens: 250, temperature: 0.6 });
+          const reply = out[0].generated_text.at(-1).content;
+          tArea.textContent = reply;
+          history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
+        } catch (err) {
+          tArea.textContent = info ? info.text : 'Ошибка генерации: ' + err.message;
+        }
+      } else {
+        tArea.textContent = info
+          ? info.text
+          : 'Нейросеть ещё загружается в память браузера, а точной статьи по этому запросу в сети не нашлось. Попробуйте спросить о каком-либо факте, событии или термине.';
       }
+
+      if (info?.url) {
+        sArea.innerHTML = `<a class="src" href="${info.url}" target="_blank" rel="noopener">↗ Открыть источник</a>`;
+      }
+
+      promptEl.disabled = false;
+      sendBtn.disabled = false;
+      chatEl.scrollTop = chatEl.scrollHeight;
     }
 
     sendBtn.onclick = send;
-    promptEl.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+    promptEl.onkeydown = (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        send();
+      }
+    };
+
     init();
   </script>
 </body>
 </html>
-chatWrapper.appendChild(row);
-chatContainer.scrollTop = chatContainer.scrollHeight;
-return {
-searchStatus: row.querySelector('.search-status'),
-answerText: row.querySelector('.answer-text'),
-sourceArea: row.querySelector('.source-area')
-};
-}
-async function initAI() {
-try {
-generator = await pipeline('text-generation', 'onnx-community/Qwen2.5-0.5B-Instruct', {
-dtype: 'q4',
-progress_callback: (info) => {
-if (info.status === 'progress') {
-statusBar.textContent = Загрузка нейросети: ${Math.round(info.progress)}%;
-}
-}
-});
-statusBar.classList.add('ready');
-statusBar.textContent = 'Нейросеть готова к работе';
-promptEl.disabled = false;
-promptEl.placeholder = 'Напишите сообщение...';
-sendBtn.disabled = false;
-} catch (err) {
-statusBar.textContent = 'Ошибка загрузки: ' + err.message;
-}
-}
-async function handleSend() {
-const text = promptEl.value.trim();
-if (!text || !generator) return;
-appendUserMessage(text);
-promptEl.value = '';
-promptEl.style.height = 'auto';
-promptEl.disabled = true;
-sendBtn.disabled = true;
-const aiUI = createAIMessage();
-let webContext = null;
-if (useWebCheckbox.checked) {
-aiUI.searchStatus.innerHTML = <span class="search-badge">🔍 Поиск в сети...</span>;
-aiUI.answerText.textContent = 'Анализирую данные...';
-webContext = await searchInternet(text);
-if (webContext) {
-aiUI.searchStatus.innerHTML = <span class="search-badge">🌐 ${webContext.sourceTitle}</span>;
-} else {
-aiUI.searchStatus.innerHTML = <span class="search-badge" style="color:#9b9b9b;background:rgba(255,255,255,0.05);">Ответ без поиска</span>;
-}
-}
-const userPrompt = webContext
-? Используй эти факты из интернета для точного ответа:\n"${webContext.text}"\n\nВопрос: ${text}
-: text;
-const messages = [
-{ role: 'system', content: 'Ты полезный ИИ-ассистент. Отвечай кратко, понятно и на русском языке.' },
-...chatHistory.slice(-4),
-{ role: 'user', content: userPrompt }
-];
-try {
-const output = await generator(messages, {
-max_new_tokens: 300,
-temperature: 0.6,
-repetition_penalty: 1.15
-});
-const reply = output[0].generated_text.at(-1).content;
-aiUI.answerText.textContent = reply;
-if (webContext?.sourceUrl) {
-aiUI.sourceArea.innerHTML = <a class="source-link" href="${webContext.sourceUrl}" target="_blank" rel="noopener">↗ Источник</a>;
-}
-chatHistory.push({ role: 'user', content: text });
-chatHistory.push({ role: 'assistant', content: reply });
-} catch (err) {
-aiUI.answerText.textContent = 'Ошибка генерации: ' + err.message;
-} finally {
-promptEl.disabled = false;
-sendBtn.disabled = false;
-chatContainer.scrollTop = chatContainer.scrollHeight;
-}
-}
-sendBtn.addEventListener('click', handleSend);
-promptEl.addEventListener('keydown', (e) => {
-if (e.key === 'Enter' && !e.shiftKey) {
-e.preventDefault();
-handleSend();
-}
-});
-initAI();
