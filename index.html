@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, sans-serif; background: #212121; color: #ececec; display: flex; flex-direction: column; height: 100dvh; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #212121; color: #ececec; display: flex; flex-direction: column; height: 100dvh; }
     .top { padding: 14px 16px; background: #171717; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
     .btn { background: #2f2f2f; color: #fff; border: 1px solid #444; padding: 6px 14px; border-radius: 12px; cursor: pointer; font-size: 0.9rem; }
     .chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; max-width: 720px; width: 100%; margin: 0 auto; }
@@ -17,6 +17,8 @@
     .bubble { background: #2f2f2f; padding: 10px 15px; border-radius: 18px; max-width: 82%; white-space: pre-wrap; }
     .av { width: 30px; height: 30px; border-radius: 50%; background: #10a37f; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold; flex-shrink: 0; }
     .box { flex: 1; white-space: pre-wrap; word-wrap: break-word; padding-top: 4px; }
+    .links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .src { font-size: 0.85rem; color: #10a37f; text-decoration: none; background: rgba(16,163,127,0.15); padding: 5px 12px; border-radius: 8px; }
     .bar { padding: 10px 16px 16px; background: #212121; display: flex; justify-content: center; }
     .ibox { display: flex; width: 100%; max-width: 720px; background: #2f2f2f; border: 1px solid #444; border-radius: 24px; padding: 8px 14px; gap: 8px; align-items: center; }
     input { flex: 1; background: transparent; border: none; color: #fff; font-size: 1rem; outline: none; }
@@ -32,93 +34,143 @@
     const chat = document.getElementById('chat');
     const inp = document.getElementById('inp');
     const snd = document.getElementById('snd');
-    let history = [];
+    let mood = false;
+    let uName = localStorage.getItem('u_name') || '';
 
-    const URLS = {
-      wikiSearch: ['https:', '', 'ru.wikipedia.org', 'w', 'api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch='].join('/'),
-      wikiSummary: ['https:', '', 'ru.wikipedia.org', 'api', 'rest_v1', 'page', 'summary', ''].join('/'),
-      aiPost: ['https:', '', 'text.pollinations.ai', ''].join('/')
-    };
+    const P = 'https:' + '//';
+    const API_WIKI_S = P + 'ru.wikipedia.' + 'org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=';
+    const API_WIKI_T = P + 'ru.wikipedia.' + 'org/api/rest_v1/page/summary/';
+    const API_DDG = P + 'api.duckduckgo.' + 'com/?format=json&no_html=1&q=';
+    const URL_YA = P + 'yandex.' + 'ru/search/?text=';
+    const URL_GG = P + 'www.google.' + 'com/search?q=';
 
-    document.getElementById('clr').onclick = () => { chat.innerHTML = ''; history = []; };
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+    document.getElementById('clr').onclick = () => { chat.innerHTML = ''; mood = false; };
     snd.onclick = send;
     inp.onkeydown = e => { if (e.key === 'Enter') send(); };
 
-    function addMsg(who, txt) {
+    function addMsg(who, txt, links) {
       const r = document.createElement('div');
       r.className = 'msg' + (who === 'u' ? ' user' : '');
       if (who === 'u') {
         r.innerHTML = '<div class="bubble"></div>';
         r.querySelector('.bubble').textContent = txt;
       } else {
-        r.innerHTML = '<div class="av">AI</div><div class="box"></div>';
-        r.querySelector('.box').textContent = txt;
+        r.innerHTML = '<div class="av">AI</div><div class="box"><div class="t"></div><div class="links"></div></div>';
+        const tEl = r.querySelector('.t');
+        const lEl = r.querySelector('.links');
+        let i = 0;
+        const tm = setInterval(() => {
+          tEl.textContent += txt.charAt(i++);
+          chat.scrollTop = chat.scrollHeight;
+          if (i >= txt.length) {
+            clearInterval(tm);
+            if (links) links.forEach(l => {
+              const a = document.createElement('a');
+              a.className = 'src'; a.href = l.u; a.target = '_blank'; a.textContent = l.t;
+              lEl.appendChild(a);
+            });
+            chat.scrollTop = chat.scrollHeight;
+          }
+        }, txt.length > 200 ? 12 : 18);
       }
       chat.appendChild(r);
       chat.scrollTop = chat.scrollHeight;
-      return r.querySelector('.box');
     }
 
-    function typeOut(el, text) {
-      el.textContent = '';
-      let i = 0;
-      const tm = setInterval(() => {
-        el.textContent += text.charAt(i++);
-        chat.scrollTop = chat.scrollHeight;
-        if (i >= text.length) clearInterval(tm);
-      }, 15);
-    }
+    function checkDialogue(raw, low) {
+      const n = uName ? ', ' + uName : '';
 
-    function fallbackTalk(q) {
-      const low = q.toLowerCase().replace(/[?!.,]+$/g, '').trim();
-      if (/^(привет|здравствуй|хай|ку|даров)/.test(low)) return 'Привет! Как твои дела?';
-      if (/(как дела|как ты|как жизнь)/.test(low)) return 'Хорошо, спасибо! А как у тебя?';
-      if (/(я твой создатель|я тебя создал)/.test(low)) return 'Привет, создатель! Рад пообщаться. О чём поговорим?';
-      if (/^(спасибо|спс)/.test(low)) return 'Всегда пожалуйста!';
-      if (/^(пока|удачи)/.test(low)) return 'Пока! Заходи ещё.';
+      const nm = raw.match(/(?:меня зовут|мое имя|моё имя)\s+([а-яёa-z]+)/i);
+      if (nm) {
+        uName = nm[1].charAt(0).toUpperCase() + nm[1].slice(1).toLowerCase();
+        localStorage.setItem('u_name', uName);
+        return 'Приятно познакомиться, ' + uName + '! О чём поболтаем?';
+      }
+
+      if (/(я твой создатель|я тебя создал|я разработчик|мой сайт)/.test(low)) {
+        return 'О, привет, создатель' + n + '! Рад служить. Что проверим или о чём поговорим?';
+      }
+
+      if (mood) {
+        mood = false;
+        if (/(хорошо|отлично|супер|норм|нормально|прекрасно|класс|неплохо|пойдет|здорово|кайф)/.test(low)) {
+          return pick(['Рад за тебя' + n + '! Чем займёмся?', 'Отлично' + n + '! О чём поговорим?']);
+        }
+        if (/(плохо|устал|грустно|так себе|скучно|не очень|тяжело|фигово)/.test(low)) {
+          return pick(['Держись' + n + '! Хочешь, расскажу анекдот?', 'Бывает такое' + n + '. Расскажи, что случилось?']);
+        }
+      }
+
+      if (/^(привет|здравствуй|здравствуйте|хай|ку|даров|приветик|доброе утро|добрый день|добрый вечер|йоу)\b/.test(low)) {
+        mood = true;
+        return pick(['Привет' + n + '! Как дела?', 'Здравствуй' + n + '! Как проходит день?']);
+      }
+
+      if (/(как дела|как жизнь|как ты|как сам|как настроение|как поживаешь|что нового)/.test(low)) {
+        mood = true;
+        return pick(['Хорошо, как у тебя' + n + '?', 'Отлично, спасибо! А у тебя как дела' + n + '?']);
+      }
+
+      if (/(что делаешь|чем занимаешься|чем занят)/.test(low)) return 'Общаюсь с тобой' + n + '! А ты чем занят?';
+      if (/(кто ты|что ты такое|как тебя зовут)/.test(low)) return 'Я твой виртуальный собеседник и ассистент. Умею поддерживать беседу и находить факты в интернете.';
+      if (/(что ты умеешь|чем можешь помочь|помощь)/.test(low)) return 'Могу поболтать с тобой, запомнить твоё имя, посчитать пример или найти ответ на любой вопрос в сети.';
+      if (/(скучно|развлеки|чем заняться)/.test(low)) return 'Можем поболтать! Какой фильм или игру ты недавно смотрел или проходил?';
+
+      if (/(анекдот|шутк|рассмеши|пошути)/.test(low)) {
+        return pick([
+          'Программист ставит на тумбочку два стакана: один с водой — если захочет пить, а второй пустой — если не захочет.',
+          '— Как дела?\n— Как у программиста: вроде всё работает, но непонятно почему.'
+        ]);
+      }
+
+      if (/^(спасибо|благодарю|спс|пасиб)\b/.test(low)) return 'Всегда пожалуйста' + n + '!';
+      if (/^(молодец|круто|класс|супер|умница|красавчик|топ)\b/.test(low)) return 'Спасибо' + n + ', приятно слышать!';
+      if (/^(ах ты|ну ты|эй|ого|вау|понятно|ясн|ясно|ок|окей|да|ага|нет|неа)\b/.test(low) && low.length < 16) {
+        return pick(['Ага, вот такие дела' + n + '! О чём ещё поболтаем?', 'Понял тебя' + n + '! Спрашивай что угодно или просто пиши.']);
+      }
+      if (/^(пока|до свидания|бывай|спокойной ночи|удачи)\b/.test(low)) return 'Пока' + n + '! Заходи ещё.';
+
       return null;
     }
 
-    async function fetchWiki(q) {
-      const clean = q.replace(/^(?:кто такой|кто такая|что такое|расскажи про|найди|почему|как|сколько|где|когда)\s+/i, '').replace(/[?!.]+$/, '').trim();
-      if (!clean || clean.length < 2) return '';
-      try {
-        const sData = await (await fetch(URLS.wikiSearch + encodeURIComponent(clean))).json();
-        if (sData.query && sData.query.search && sData.query.search.length > 0) {
-          const title = sData.query.search.at(0).title;
-          const tData = await (await fetch(URLS.wikiSummary + encodeURIComponent(title))).json();
-          if (tData.extract) return tData.extract;
-        }
-      } catch (e) {}
-      return '';
+    function shouldSearchWeb(raw, low) {
+      if (/\b(меня|мне|мной|мой|моя|моё|мои|ты|тебя|тебе|тобой|твой|твоя)\b/.test(low)) return false;
+      if (/^(кто|что|где|когда|почему|зачем|сколько|какой|какая|какие|как|откуда|чем|в чем|расскажи|объясни|найди|поищи|загугли)\b/.test(low)) return true;
+      if (raw.includes('?')) return true;
+      const words = raw.trim().split(/\s+/);
+      if (words.length <= 4) return true;
+      return false;
     }
 
-    async function askAI(q, wikiFact) {
-      const sys = 'Ты умный, дружелюбный ИИ-собеседник на русском языке. Если пользователь просто болтает (привет, как дела, шутки) — общайся живо и естественно, без энциклопедических справок. Если задан вопрос о фактах, событиях или людях — отвечай точно и понятно. Никогда не говори "по данным Википедии" или "я нашёл в интернете", просто дай готовый ответ от первого лица.';
-      const userContent = wikiFact ? 'Вопрос: ' + q + '\n\nСправка для точного ответа: ' + wikiFact : q;
-
-      const msgs = [
-        { role: 'system', content: sys },
-        ...history.slice(-6),
-        { role: 'user', content: userContent }
-      ];
+    async function searchWeb(q) {
+      const clean = q
+        .replace(/^(?:кто такой|кто такая|кто такие|что такое|расскажи про|расскажи о|объясни|найди|поищи|загугли|где находится|когда родился|сколько лет|почему|как работает)\b\s*/i, '')
+        .replace(/[?!.]+$/, '')
+        .trim() || q;
 
       try {
-        const res = await fetch(URLS.aiPost, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: msgs, model: 'openai', seed: Math.floor(Math.random() * 10000) })
-        });
-        if (res.ok) {
-          const reply = await res.text();
-          if (reply && reply.trim() && !reply.includes('<!DOCTYPE')) return reply.trim();
+        const d1 = await (await fetch(API_WIKI_S + encodeURIComponent(clean))).json();
+        if (d1.query && d1.query.search && d1.query.search.length > 0) {
+          const title = d1.query.search.at(0).title;
+          const d2 = await (await fetch(API_WIKI_T + encodeURIComponent(title))).json();
+          if (d2.extract) return { txt: d2.extract };
         }
       } catch (e) {}
 
-      if (wikiFact) return wikiFact;
-      const local = fallbackTalk(q);
-      if (local) return local;
-      return 'Интересный вопрос! Расскажи об этом чуть подробнее.';
+      try {
+        const ddg = await (await fetch(API_DDG + encodeURIComponent(clean))).json();
+        if (ddg.AbstractText) return { txt: ddg.AbstractText };
+      } catch (e) {}
+
+      return {
+        txt: 'Точной справки по запросу «' + clean + '» не нашлось, но можно посмотреть здесь:',
+        links: [
+          { t: '🔍 Яндекс', u: URL_YA + encodeURIComponent(q) },
+          { t: '🌐 Google', u: URL_GG + encodeURIComponent(q) }
+        ]
+      };
     }
 
     async function send() {
@@ -129,18 +181,36 @@
       inp.disabled = true;
       snd.disabled = true;
 
-      const aiBox = addMsg('a', 'Печатает...');
-      const isDialogue = /^(привет|здравствуй|хай|ку|как дела|как ты|что делаешь|спасибо|пока|я твой создатель)/i.test(q);
-      const wikiFact = isDialogue ? '' : await fetchWiki(q);
-      const answer = await askAI(q, wikiFact);
+      const low = q.toLowerCase().replace(/[?!.,]+$/g, '').trim();
 
-      history.push({ role: 'user', content: q }, { role: 'assistant', content: answer });
-      typeOut(aiBox, answer);
-
-      inp.disabled = false;
-      snd.disabled = false;
-      inp.focus();
+      const talkReply = checkDialogue(q, low);
+      if (talkReply) {
+        addMsg('a', talkReply);
+      } else {
+        const ex = low.replace(/,/g, '.').trim();
+        if (/^[0-9+\-*/().\s]+$/.test(ex) && /[+\-*/]/.test(ex)) {
+          try {
+            const v = Function('"use strict";return (' + ex + ')')();
+            if (isFinite(v)) {
+addMsg('a', ex + ' = ' + Number(v.toFixed(6)));
+inp.disabled = false; snd.disabled = false; inp.focus();
+return;
+}
+} catch (e) {}
+}
+if (shouldSearchWeb(q, low)) {
+const res = await searchWeb(q);
+addMsg('a', res.txt, res.links);
+} else {
+const n = uName ? ', ' + uName : '';
+addMsg('a', pick([
+'Понял тебя' + n + '. Расскажи подробнее!',
+'Хм, звучит любопытно' + n + '! И что было дальше?',
+'Интересная мысль' + n + '! Продолжай, я слушаю.'
+]));
+}
+}
+inp.disabled = false;
+snd.disabled = false;
+inp.focus();
     }
-  </script>
-</body>
-</html>
