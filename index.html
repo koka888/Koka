@@ -47,35 +47,27 @@
     inp.onkeydown = e => { if (e.key === 'Enter') send(); };
 
     function addUser(t) {
-      const r = document.createElement('div');
-      r.className = 'msg user';
-      r.innerHTML = '<div class="bubble"></div>';
-      r.querySelector('.bubble').textContent = t;
+      const r = document.createElement('div'); r.className = 'msg user';
+      r.innerHTML = '<div class="bubble"></div>'; r.querySelector('.bubble').textContent = t;
       chat.appendChild(r); chat.scrollTop = chat.scrollHeight;
     }
 
     function addAI() {
-      const r = document.createElement('div');
-      r.className = 'msg';
+      const r = document.createElement('div'); r.className = 'msg';
       r.innerHTML = '<div class="av">AI</div><div class="box"><div class="t"><span class="dots"><span></span><span></span><span></span></span></div><div class="links"></div></div>';
-      chat.appendChild(r); chat.scrollTop = chat.scrollHeight;
-      return r;
+      chat.appendChild(r); chat.scrollTop = chat.scrollHeight; return r;
     }
 
     function typeText(row, txt, links) {
       return new Promise(res => {
         const tEl = row.querySelector('.t'), lEl = row.querySelector('.links');
-        tEl.textContent = ''; tEl.classList.add('cur');
-        let i = 0;
+        tEl.textContent = ''; tEl.classList.add('cur'); let i = 0;
         const tm = setInterval(() => {
-          tEl.textContent += txt.charAt(i++);
-          chat.scrollTop = chat.scrollHeight;
+          tEl.textContent += txt.charAt(i++); chat.scrollTop = chat.scrollHeight;
           if (i >= txt.length) {
             clearInterval(tm); tEl.classList.remove('cur');
             if (links) links.forEach(l => {
-              const a = document.createElement('a');
-              a.className = 'src'; a.href = l.u; a.target = '_blank'; a.textContent = l.t;
-              lEl.appendChild(a);
+              const a = document.createElement('a'); a.className = 'src'; a.href = l.u; a.target = '_blank'; a.textContent = l.t; lEl.appendChild(a);
             });
             chat.scrollTop = chat.scrollHeight; res();
           }
@@ -85,138 +77,62 @@
 
     function chatLogic(raw, low) {
       const n = uName ? ', ' + uName : '';
-
       const nm = raw.match(/(?:меня зовут|мое имя|моё имя)\s+([а-яёa-z]+)/i);
-      if (nm) {
-        uName = nm[1][0].toUpperCase() + nm[1].slice(1).toLowerCase();
-        localStorage.setItem('ai_uname', uName);
-        return 'Очень приятно, ' + uName + '! Запомнил. О чём поболтаем?';
-      }
-
+      if (nm) { uName = nm[1][0].toUpperCase() + nm[1].slice(1).toLowerCase(); localStorage.setItem('ai_uname', uName); return 'Очень приятно, ' + uName + '! О чём поболтаем?'; }
       if (state === 'mood') {
         state = '';
-        if (/(хорошо|отлично|супер|норм|нормально|прекрасно|класс|неплохо|пойдет|здорово|кайф)/.test(low)) {
-          return pick(['Рад за тебя' + n + '! Какие планы на сегодня?', 'Отлично' + n + '! Чем сейчас занимаешься?', 'Здорово! Если захочется поболтать или поспорить — я тут.']);
-        }
-        if (/(плохо|устал|грустно|так себе|скучно|не очень|тяжело|фигово|болею)/.test(low)) {
-          return pick(['Держись' + n + ', всё наладится! Хочешь, расскажу шутку или просто поболтаем?', 'Бывают такие дни' + n + '. Расскажи, что случилось, если хочешь выговориться.']);
-        }
+        if (/(хорошо|отлично|супер|норм|нормально|прекрасно|класс|неплохо|пойдет|здорово|кайф)/.test(low)) return pick(['Рад за тебя' + n + '! Какие планы на сегодня?', 'Отлично' + n + '! Чем сейчас занимаешься?']);
+        if (/(плохо|устал|грустно|так себе|скучно|не очень|тяжело|фигово|болею)/.test(low)) return pick(['Держись' + n + ', всё наладится! Хочешь шутку?', 'Бывают такие дни' + n + '. Расскажи, что случилось?']);
       }
-
-      if (/^(привет|здравствуй|здравствуйте|хай|ку|даров|приветик|доброе утро|добрый день|добрый вечер|йоу)\b/.test(low)) {
-        state = 'mood';
-        return pick(['Привет' + n + '! Как дела?', 'Здравствуй' + n + '! Как проходит твой день?', 'Привет' + n + '! Рад тебя видеть, как настроение?']);
-      }
-
-      if (/(как дела|как жизнь|как ты|как сам|как настроение|как поживаешь|что нового)/.test(low)) {
-        state = 'mood';
-        return pick(['Хорошо, как у тебя' + n + '?', 'Отлично, спасибо! А у тебя как дела' + n + '?', 'Супер' + n + '! Как сам?']);
-      }
-
-      if (/(что делаешь|чем занимаешься|чем занят)/.test(low)) {
-        return pick(['С тобой общаюсь' + n + '! А ты чем занят?', 'Отдыхаю в сети и жду твоих сообщений. Как твой день?']);
-      }
-
-      if (/(кто ты|что ты такое|как тебя зовут|твое имя|твоё имя)/.test(low)) {
-        return 'Я твой виртуальный собеседник. Люблю поболтать по душам, пошутить и помочь, если нужно что-то узнать.';
-      }
-
-      if (/(что ты умеешь|чем можешь помочь|помощь)/.test(low)) {
-        return 'Могу просто поболтать с тобой на любые темы, запомнить твоё имя («Меня зовут...»), рассказать анекдот или найти ответ на конкретный вопрос («Что такое...»).';
-      }
-
-      if (/(скучно|развлеки|чем заняться)/.test(low)) {
-        return pick([
-          'Можем поболтать! Расскажи, какой фильм или игру ты недавно проходил или смотрел?',
-          'Хочешь анекдот или загадку? Или можем обсудить какую-нибудь интересную тему!'
-        ]);
-      }
-
-      if (/(анекдот|шутк|рассмеши|пошути)/.test(low)) {
-        return pick([
-          'Программист ставит на тумбочку два стакана: один с водой — если захочет пить, а второй пустой — если не захочет.',
-          '— Как дела?\n— Как у программиста: вроде всё работает, но непонятно почему.',
-          'Искусственный интеллект не заменит людей, пока не научится делать вид, что усердно работает, когда мимо проходит начальник.'
-        ]);
-      }
-
-      if (/(люблю|нравится|обожаю)/.test(low)) {
-        return pick(['Это круто' + n + '! А что именно тебе в этом нравится больше всего?', 'Отличный вкус' + n + '! Давно этим увлекаешься?']);
-      }
-
-      if (/(ненавижу|бесит|раздражает)/.test(low)) {
-        return pick(['Понимаю тебя' + n + ', такое кого угодно выведет из себя. Что произошло?', 'Сочувствую' + n + '. Надеюсь, скоро всё наладится!']);
-      }
-
-      if (/^(спасибо|благодарю|спс|пасиб)\b/.test(low)) return pick(['Всегда пожалуйста' + n + '!', 'Не за что' + n + ', обращайся!']);
-      if (/^(молодец|круто|класс|супер|умница|красавчик|топ)\b/.test(low)) return pick(['Спасибо' + n + ', приятно слышать!', 'Стараюсь! О чём ещё поговорим?']);
-      if (/^(да|ага|угу|конечно|давай|согласен|точно)\b/.test(low) && low.length < 15) return pick(['Вот и отлично! Рассказывай дальше.', 'Договорились! Я весь во внимании.']);
-      if (/^(нет|неа|не надо|не хочу)\b/.test(low) && low.length < 15) return pick(['Хорошо, как скажешь' + n + '!', 'Понял, без проблем. О чём тогда поговорим?']);
-      if (/^(пока|до свидания|бывай|спокойной ночи|удачи)\b/.test(low)) return pick(['Пока' + n + '! Заходи ещё поболтать.', 'До встречи' + n + '! Хорошего отдыха!']);
-
+      if (/^(привет|здравствуй|здравствуйте|хай|ку|даров|приветик|доброе утро|добрый день|добрый вечер|йоу)\b/.test(low)) { state = 'mood'; return pick(['Привет' + n + '! Как дела?', 'Здравствуй' + n + '! Как проходит день?']); }
+      if (/(как дела|как жизнь|как ты|как сам|как настроение|как поживаешь|что нового)/.test(low)) { state = 'mood'; return pick(['Хорошо, как у тебя' + n + '?', 'Отлично, спасибо! А у тебя как дела' + n + '?']); }
+      if (/(что делаешь|чем занимаешься|чем занят)/.test(low)) return pick(['С тобой общаюсь' + n + '! А ты чем занят?', 'Жду твоих сообщений. Как твой день?']);
+      if (/(кто ты|что ты такое|как тебя зовут|твое имя|твоё имя)/.test(low)) return 'Я твой виртуальный собеседник. Люблю поболтать по душам, пошутить и помочь.';
+      if (/(что ты умеешь|чем можешь помочь|помощь)/.test(low)) return 'Могу просто поболтать, запомнить твоё имя («Меня зовут...»), рассказать шутку или найти ответ («Что такое...»).';
+      if (/(скучно|развлеки|чем заняться)/.test(low)) return 'Можем поболтать! Какой фильм или игру ты недавно смотрел или проходил?';
+      if (/(анекдот|шутк|рассмеши|пошути)/.test(low)) return pick(['Программист ставит на тумбочку два стакана: один с водой — если захочет пить, а второй пустой — если не захочет.', '— Как дела?\n— Как у программиста: вроде всё работает, но непонятно почему.']);
+      if (/(люблю|нравится|обожаю)/.test(low)) return 'Это круто' + n + '! А что именно тебе в этом нравится?';
+      if (/(ненавижу|бесит|раздражает)/.test(low)) return 'Понимаю тебя' + n + '. Что произошло?';
+      if (/^(спасибо|благодарю|спс|пасиб)\b/.test(low)) return 'Всегда пожалуйста' + n + '!';
+      if (/^(молодец|круто|класс|супер|умница|красавчик|топ)\b/.test(low)) return 'Спасибо' + n + ', приятно слышать!';
+      if (/^(да|ага|угу|конечно|давай|согласен|точно)\b/.test(low) && low.length < 15) return 'Вот и отлично! Рассказывай дальше.';
+      if (/^(нет|неа|не надо|не хочу)\b/.test(low) && low.length < 15) return 'Хорошо, как скажешь' + n + '! О чём тогда поговорим?';
+      if (/^(пока|до свидания|бывай|спокойной ночи|удачи)\b/.test(low)) return 'Пока' + n + '! Заходи ещё поболтать.';
       return null;
     }
 
-    function smartFallback(q, low) {
-      const n = uName ? ', ' + uName : '';
-      if (q.includes('?')) {
-        return pick([
-          'Интересный вопрос' + n + '! А ты сам как думаешь?',
-          'Слушай' + n + ', тут можно по-разному посмотреть. А твоё мнение какое?',
-Хороший вопрос! Мне кажется, всё зависит от ситуации. А ты бы как поступил?'
-]);
-}
-return pick([
-'Понял тебя' + n + '. Расскажи подробнее, интересно!',
-'Хм, звучит любопытно' + n + '! И что было дальше?',
-'Согласен' + n + ', в этом есть смысл. А что ты об этом думаешь?',
-'Интересная мысль' + n + '! Продолжай, я слушаю.'
-]);
-}
-async function run(q) {
-const low = q.toLowerCase().replace(/[?!.,]+$/g, '').trim();
-const talk = chatLogic(q, low);
-if (talk) {
-await new Promise(r => setTimeout(r, 450));
-return { txt: talk };
-}
-const ex = low.replace(/,/g, '.').trim();
-if (/^[0-9+-/().\s]+$/.test(ex) && /[+-/]/.test(ex)) {
-try {
-const v = Function('"use strict";return (' + ex + ')')();
-if (isFinite(v)) {
-await new Promise(r => setTimeout(r, 300));
-return { txt: ex + ' = ' + Number(v.toFixed(6)) };
-}
-} catch (e) {}
-}
-const infoMatch = q.match(/^(?:кто такой|кто такая|кто такие|что такое|расскажи про|расскажи о|найди|поищи|загугли|когда родился|где находится)\s+(.+)$/i);
-if (infoMatch) {
-const clean = infoMatch[1].replace(/[?!.]+$/, '').trim();
-try {
-const r1 = await (await fetch('wikipedia.org' + encodeURIComponent(clean))).json();
-if (r1.query.search.length) {
-const r2 = await (await fetch('wikipedia.org' + encodeURIComponent(r1.query.search[0].title))).json();
-if (r2.extract) return { txt: r2.extract };
-}
-} catch (e) {}
-return {
-txt: 'Точного ответа не вспомнил, но можешь глянуть здесь:',
-links: [
-{ t: '🔍 Яндекс', u: 'yandex.ru' + encodeURIComponent(clean) },
-{ t: '🌐 Google', u: 'google.com' + encodeURIComponent(clean) }
-]
-};
-}
-await new Promise(r => setTimeout(r, 450));
-return { txt: smartFallback(q, low) };
+    async function run(q) {
+      const low = q.toLowerCase().replace(/[?!.,]+$/g, '').trim();
+      const talk = chatLogic(q, low);
+      if (talk) { await new Promise(r => setTimeout(r, 400)); return { txt: talk }; }
+
+      const ex = low.replace(/,/g, '.').trim();
+      if (/^[0-9+\-*/().\s]+$/.test(ex) && /[+\-*/]/.test(ex)) {
+        try { const v = Function('"use strict";return (' + ex + ')')(); if (isFinite(v)) { await new Promise(r => setTimeout(r, 300)); return { txt: ex + ' = ' + Number(v.toFixed(6)) }; } } catch (e) {}
+      }
+
+      const infoM = q.match(/^(?:кто такой|кто такая|кто такие|что такое|расскажи про|расскажи о|найди|поищи|загугли|когда родился|где находится)\s+(.+)$/i);
+      if (infoM) {
+        const clean = infoM[1].replace(/[?!.]+$/, '').trim();
+        try {
+          const r1 = await (await fetch('https://wikipedia.org' + encodeURIComponent(clean))).json();
+          if (r1.query.search.length) {
+            const r2 = await (await fetch('https://wikipedia.org' + encodeURIComponent(r1.query.search[0].title))).json();
+            if (r2.extract) return { txt: r2.extract };
+          }
+        } catch (e) {}
+        return { txt: 'Точного ответа не вспомнил, но можешь глянуть здесь:', links: [{ t: '🔍 Яндекс', u: 'https://yandex.ru' + encodeURIComponent(clean) }, { t: '🌐 Google', u: 'https://google.com' + encodeURIComponent(clean) }] };
+      }
+
+      await new Promise(r => setTimeout(r, 400));
+const n = uName ? ', ' + uName : '';
+return { txt: q.includes('?') ? pick(['Интересный вопрос' + n + '! А ты сам как думаешь?', 'Хороший вопрос! А твоё мнение какое?']) : pick(['Понял тебя' + n + '. Расскажи подробнее!', 'Хм, звучит любопытно' + n + '! И что было дальше?', 'Интересная мысль' + n + '! Продолжай, я слушаю.']) };
 }
 async function send() {
-const text = inp.value.trim();
-if (!text) return;
+const text = inp.value.trim(); if (!text) return;
 addUser(text); inp.value = ''; inp.disabled = true; snd.disabled = true;
 const aiRow = addAI();
 const res = await run(text);
 await typeText(aiRow, res.txt, res.links);
 inp.disabled = false; snd.disabled = false; inp.focus();
-                  }
+}
