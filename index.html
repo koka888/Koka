@@ -8,10 +8,9 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: system-ui, sans-serif; background: #212121; color: #ececec; display: flex; flex-direction: column; height: 100dvh; }
     .header { padding: 12px 16px; background: #171717; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
-    .btn-new { background: #2f2f2f; color: #fff; border: 1px solid #444; padding: 6px 12px; border-radius: 12px; cursor: pointer; font-size: 0.85rem; }
-    .status { background: #1a1a1a; padding: 6px 12px; font-size: 0.78rem; color: #10a37f; text-align: center; border-bottom: 1px solid #333; }
+    .btn-new { background: #2f2f2f; color: #fff; border: 1px solid #444; padding: 6px 12px; border-radius: 12px; cursor: pointer; }
     .chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; background: #1c1c1c; border-bottom: 1px solid #2d2d2d; }
-    .chip { background: #2f2f2f; color: #d1d5db; border: 1px solid #404040; padding: 6px 12px; border-radius: 16px; font-size: 0.82rem; white-space: nowrap; cursor: pointer; }
+    .chip { background: #2f2f2f; color: #fff; border: 1px solid #444; padding: 6px 12px; border-radius: 16px; font-size: 0.85rem; white-space: nowrap; cursor: pointer; }
     .chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; max-width: 740px; width: 100%; margin: 0 auto; }
     .msg { display: flex; gap: 10px; line-height: 1.5; }
     .msg.user { justify-content: flex-end; }
@@ -22,58 +21,46 @@
     .links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .src { font-size: 0.82rem; color: #10a37f; text-decoration: none; background: rgba(16,163,127,0.12); padding: 4px 10px; border-radius: 8px; }
     .input-wrap { padding: 10px 16px 16px; background: #212121; display: flex; justify-content: center; }
-    .input-box { display: flex; width: 100%; max-width: 740px; background: #2f2f2f; border: 1px solid #444; border-radius: 20px; padding: 8px 12px; gap: 8px; align-items: flex-end; }
-    textarea { flex: 1; background: transparent; border: none; color: #fff; font-size: 1rem; resize: none; max-height: 100px; min-height: 24px; outline: none; }
-    button.send { width: 32px; height: 32px; border-radius: 50%; border: none; background: #fff; color: #000; font-weight: bold; cursor: pointer; flex-shrink: 0; }
+    .input-box { display: flex; width: 100%; max-width: 740px; background: #2f2f2f; border: 1px solid #444; border-radius: 20px; padding: 8px 12px; gap: 8px; align-items: center; }
+    input { flex: 1; background: transparent; border: none; color: #fff; font-size: 1rem; outline: none; }
+    button.send { width: 34px; height: 34px; border-radius: 50%; border: none; background: #fff; color: #000; font-weight: bold; cursor: pointer; }
   </style>
 </head>
 <body>
   <div class="header">
     <div>GPT-Web 3.0</div>
-    <button class="btn-new" onclick="document.getElementById('chat').innerHTML=''">+ Новый чат</button>
+    <button class="btn-new" id="clearBtn">+ Чат</button>
   </div>
-  <div class="status">Все кнопки активны • Перевод • Погода • Валюты • Поиск</div>
-  <div class="chips">
-    <button class="chip" onclick="quickAsk('переведи на английский Привет, как дела?')">🌍 RU → EN</button>
-    <button class="chip" onclick="quickAsk('переведи на русский Hello world')">🌍 EN → RU</button>
-    <button class="chip" onclick="quickAsk('погода Тольятти')">🌤 Погода</button>
-    <button class="chip" onclick="quickAsk('курс доллара')">💵 Валюты</button>
-    <button class="chip" onclick="quickAsk('15% от 4500')">🧮 Калькулятор</button>
-    <button class="chip" onclick="quickAsk('пароль 14')">🔑 Пароль</button>
-    <button class="chip" onclick="quickAsk('таймер 10 сек')">⏱ Таймер</button>
-    <button class="chip" onclick="quickAsk('заметки')">📝 Заметки</button>
+  <div class="chips" id="chipsBox">
+    <button class="chip" data-q="переведи на английский Привет, как дела?">🌍 RU → EN</button>
+    <button class="chip" data-q="переведи на русский Hello world">🌍 EN → RU</button>
+    <button class="chip" data-q="погода Тольятти">🌤 Погода</button>
+    <button class="chip" data-q="курс доллара">💵 Валюты</button>
+    <button class="chip" data-q="15% от 4500">🧮 Калькулятор</button>
+    <button class="chip" data-q="пароль 14">🔑 Пароль</button>
+    <button class="chip" data-q="таймер 10 сек">⏱ Таймер</button>
+    <button class="chip" data-q="заметки">📝 Заметки</button>
   </div>
   <div class="chat" id="chat"></div>
   <div class="input-wrap">
     <div class="input-box">
-      <textarea id="prompt" rows="1" placeholder="Введите запрос..."></textarea>
-      <button class="send" id="send" onclick="send()">↑</button>
+      <input type="text" id="prompt" placeholder="Введите запрос...">
+      <button class="send" id="sendBtn">↑</button>
     </div>
   </div>
 
   <script>
     const chatEl = document.getElementById('chat');
     const promptEl = document.getElementById('prompt');
-    const sendBtn = document.getElementById('send');
+    const sendBtn = document.getElementById('sendBtn');
 
-    const H = 'https:' + '//';
-    const U = {
-      ruS: H + 'ru.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
-      ruT: H + 'ru.wikipedia.org/api/rest_v1/page/summary/',
-      enS: H + 'en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
-      enT: H + 'en.wikipedia.org/api/rest_v1/page/summary/',
-      cbr: H + 'www.cbr-xml-daily.ru/daily_json.js',
-      geo: H + 'https://open-meteo.com',
-      wth: H + 'https://open-meteo.com',
-      tr: H + 'api.mymemory.translated.net/get?q=',
-      ya: H + 'yandex.ru/search/?text=',
-      gg: H + 'https://google.com'
-    };
-
-    function quickAsk(text) {
-      promptEl.value = text;
-      send();
-    }
+    document.getElementById('clearBtn').addEventListener('click', () => { chatEl.innerHTML = ''; });
+    document.getElementById('chipsBox').addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip');
+      if (btn) { promptEl.value = btn.getAttribute('data-q'); send(); }
+    });
+    sendBtn.addEventListener('click', send);
+    promptEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
 
     function addMsg(who, badge, text, links) {
       const r = document.createElement('div');
@@ -85,13 +72,12 @@
         r.innerHTML = '<div class="avatar">AI</div><div class="ai-box"><div class="b"></div><div class="t"></div><div class="links"></div></div>';
         if (badge) r.querySelector('.b').innerHTML = '<span class="badge">' + badge + '</span>';
         r.querySelector('.t').textContent = text;
-        const lBox = r.querySelector('.links');
-        if (links && links.length) {
-          for (let i = 0; i < links.length; i++) {
+        if (links) {
+          links.forEach(l => {
             const a = document.createElement('a');
-            a.className = 'src'; a.href = links[i].url; a.target = '_blank'; a.textContent = links[i].label;
-            lBox.appendChild(a);
-          }
+            a.className = 'src'; a.href = l.url; a.target = '_blank'; a.textContent = l.label;
+            r.querySelector('.links').appendChild(a);
+          });
         }
       }
       chatEl.appendChild(r);
@@ -99,39 +85,38 @@
       return r;
     }
 
-    async function trText(txt, toLang) {
+    async function trText(txt, to) {
       const hasRu = /[а-яё]/i.test(txt);
-      const to = toLang || (hasRu ? 'en' : 'ru');
-      const from = hasRu ? 'ru' : 'en';
-      if (from === to) return txt;
+      const target = to || (hasRu ? 'en' : 'ru');
+      const source = hasRu ? 'ru' : 'en';
+      if (source === target) return txt;
       try {
-        const res = await fetch(U.tr + encodeURIComponent(txt) + '&langpair=' + from + '|' + to);
-        const data = await res.json();
-        return data && data.responseData ? data.responseData.translatedText : null;
+        const u = 'https://' + 'api.mymemory.translated.net/get?q=' + encodeURIComponent(txt) + '&langpair=' + source + '|' + target;
+        const d = await (await fetch(u)).json();
+        return d.responseData.translatedText;
       } catch (e) { return null; }
     }
 
     async function process(q) {
       const low = q.toLowerCase().trim();
 
-      if (/^(привет|здравствуй|хай|ку|добрый)/.test(low)) {
-        return { badge: '⚡ Ассистент', text: 'Привет! Нажмите на любую кнопку сверху или введите свой вопрос.' };
+      if (/^(привет|здравствуй|хай|ку)/.test(low)) {
+        return { badge: '⚡ Ассистент', text: 'Привет! Нажмите на любую кнопку сверху или задайте вопрос.' };
       }
 
       const trM = q.match(/^переведи(?:\s+на\s+(английский|русский|немецкий|испанский|французский))?[:\s]+(.+)$/i);
       if (trM) {
         const map = { 'английский': 'en', 'русский': 'ru', 'немецкий': 'de', 'испанский': 'es', 'французский': 'fr' };
-        const to = trM[1] ? map[trM[1].toLowerCase()] : null;
-        const res = await trText(trM[2].trim(), to);
+        const res = await trText(trM.at(2).trim(), trM.at(1) ? map[trM.at(1).toLowerCase()] : null);
         return { badge: '🌍 Переводчик', text: res || 'Ошибка сети при переводе.' };
       }
 
       const pct = low.replace(/,/g, '.').match(/^(\d+(?:\.\d+)?)\s*%\s*(?:от|из)\s*(\d+(?:\.\d+)?)$/);
       if (pct) {
-        return { badge: '🧮 Проценты', text: pct[1] + '% от ' + pct[2] + ' = ' + Number(((parseFloat(pct[1]) / 100) * parseFloat(pct[2])).toFixed(4)) };
+        return { badge: '🧮 Проценты', text: pct.at(1) + '% от ' + pct.at(2) + ' = ' + Number(((parseFloat(pct.at(1)) / 100) * parseFloat(pct.at(2))).toFixed(4)) };
       }
 
-      const expr = low.replace(/,/g, '.').replace(/^сколько будет\s+/i, '').replace(/[=?]+$/, '').trim();
+      const expr = low.replace(/,/g, '.').replace(/[=?]+$/, '').trim();
       if (/^[0-9+\-*/().\s]+$/.test(expr) && /[+\-*/]/.test(expr)) {
         try {
           const v = Function('"use strict";return (' + expr + ')')();
@@ -141,12 +126,12 @@
 
       const wM = q.match(/^погода(?:\s+в|\s+во)?\s+(.+)$/i);
       if (wM) {
-        const city = wM[1].replace(/[?!.]+$/, '').trim();
+        const city = wM.at(1).replace(/[?!.]+$/, '').trim();
         try {
-          const g = await (await fetch(U.geo + encodeURIComponent(city))).json();
+          const g = await (await fetch('https://' + 'https://open-meteo.com' + encodeURIComponent(city))).json();
           if (!g.results || !g.results.length) return { badge: '🌤 Погода', text: 'Город не найден.' };
-          const loc = g.results[0];
-          const w = await (await fetch(U.wth + '&latitude=' + loc.latitude + '&longitude=' + loc.longitude)).json();
+          const loc = g.results.at(0);
+          const w = await (await fetch('https://' + 'https://open-meteo.com' + loc.latitude + '&longitude=' + loc.longitude)).json();
           const cw = w.current_weather;
           return { badge: '🌤 Погода: ' + loc.name, text: 'Температура: ' + (cw.temperature > 0 ? '+' : '') + cw.temperature + ' °C\nВетер: ' + cw.windspeed + ' км/ч' };
         } catch (e) { return { badge: '🌤 Погода', text: 'Ошибка загрузки погоды.' }; }
@@ -154,33 +139,35 @@
 
       if (/(курс|доллар|евро|юан|usd|eur|cny)/.test(low)) {
         try {
-          const v = (await (await fetch(U.cbr)).json()).Valute;
+          const v = (await (await fetch('https://' + 'www.cbr-xml-daily.ru/daily_json.js')).json()).Valute;
           const m = low.match(/(\d+(?:[.,]\d+)?)/);
-          const n = m ? parseFloat(m[1].replace(',', '.')) : 1;
-          if (/(доллар|usd)/.test(low)) return { badge: '💵 ЦБ РФ', text: n + ' $ = ' + (n * v.USD.Value).toFixed(2) + ' ₽ (курс ' + v.USD.Value.toFixed(2) + ' ₽)' };
-          if (/(евро|eur)/.test(low)) return { badge: '💶 ЦБ РФ', text: n + ' € = ' + (n * v.EUR.Value).toFixed(2) + ' ₽ (курс ' + v.EUR.Value.toFixed(2) + ' ₽)' };
-          if (/(юан|cny)/.test(low)) return { badge: '💴 ЦБ РФ', text: n + ' ¥ = ' + (n * v.CNY.Value).toFixed(2) + ' ₽ (курс ' + v.CNY.Value.toFixed(2) + ' ₽)' };
+          const n = m ? parseFloat(m.at(1).replace(',', '.')) : 1;
+          if (/(доллар|usd)/.test(low)) return { badge: '💵 ЦБ РФ', text: n + ' $ = ' + (n * v.USD.Value).toFixed(2) + ' ₽' };
+          if (/(евро|eur)/.test(low)) return { badge: '💶 ЦБ РФ', text: n + ' € = ' + (n * v.EUR.Value).toFixed(2) + ' ₽' };
+          if (/(юан|cny)/.test(low)) return { badge: '💴 ЦБ РФ', text: n + ' ¥ = ' + (n * v.CNY.Value).toFixed(2) + ' ₽' };
           return { badge: '💱 Валюты ЦБ РФ', text: 'USD: ' + v.USD.Value.toFixed(2) + ' ₽\nEUR: ' + v.EUR.Value.toFixed(2) + ' ₽\nCNY: ' + v.CNY.Value.toFixed(2) + ' ₽' };
         } catch (e) { return { badge: '💱 Валюты', text: 'Ошибка загрузки курсов.' }; }
       }
 
       const pM = low.match(/^пароль(?:\s+(\d+))?$/);
       if (pM) {
-        const len = Math.min(Math.max(parseInt(pM[1] || '12', 10), 6), 32);
-const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';
-let out = '';
-for (let i = 0; i < len; i++) out += abc[Math.floor(Math.random() * abc.length)];
-return { badge: '🔑 Пароль (' + len + ' симв.)', text: out };
-}
-const tM = low.match(/^таймер\s+(\d+)\s*(сек|с|мин|м)?/);
-if (tM) {
-const num = parseInt(tM[1], 10);
-const isM = tM[2] && tM[2].startsWith('м');
-setTimeout(() => addMsg('ai', '⏰ Таймер!', 'Время вышло (' + num + (isM ? ' мин.' : ' сек.') + ')!'), (isM ? num * 60 : num) * 1000);
-return { badge: '⏱ Таймер', text: 'Засёк ' + num + (isM ? ' мин.' : ' сек.') };
-}
-if (/^(запомни|заметка)\s+(.+)/i.test(q)) {
-const note = q.replace(/^(запомни|заметка)\s+/i, '').trim();
+        const len = Math.min(Math.max(parseInt(pM.at(1) || '12', 10), 6), 32);
+        const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';
+        let out = '';
+        for (let i = 0; i < len; i++) out += abc.charAt(Math.floor(Math.random() * abc.length));
+        return { badge: '🔑 Пароль (' + len + ' симв.)', text: out };
+      }
+
+      const tM = low.match(/^таймер\s+(\d+)\s*(сек|с|мин|м)?/);
+      if (tM) {
+        const num = parseInt(tM.at(1), 10);
+        const isM = tM.at(2) && tM.at(2).startsWith('м');
+        setTimeout(() => addMsg('ai', '⏰ Таймер!', 'Время вышло (' + num + (isM ? ' мин.' : ' сек.') + ')!'), (isM ? num * 60 : num) * 1000);
+        return { badge: '⏱ Таймер', text: 'Засёк ' + num + (isM ? ' мин.' : ' сек.') };
+      }
+
+      if (/^(запомни|заметка)\s+(.+)/i.test(q)) {
+        const note = q.replace(/^(запомни|заметка)\s+/i, '').trim();
 const arr = JSON.parse(localStorage.getItem('ai_notes') || '[]');
 arr.push(note);
 localStorage.setItem('ai_notes', JSON.stringify(arr));
@@ -194,22 +181,22 @@ if (/^(очисти заметки|удали заметки)$/i.test(low)) {
 localStorage.removeItem('ai_notes');
 return { badge: '📝 Заметки', text: 'Заметки удалены.' };
 }
-const clean = q.replace(/^(кто такой|кто такая|что такое|расскажи про|расскажи о|найди|когда родился|сколько|где находится|почему|как работает)\b\s*/i, '').replace(/[?!.]+$/, '').trim();
+const clean = q.replace(/^(кто такой|кто такая|что такое|расскажи про|найди|когда|сколько|где|почему|как)\b\s*/i, '').replace(/[?!.]+$/, '').trim();
 if (clean) {
 try {
-const d1 = await (await fetch(U.ruS + encodeURIComponent(clean))).json();
-if (d1?.query?.search?.length) {
-const d2 = await (await fetch(U.ruT + encodeURIComponent(d1.query.search[0].title))).json();
-if (d2?.extract) return { badge: '🌐 Википедия: ' + d2.title, text: d2.extract, links: d2.content_urls?.desktop?.page ? [{ label: '↗ Статья', url: d2.content_urls.desktop.page }] : [] };
+const d1 = await (await fetch('https://' + 'ru.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=' + encodeURIComponent(clean))).json();
+if (d1.query.search.length) {
+const d2 = await (await fetch('https://' + 'ru.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(d1.query.search.at(0).title))).json();
+if (d2.extract) return { badge: '🌐 Википедия: ' + d2.title, text: d2.extract, links: new Array({ label: '↗ Статья', url: d2.content_urls.desktop.page }) };
 }
 } catch (e) {}
 try {
-const dEn1 = await (await fetch(U.enS + encodeURIComponent(clean))).json();
-if (dEn1?.query?.search?.length) {
-const dEn2 = await (await fetch(U.enT + encodeURIComponent(dEn1.query.search[0].title))).json();
-if (dEn2?.extract) {
+const dEn1 = await (await fetch('https://' + 'en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=' + encodeURIComponent(clean))).json();
+if (dEn1.query.search.length) {
+const dEn2 = await (await fetch('https://' + 'en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(dEn1.query.search.at(0).title))).json();
+if (dEn2.extract) {
 const ruTxt = await trText(dEn2.extract.slice(0, 450), 'ru') || dEn2.extract;
-return { badge: '🌐 EN Wiki: ' + dEn2.title, text: ruTxt, links: dEn2.content_urls?.desktop?.page ? [{ label: '↗ Источник', url: dEn2.content_urls.desktop.page }] : [] };
+return { badge: '🌐 EN Wiki: ' + dEn2.title, text: ruTxt, links: new Array({ label: '↗ Источник', url: dEn2.content_urls.desktop.page }) };
 }
 }
 } catch (e) {}
@@ -217,7 +204,7 @@ return { badge: '🌐 EN Wiki: ' + dEn2.title, text: ruTxt, links: dEn2.content_
 return {
 badge: '🔎 Поиск в сети',
 text: 'Точной статьи по запросу «' + (clean || q) + '» не найдено:',
-links: [{ label: '🔍 Яндекс', url: U.ya + encodeURIComponent(q) }, { label: '🌐 Google', url: U.gg + encodeURIComponent(q) }]
+links: new Array({ label: '🔍 Яндекс', url: 'https://' + 'yandex.ru/search/?text=' + encodeURIComponent(q) }, { label: '🌐 Google', url: 'https://' + 'google.com' + encodeURIComponent(q) })
 };
 }
 async function send() {
@@ -235,4 +222,4 @@ promptEl.disabled = false;
 sendBtn.disabled = false;
 chatEl.scrollTop = chatEl.scrollHeight;
 }
-promptEl.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+
