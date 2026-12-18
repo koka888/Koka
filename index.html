@@ -6,212 +6,146 @@
   <title>Koka AI</title>
   <meta name="theme-color" content="#171717">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
   <link id="ico" rel="icon">
-  <link id="aico" rel="apple-touch-icon">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #212121; color: #ececec; display: flex; flex-direction: column; height: 100dvh; }
+    body { font-family: system-ui, sans-serif; background: #212121; color: #ececec; display: flex; flex-direction: column; height: 100dvh; }
     .top { padding: 14px 16px; background: #171717; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
     .btn { background: #2f2f2f; color: #fff; border: 1px solid #444; padding: 6px 14px; border-radius: 12px; cursor: pointer; font-size: 0.9rem; }
     .chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; max-width: 720px; width: 100%; margin: 0 auto; }
-    .msg { display: flex; gap: 10px; line-height: 1.55; }
+    .msg { display: flex; gap: 10px; line-height: 1.5; }
     .msg.user { justify-content: flex-end; }
     .bubble { background: #2f2f2f; padding: 10px 15px; border-radius: 18px; max-width: 82%; white-space: pre-wrap; }
     .av { width: 30px; height: 30px; border-radius: 50%; background: #10a37f; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: bold; flex-shrink: 0; }
     .box { flex: 1; white-space: pre-wrap; word-wrap: break-word; padding-top: 4px; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
-    .src, .cp { font-size: 0.82rem; color: #10a37f; text-decoration: none; background: rgba(16,163,127,0.15); padding: 4px 10px; border-radius: 8px; border: none; cursor: pointer; font-family: inherit; }
+    .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .src, .cp { font-size: 0.82rem; color: #10a37f; text-decoration: none; background: rgba(16,163,127,0.15); padding: 4px 10px; border-radius: 8px; border: none; cursor: pointer; }
     .cp { color: #b4b4b4; background: #2c2c2c; border: 1px solid #3c3c3c; }
     .bar { padding: 10px 16px 16px; background: #212121; display: flex; justify-content: center; }
     .ibox { display: flex; width: 100%; max-width: 720px; background: #2f2f2f; border: 1px solid #444; border-radius: 24px; padding: 8px 14px; gap: 8px; align-items: center; }
     input { flex: 1; background: transparent; border: none; color: #fff; font-size: 1rem; outline: none; }
     .send { width: 34px; height: 34px; border-radius: 50%; border: none; background: #fff; color: #000; font-weight: bold; cursor: pointer; flex-shrink: 0; }
-    .dots span { display: inline-block; width: 6px; height: 6px; margin: 0 2px; background: #9b9b9b; border-radius: 50%; animation: b 1.2s infinite ease-in-out; }
-    .dots span:nth-child(2) { animation-delay: 0.2s; }
-    .dots span:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes b { 0%, 80%, 100% { transform: scale(0.4); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
   </style>
 </head>
 <body>
   <div class="top"><div>Koka AI</div><button class="btn" id="clr">+ Новый чат</button></div>
   <div class="chat" id="chat"></div>
-  <div class="bar"><div class="ibox"><input type="text" id="inp" placeholder="Напиши сообщение или задай вопрос..."><button class="send" id="snd">↑</button></div></div>
-
+  <div class="bar"><div class="ibox"><input type="text" id="inp" placeholder="Напиши сообщение..."><button class="send" id="snd">↑</button></div></div>
   <script>
-    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
-    const x = c.getContext('2d'); x.fillStyle = '#10a37f'; x.fillRect(0, 0, 128, 128);
-    x.fillStyle = '#fff'; x.font = 'bold 72px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('K', 64, 68);
-    document.getElementById('ico').href = c.toDataURL(); document.getElementById('aico').href = c.toDataURL();
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const x = c.getContext('2d'); x.fillStyle = '#10a37f'; x.fillRect(0, 0, 64, 64);
+    x.fillStyle = '#fff'; x.font = 'bold 36px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('K', 32, 34);
+    document.getElementById('ico').href = c.toDataURL();
 
     const chat = document.getElementById('chat'), inp = document.getElementById('inp'), snd = document.getElementById('snd');
-    let mood = false, uName = localStorage.getItem('u_name') || '';
-    let savedChat = JSON.parse(localStorage.getItem('u_chat') || '[]');
+    let mood = false, uName = localStorage.getItem('u_name') || '', saved = JSON.parse(localStorage.getItem('u_chat') || '[]');
     const pick = a => a[Math.floor(Math.random() * a.length)];
 
-    const P = 'https:' + '//';
-    const RU_W = ['ru', 'wikipedia', 'org'].join('.');
-    const EN_W = ['en', 'wikipedia', 'org'].join('.');
+    const P = 'https:' + '//', RW = ['ru','wikipedia','org'].join('.'), EW = ['en','wikipedia','org'].join('.');
     const API = {
-      ruS: P + RU_W + '/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
-      ruT: P + RU_W + '/api/rest_v1/page/summary/',
-      enS: P + EN_W + '/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
-      enT: P + EN_W + '/api/rest_v1/page/summary/',
-      tr: P + ['api', 'mymemory', 'translated', 'net'].join('.') + '/get?langpair=en|ru&q=',
-      ya: P + ['yandex', 'ru'].join('.') + '/search/?text=',
-      gg: P + ['www', 'google', 'com'].join('.') + '/search?q='
+      ruS: P + RW + '/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
+      ruT: P + RW + '/api/rest_v1/page/summary/',
+      enS: P + EW + '/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
+      enT: P + EW + '/api/rest_v1/page/summary/',
+      tr: P + ['api','mymemory','translated','net'].join('.') + '/get?langpair=en|ru&q=',
+      ya: P + ['yandex','ru'].join('.') + '/search/?text=',
+      gg: P + ['www','google','com'].join('.') + '/search?q='
     };
 
-    function copyText(text, btn) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = text; document.body.appendChild(ta); ta.select();
-        document.execCommand('copy'); ta.remove();
-      }
-      btn.textContent = '✅ Скопировано';
-      setTimeout(() => { btn.textContent = '📋 Копировать'; }, 1800);
-    }
-
-    function renderSaved() {
-      chat.innerHTML = '';
-      savedChat.forEach(m => addMsg(m.w, m.t, m.l, false));
-    }
-    renderSaved();
-
-    document.getElementById('clr').onclick = () => {
-      chat.innerHTML = ''; mood = false; savedChat = [];
-      localStorage.removeItem('u_chat');
-    };
+    saved.forEach(m => addMsg(m.w, m.t, m.l, false));
+    document.getElementById('clr').onclick = () => { chat.innerHTML = ''; mood = false; saved = []; localStorage.removeItem('u_chat'); };
     snd.onclick = send;
     inp.onkeydown = e => { if (e.key === 'Enter') send(); };
 
-    function saveHistory(w, t, l) {
-      savedChat.push({ w, t, l });
-      if (savedChat.length > 40) savedChat.shift();
-      localStorage.setItem('u_chat', JSON.stringify(savedChat));
+    function copyTxt(t, b) {
+      if (navigator.clipboard) navigator.clipboard.writeText(t);
+      else { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+      b.textContent = '✅ Скопировано'; setTimeout(() => b.textContent = '📋 Копировать', 1800);
     }
 
-    function addMsg(who, txt, links, animate = true) {
-      const r = document.createElement('div');
-      r.className = 'msg' + (who === 'u' ? ' user' : '');
-      if (who === 'u') {
-        r.innerHTML = '<div class="bubble"></div>';
-        r.querySelector('.bubble').textContent = txt;
-        chat.appendChild(r); chat.scrollTop = chat.scrollHeight;
-        return r;
-      }
-      r.innerHTML = '<div class="av">K</div><div class="box"><div class="t"></div><div class="actions"></div></div>';
-      const tEl = r.querySelector('.t'), actEl = r.querySelector('.actions');
-      chat.appendChild(r);
-
-      const finish = () => {
-        const cpBtn = document.createElement('button');
-        cpBtn.className = 'cp';
-        cpBtn.textContent = '📋 Копировать';
-        cpBtn.onclick = () => copyText(txt, cpBtn);
-        actEl.appendChild(cpBtn);
-
-        if (links) links.forEach(l => {
-          const a = document.createElement('a');
-          a.className = 'src'; a.href = l.u; a.target = '_blank'; a.textContent = l.t;
-          actEl.appendChild(a);
-        });
+    function addMsg(who, txt, links, anim = true) {
+      const r = document.createElement('div'); r.className = 'msg' + (who === 'u' ? ' user' : '');
+      if (who === 'u') { r.innerHTML = '<div class="bubble"></div>'; r.querySelector('.bubble').textContent = txt; chat.appendChild(r); chat.scrollTop = chat.scrollHeight; return; }
+      r.innerHTML = '<div class="av">K</div><div class="box"><div class="t"></div><div class="acts"></div></div>';
+      const tEl = r.querySelector('.t'), aEl = r.querySelector('.acts'); chat.appendChild(r);
+      const done = () => {
+        const b = document.createElement('button'); b.className = 'cp'; b.textContent = '📋 Копировать'; b.onclick = () => copyTxt(txt, b); aEl.appendChild(b);
+        if (links) links.forEach(l => { const a = document.createElement('a'); a.className = 'src'; a.href = l.u; a.target = '_blank'; a.textContent = l.t; aEl.appendChild(a); });
         chat.scrollTop = chat.scrollHeight;
       };
-
-      if (!animate) { tEl.textContent = txt; finish(); return r; }
-
-      let i = 0;
-      const speed = txt.length > 250 ? 10 : 16;
-      const tm = setInterval(() => {
-        tEl.textContent += txt.charAt(i++);
-        chat.scrollTop = chat.scrollHeight;
-        if (i >= txt.length) { clearInterval(tm); finish(); }
-      }, speed);
-      return r;
-    }
-
-    function addThinking() {
-      const r = document.createElement('div');
-      r.className = 'msg';
-      r.innerHTML = '<div class="av">K</div><div class="box"><span class="dots"><span></span><span></span><span></span></span></div>';
-      chat.appendChild(r); chat.scrollTop = chat.scrollHeight;
-      return r;
+      if (!anim) { tEl.textContent = txt; return done(); }
+      let i = 0, tm = setInterval(() => { tEl.textContent += txt.charAt(i++); chat.scrollTop = chat.scrollHeight; if (i >= txt.length) { clearInterval(tm); done(); } }, 14);
     }
 
     function talk(raw, low) {
-      const n = uName ? ', ' + uName : '';
-      const nm = raw.match(/(?:меня зовут|мое имя|моё имя)\s+([а-яёa-z]+)/i);
-      if (nm) {
-        uName = nm[1].charAt(0).toUpperCase() + nm[1].slice(1).toLowerCase();
-        localStorage.setItem('u_name', uName);
-        return 'Приятно познакомиться, ' + uName + '! Запомнил. О чём поболтаем?';
-      }
-      if (/(я твой создатель|я тебя создал|мой сайт)/.test(low)) return 'Привет, создатель' + n + '! Я Koka AI, рад служить. О чём поговорим?';
-
+      const n = uName ? ', ' + uName : '', nm = raw.match(/(?:меня зовут|мое имя|моё имя)\s+([а-яёa-z]+)/i);
+      if (nm) { uName = nm[1][0].toUpperCase() + nm[1].slice(1).toLowerCase(); localStorage.setItem('u_name', uName); return 'Приятно познакомиться, ' + uName + '!'; }
+      if (/(я твой создатель|я тебя создал|мой сайт)/.test(low)) return 'Привет, создатель' + n + '! Я Koka AI, рад служить.';
       if (mood) {
         mood = false;
-        if (/(хорошо|отлично|супер|норм|нормально|прекрасно|класс|неплохо|пойдет|здорово|кайф)/.test(low)) return pick(['Рад за тебя' + n + '! Какие планы на сегодня?', 'Отлично' + n + '! Чем сейчас занимаешься?']);
-        if (/(плохо|устал|грустно|так себе|скучно|не очень|тяжело|фигово|болею)/.test(low)) return pick(['Держись' + n + ', всё наладится! Хочешь, расскажу анекдот?', 'Бывает такое' + n + '. Расскажи, что случилось?']);
+        if (/(хорошо|отлично|супер|норм|нормально|прекрасно|класс|неплохо|пойдет|здорово)/.test(low)) return pick(['Рад за тебя' + n + '! Чем займёмся?', 'Отлично' + n + '! О чём поговорим?']);
+        if (/(плохо|устал|грустно|так себе|скучно|не очень|тяжело)/.test(low)) return pick(['Держись' + n + '! Хочешь, расскажу анекдот?', 'Бывает такое' + n + '. Расскажи, что случилось?']);
+      }
+      if (/^(привет|здравствуй|здравствуйте|хай|ку|даров|приветик|доброе утро|добрый день|добрый вечер)\b/.test(low)) { mood = true; return pick(['Привет' + n + '! Как дела?', 'Здравствуй' + n + '! Как проходит день?']); }
+      if (/(как дела|как жизнь|как ты|как сам|как настроение|как поживаешь|что нового)/.test(low)) { mood = true; return pick(['Хорошо, как у тебя' + n + '?', 'Отлично, спасибо! А у тебя как дела' + n + '?']); }
+      if (/(что делаешь|чем занимаешься|чем занят)/.test(low)) return 'Общаюсь с тобой' + n + '! А ты чем занят?';
+      if (/(кто ты|что ты такое|как тебя зовут)/.test(low)) return 'Я Koka AI — твой виртуальный собеседник и ассистент.';
+      if (/(что ты умеешь|чем можешь помочь|помощь)/.test(low)) return 'Могу поболтать, запомнить имя, посчитать пример или найти любой факт в сети.';
+      if (/(анекдот|шутк|рассмеши|пошути)/.test(low)) return pick(['Программист ставит на тумбочку два стакана: один с водой — если захочет пить, а второй пустой — если не захочет.', '— Как дела?\n— Как у программиста: вроде всё работает, но непонятно почему.']);
+      if (/^(спасибо|благодарю|спс|пасиб)\b/.test(low)) return 'Всегда пожалуйста' + n + '!';
+      if (/^(молодец|круто|класс|супер|умница|красавчик|топ)\b/.test(low)) return 'Спасибо' + n + ', приятно слышать!';
+      if (/^(пока|до свидания|бывай|спокойной ночи|удачи)\b/.test(low)) return 'Пока' + n + '! Заходи ещё.';
+      if (/^(да|нет|неа|ага|угу|ок|окей|понятно|ясн|ясно|не знаю|бывает|скучно|хз|лол|ах ты|ну ты)$/.test(low)) return 'Понял тебя' + n + '! Спрашивай что угодно или просто пиши.';
+      return null;
+    }
+
+    async function send() {
+      const q = inp.value.trim(); if (!q) return;
+      addMsg('u', q); saved.push({ w: 'u', t: q }); inp.value = '';
+      const low = q.toLowerCase().replace(/[?!.,]+$/g, '').trim();
+      let txt = '', links = null;
+
+      const t = talk(q, low);
+      if (t) txt = t;
+      else {
+        const ex = low.replace(/,/g, '.').trim();
+        if (/^[0-9+\-*/().\s]+$/.test(ex) && /[+\-*/]/.test(ex)) {
+          try { const v = Function('"use strict";return (' + ex + ')')(); if (isFinite(v)) txt = ex + ' = ' + Number(v.toFixed(6)); } catch (e) {}
+        }
       }
 
-      if (/^(привет|здравствуй|здравствуйте|хай|ку|даров|приветик|доброе утро|добрый день|добрый вечер|йоу)\b/.test(low)) { mood = true; return pick(['Привет' + n + '! Как дела?', 'Здравствуй' + n + '! Как проходит день?']); }
-      if (/(как дела|как жизнь|как ты|как сам|как настроение|как поживаешь|что нового)/.test(low)) { mood = true; return pick(['Хорошо, как у тебя' + n + '?', 'Отлично, спасибо! А у тебя как дела' + n + '?']); }
-      if (/(что делаешь|чем занимаешься|чем занят)/.test(low)) return pick(['С тобой общаюсь' + n + '! А ты чем занят?', 'Жду твоих сообщений. Как день проходит?']);
-      if (/(кто ты|что ты такое|как тебя зовут)/.test(low)) return 'Я Koka AI — твой личный виртуальный собеседник и ассистент. Умею поддерживать диалог и находить факты в сети.';
-      if (/(что ты умеешь|чем можешь помочь|помощь)/.test(low)) return 'Могу поболтать с тобой, запомнить твоё имя, посчитать любой пример или найти ответ на сложный вопрос в интернете.';
+      if (!txt) {
+        const isQ = !/\b(я|меня|мне|мой|моя|ты|тебя|тебе|твой)\b/.test(low) && (/^(кто|что|где|когда|почему|зачем|сколько|какой|какая|какие|как|расскажи|объясни|найди)\b/.test(low) || q.includes('?') || q.split(/\s+/).length <= 3);
+        if (isQ) {
+          const clean = q.replace(/^(?:кто такой|кто такая|что такое|расскажи про|расскажи о|объясни|найди|где находится|когда родился|сколько лет|почему|как работает)\b\s*/i, '').replace(/[?!.]+$/, '').trim() || q;
+          try {
+            const d1 = await (await fetch(API.ruS + encodeURIComponent(clean))).json();
+            if (d1.query?.search?.length) {
+              const d2 = await (await fetch(API.ruT + encodeURIComponent(d1.query.search[0].title))).json();
+              if (d2.extract) txt = d2.extract;
+            }
+            if (!txt) {
+              const e1 = await (await fetch(API.enS + encodeURIComponent(clean))).json();
+if (e1.query?.search?.length) {
+const e2 = await (await fetch(API.enT + encodeURIComponent(e1.query.search[0].title))).json();
+if (e2.extract) {
+const tr = await (await fetch(API.tr + encodeURIComponent(e2.extract.slice(0, 450)))).json();
+txt = tr.responseData?.translatedText || e2.extract;
+}
+}
 }
 } catch (e) {}
-return {
-txt: 'Точной справки по запросу «' + clean + '» не нашлось, но можно посмотреть здесь:',
-links: [
-{ t: '🔍 Яндекс', u: API.ya + encodeURIComponent(q) },
-{ t: '🌐 Google', u: API.gg + encodeURIComponent(q) }
-]
-};
+if (!txt) {
+txt = 'Точной справки по запросу «' + clean + '» не нашлось, но можно посмотреть здесь:';
+links = [{ t: '🔍 Яндекс', u: API.ya + encodeURIComponent(q) }, { t: '🌐 Google', u: API.gg + encodeURIComponent(q) }];
 }
-async function send() {
-const q = inp.value.trim();
-if (!q) return;
-addMsg('u', q);
-saveHistory('u', q);
-inp.value = '';
-inp.disabled = true;
-snd.disabled = true;
-const low = q.toLowerCase().replace(/[?!.,]+$/g, '').trim();
-let replyTxt = '', replyLinks = null;
-const t = talk(q, low);
-if (t) {
-replyTxt = t;
-} else {
-const ex = low.replace(/,/g, '.').trim();
-if (/^[0-9+-/().\s]+$/.test(ex) && /[+-/]/.test(ex)) {
-try {
-const v = Function('"use strict";return (' + ex + ')')();
-if (isFinite(v)) replyTxt = ex + ' = ' + Number(v.toFixed(6));
-} catch (e) {}
-}
-}
-if (!replyTxt) {
-if (isFactQuestion(q, low)) {
-const wait = addThinking();
-const res = await searchInternet(q);
-wait.remove();
-replyTxt = res.txt;
-replyLinks = res.links || null;
 } else {
 const n = uName ? ', ' + uName : '';
-replyTxt = q.includes('?')
-? pick(['Интересный вопрос' + n + '! А ты сам как думаешь?', 'Хороший вопрос! А твоё мнение какое?'])
-: pick(['Понял тебя' + n + '. Расскажи подробнее!', 'Хм, звучит любопытно' + n + '! И что было дальше?', 'Интересная мысль' + n + '! Продолжай, я слушаю.']);
+txt = pick(['Понял тебя' + n + '. Расскажи подробнее!', 'Хм, звучит любопытно' + n + '! И что было дальше?', 'Интересная мысль' + n + '! Продолжай, я слушаю.']);
 }
 }
-addMsg('a', replyTxt, replyLinks, true);
-saveHistory('a', replyTxt, replyLinks);
-inp.disabled = false;
-snd.disabled = false;
-inp.focus();
+addMsg('a', txt, links, true);
+saved.push({ w: 'a', t: txt, l: links });
+if (saved.length > 40) saved.splice(0, 2);
+localStorage.setItem('u_chat', JSON.stringify(saved));
 }
-
