@@ -32,7 +32,7 @@
   <div class="chat" id="chat"></div>
   <div class="bar">
     <div class="ibox">
-      <input type="text" id="inp" placeholder="Задайте вопрос...">
+      <input type="text" id="inp" placeholder="Напишите сообщение...">
       <button class="send" id="snd">↑</button>
     </div>
   </div>
@@ -41,20 +41,28 @@
     const chat = document.getElementById('chat');
     const inp = document.getElementById('inp');
     const snd = document.getElementById('snd');
+    let askedUserMood = false;
 
     const U = {
-      ruS: ['https:', '', 'ru.wikipedia.org', 'w', 'api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch='].join('/'),
-      ruT: ['https:', '', 'ru.wikipedia.org', 'api', 'rest_v1', 'page', 'summary', ''].join('/'),
-      enS: ['https:', '', 'en.wikipedia.org', 'w', 'api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch='].join('/'),
-      enT: ['https:', '', 'en.wikipedia.org', 'api', 'rest_v1', 'page', 'summary', ''].join('/'),
-      tr: ['https:', '', 'api.mymemory.translated.net', 'get?langpair=en|ru&q='].join('/'),
-      ya: ['https:', '', 'yandex.ru', 'search', '?text='].join('/'),
-      gg: ['https:', '', 'https://google.com', 'search?q='].join('/')
+      ruS: 'https://' + 'ru.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
+      ruT: 'https://' + 'ru.wikipedia.org/api/rest_v1/page/summary/',
+      enS: 'https://' + 'en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
+      enT: 'https://' + 'en.wikipedia.org/api/rest_v1/page/summary/',
+      tr: 'https://' + 'api.mymemory.translated.net/get?langpair=en|ru&q=',
+      ya: 'https://' + 'yandex.ru/search/?text=',
+      gg: 'https://' + 'https://google.com'
     };
 
-    document.getElementById('clr').onclick = function() { chat.innerHTML = ''; };
+    document.getElementById('clr').onclick = function() {
+      chat.innerHTML = '';
+      askedUserMood = false;
+    };
     snd.onclick = send;
     inp.onkeydown = function(e) { if (e.key === 'Enter') send(); };
+
+    function pick(arr) {
+      return arr.at(Math.floor(Math.random() * arr.length));
+    }
 
     function msg(who, tag, txt, links) {
       const r = document.createElement('div');
@@ -77,11 +85,101 @@
       return r;
     }
 
-    async function run(q) {
-      const low = q.toLowerCase().trim();
-      if (/^(привет|здравствуй|хай|ку)/.test(low)) return { tag: 'AI', txt: 'Привет! Задайте любой вопрос — я найду ответ в интернете.' };
+    function smallTalk(low) {
+      // Реакция на ответ пользователя о его делах
+      if (askedUserMood) {
+        askedUserMood = false;
+        if (/^(хорошо|отлично|супер|норм|нормально|прекрасно|класс|замечательно|пойдет|неплохо)/.test(low)) {
+          return pick(new Array(
+            'Рад это слышать! Чем займёмся или что нужно найти?',
+            'Это здорово! Если понадобится помощь с информацией или расчётами — я на связи.',
+            'Отлично! О чём поболтаем или что поищем?'
+          ));
+        }
+        if (/^(плохо|устал|грустно|так себе|скучно|не очень|тяжело)/.test(low)) {
+          return pick(new Array(
+            'Держись! Надеюсь, скоро станет полегче. Хочешь, расскажу анекдот, чтобы поднять настроение?',
+            'Бывает такое. Можем просто поболтать или отвлечься на что-нибудь интересное!'
+          ));
+        }
+      }
 
-      const ex = low.replace(/,/g, '.').replace(/[=?]+$/, '').trim();
+      // Приветствия
+      if (/^(привет|здравствуй|здравствуйте|хай|ку|даров|приветик|доброе утро|добрый день|добрый вечер)\b/.test(low)) {
+        askedUserMood = true;
+        return pick(new Array(
+          'Привет! Как твои дела?',
+          'Здравствуй! Рад тебя видеть. Как проходит день?',
+          'Привет! Как жизнь? О чём хочешь поговорить?'
+        ));
+      }
+
+      // Как дела
+      if (/(как дела|как жизнь|как ты|как сам|как настроение|как поживаешь|что нового)/.test(low)) {
+        askedUserMood = true;
+        return pick(new Array(
+          'Хорошо, спасибо! А как у тебя?',
+          'Всё отлично, работаю на полную! Как твои дела?',
+          'Замечательно! Готов болтать и искать ответы. У тебя как настроение?'
+        ));
+      }
+
+      // Что делаешь
+      if (/(что делаешь|чем занимаешься|чем занят)/.test(low)) {
+        return pick(new Array(
+          'Жду твоих сообщений и готов искать интересные факты в сети. А ты чем занят?',
+          'Общаюсь с тобой! Если нужно что-то найти или посчитать — только скажи.'
+        ));
+      }
+
+      // О себе
+      if (/(кто ты|что ты такое|как тебя зовут|твое имя|твоё имя)/.test(low)) {
+        return 'Я GPT-Web — твой личный веб-ассистент. Умею поддерживать беседу, считать примеры и искать информацию в интернете.';
+      }
+      if (/(что ты умеешь|чем можешь помочь|помощь)/.test(low)) {
+        return 'Я могу:\n• Поболтать с тобой на разные темы\n• Найти информацию в интернете (Википедия, Google, Яндекс)\n• Посчитать любые математические примеры';
+      }
+      if (/(сколько тебе лет|когда ты родился)/.test(low)) {
+        return 'По меркам нейросетей я совсем молодой — меня создали недавно прямо для этого сайта!';
+      }
+      if (/(где ты живешь|где ты живёшь|откуда ты)/.test(low)) {
+        return 'Я живу в облаке на серверах GitHub и открываюсь прямо в твоём браузере.';
+      }
+
+      // Шутки
+      if (/(анекдот|шутк|рассмеши|пошути)/.test(low)) {
+        return pick(new Array(
+          'Программист ставит на тумбочку два стакана: один с водой — на случай, если захочет пить, а второй пустой — на случай, если не захочет.',
+          '— Алло, это техподдержка? У меня интернет не работает.\n— А вы пробовали выключить и включить реальность?',
+          'Искусственный интеллект не заменит людей до тех пор, пока не научится делать вид, что усердно работает, когда мимо проходит начальник.'
+        ));
+      }
+
+      // Благодарность и похвала
+      if (/^(спасибо|благодарю|спс|пасиб)\b/.test(low)) {
+        return pick(new Array('Всегда пожалуйста!', 'Рад помочь! Обращайся в любое время.', 'Не за что!'));
+      }
+      if (/^(молодец|круто|класс|супер|умница|красавчик)\b/.test(low)) {
+        return pick(new Array('Спасибо, приятно слышать!', 'Стараюсь! Чем ещё помочь?'));
+      }
+
+      // Прощания
+      if (/^(пока|до свидания|бывай|спокойной ночи|удачи)\b/.test(low)) {
+        return pick(new Array('Пока! Заходи ещё, если захочешь поболтать.', 'До встречи! Хорошего дня!'));
+      }
+
+      return null;
+    }
+
+    async function run(q) {
+      const low = q.toLowerCase().replace(/[?!.,]+$/g, '').trim();
+
+      // 1. Разговорный модуль
+      const talk = smallTalk(low);
+      if (talk) return { tag: 'Диалог', txt: talk };
+
+      // 2. Калькулятор
+      const ex = low.replace(/,/g, '.').trim();
       if (/^[0-9+\-*/().\s]+$/.test(ex) && /[+\-*/]/.test(ex)) {
         try {
           const v = Function('"use strict";return (' + ex + ')')();
@@ -89,6 +187,7 @@
         } catch (e) {}
       }
 
+      // 3. Поиск в интернете
       const clean = q.replace(/^(кто такой|кто такая|что такое|расскажи про|найди|когда|сколько|где|почему|как)\b\s*/i, '').replace(/[?!.]+$/, '').trim();
       if (clean) {
         try {
@@ -102,43 +201,36 @@
         try {
           const e1 = await (await fetch(U.enS + encodeURIComponent(clean))).json();
           if (e1.query.search.length) {
-            const e2 = await (await fetch(U.enT + encodeURIComponent(e1.query.search.at(0).title))).json();
-            if (e2.extract) {
-              const tRes = await (await fetch(U.tr + encodeURIComponent(e2.extract.slice(0, 450)))).json();
-              const ruTxt = (tRes.responseData && tRes.responseData.translatedText) || e2.extract;
-              return { tag: 'EN Wiki: ' + e2.title, txt: ruTxt, links: new Array({ t: '↗ Источник', u: e2.content_urls.desktop.page }) };
-            }
-          }
-        } catch (e) {}
-      }
-
-      return {
-        tag: 'Поиск в сети',
-        txt: 'Точной статьи по запросу «' + (clean || q) + '» не найдено:',
-        links: new Array(
-          { t: '🔍 Яндекс', u: U.ya + encodeURIComponent(q) },
-          { t: '🌐 Google', u: U.gg + encodeURIComponent(q) }
-        )
-      };
-    }
-
-    async function send() {
-      const text = inp.value.trim();
-      if (!text) return;
-      msg('user', null, text);
-      inp.value = '';
-      inp.disabled = true;
-      snd.disabled = true;
-      const w = msg('ai', 'Поиск...', 'Ищу информацию...');
-
-      const res = await run(text);
-      w.remove();
-      msg('ai', res.tag, res.txt, res.links);
-
-      inp.disabled = false;
-      snd.disabled = false;
-      chat.scrollTop = chat.scrollHeight;
-    }
-  </script>
-</body>
-</html>
+const e2 = await (await fetch(U.enT + encodeURIComponent(e1.query.search.at(0).title))).json();
+if (e2.extract) {
+const tRes = await (await fetch(U.tr + encodeURIComponent(e2.extract.slice(0, 450)))).json();
+const ruTxt = (tRes.responseData && tRes.responseData.translatedText) || e2.extract;
+return { tag: 'EN Wiki: ' + e2.title, txt: ruTxt, links: new Array({ t: '↗ Источник', u: e2.content_urls.desktop.page }) };
+}
+}
+} catch (e) {}
+}
+return {
+tag: 'Поиск в сети',
+txt: 'Точной статьи по запросу «' + (clean || q) + '» не найдено:',
+links: new Array(
+{ t: '🔍 Яндекс', u: U.ya + encodeURIComponent(q) },
+{ t: '🌐 Google', u: U.gg + encodeURIComponent(q) }
+)
+};
+}
+async function send() {
+const text = inp.value.trim();
+if (!text) return;
+msg('user', null, text);
+inp.value = '';
+inp.disabled = true;
+snd.disabled = true;
+const w = msg('ai', 'Думаю...', 'Печатаю ответ...');
+const res = await run(text);
+w.remove();
+msg('ai', res.tag, res.txt, res.links);
+inp.disabled = false;
+snd.disabled = false;
+chat.scrollTop = chat.scrollHeight;
+}
