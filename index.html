@@ -6,10 +6,9 @@
   <title>GPT-Web</title>
   <meta name="theme-color" content="#171717">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #212121; color: #ececec; display: flex; flex-direction: column; height: 100dvh; }
+    body { font-family: system-ui, sans-serif; background: #212121; color: #ececec; display: flex; flex-direction: column; height: 100dvh; }
     .top { padding: 14px 16px; background: #171717; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
     .btn { background: #2f2f2f; color: #fff; border: 1px solid #444; padding: 6px 14px; border-radius: 12px; cursor: pointer; font-size: 0.9rem; }
     .chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; max-width: 720px; width: 100%; margin: 0 auto; }
@@ -18,8 +17,6 @@
     .bubble { background: #2f2f2f; padding: 10px 15px; border-radius: 18px; max-width: 82%; white-space: pre-wrap; }
     .av { width: 30px; height: 30px; border-radius: 50%; background: #10a37f; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold; flex-shrink: 0; }
     .box { flex: 1; white-space: pre-wrap; word-wrap: break-word; padding-top: 4px; }
-    .links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-    .src { font-size: 0.85rem; color: #10a37f; text-decoration: none; background: rgba(16,163,127,0.15); padding: 5px 12px; border-radius: 8px; }
     .bar { padding: 10px 16px 16px; background: #212121; display: flex; justify-content: center; }
     .ibox { display: flex; width: 100%; max-width: 720px; background: #2f2f2f; border: 1px solid #444; border-radius: 24px; padding: 8px 14px; gap: 8px; align-items: center; }
     input { flex: 1; background: transparent; border: none; color: #fff; font-size: 1rem; outline: none; }
@@ -29,126 +26,83 @@
 <body>
   <div class="top"><div>GPT-Web</div><button class="btn" id="clr">+ Новый чат</button></div>
   <div class="chat" id="chat"></div>
-  <div class="bar"><div class="ibox"><input type="text" id="inp" placeholder="Напиши привет или задай вопрос..."><button class="send" id="snd">↑</button></div></div>
+  <div class="bar"><div class="ibox"><input type="text" id="inp" placeholder="Напиши сообщение..."><button class="send" id="snd">↑</button></div></div>
 
   <script>
     const chat = document.getElementById('chat');
     const inp = document.getElementById('inp');
     const snd = document.getElementById('snd');
-    let mood = false;
-    let uName = localStorage.getItem('u_name') || '';
+    let history = [];
 
-    const P = 'https:' + '//';
-    const U = {
-      ruS: P + 'ru.wikipedia.' + 'org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
-      ruT: P + 'ru.wikipedia.' + 'org/api/rest_v1/page/summary/',
-      enS: P + 'en.wikipedia.' + 'org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
-      enT: P + 'en.wikipedia.' + 'org/api/rest_v1/page/summary/',
-      tr: P + 'api.mymemory.translated.' + 'net/get?langpair=en|ru&q=',
-      ya: P + 'yandex.' + 'ru/search/?text=',
-      gg: P + 'www.google.' + 'com/search?q='
-    };
-
-    const pick = a => a[Math.floor(Math.random() * a.length)];
-
-    document.getElementById('clr').onclick = () => { chat.innerHTML = ''; mood = false; };
+    document.getElementById('clr').onclick = () => { chat.innerHTML = ''; history = []; };
     snd.onclick = send;
     inp.onkeydown = e => { if (e.key === 'Enter') send(); };
 
-    function addMsg(who, txt, links) {
+    function addMsg(who, txt) {
       const r = document.createElement('div');
       r.className = 'msg' + (who === 'u' ? ' user' : '');
       if (who === 'u') {
-        const b = document.createElement('div');
-        b.className = 'bubble'; b.textContent = txt; r.appendChild(b);
+        r.innerHTML = '<div class="bubble"></div>';
+        r.querySelector('.bubble').textContent = txt;
       } else {
-        r.innerHTML = '<div class="av">AI</div><div class="box"><div class="t"></div><div class="links"></div></div>';
-        const tEl = r.querySelector('.t'), lEl = r.querySelector('.links');
-        let i = 0;
-        const tm = setInterval(() => {
-          tEl.textContent += txt.charAt(i++);
-          chat.scrollTop = chat.scrollHeight;
-          if (i >= txt.length) {
-            clearInterval(tm);
-            if (links) links.forEach(l => {
-              const a = document.createElement('a');
-              a.className = 'src'; a.href = l.u; a.target = '_blank'; a.textContent = l.t;
-              lEl.appendChild(a);
-            });
-            chat.scrollTop = chat.scrollHeight;
-          }
-        }, txt.length > 200 ? 12 : 18);
+        r.innerHTML = '<div class="av">AI</div><div class="box"></div>';
+        r.querySelector('.box').textContent = txt;
       }
       chat.appendChild(r);
       chat.scrollTop = chat.scrollHeight;
-      return r;
+      return r.querySelector('.box');
     }
 
-    function talk(raw, low) {
-      const n = uName ? ', ' + uName : '';
-      const nm = raw.match(/(?:меня зовут|мое имя|моё имя)\s+([а-яёa-z]+)/i);
-      if (nm) {
-        uName = nm[1].charAt(0).toUpperCase() + nm[1].slice(1).toLowerCase();
-        localStorage.setItem('u_name', uName);
-        return 'Приятно познакомиться, ' + uName + '! О чём поболтаем?';
-      }
-      if (/(я твой создатель|я тебя создал|я разработчик|мой сайт)/.test(low)) {
-        return 'О, привет, создатель' + n + '! Рад служить. Что проверим или о чём поговорим?';
-      }
-      if (mood) {
-        mood = false;
-        if (/(хорошо|отлично|супер|норм|нормально|прекрасно|класс|неплохо|пойдет|здорово|кайф)/.test(low)) return pick(['Рад за тебя' + n + '! Чем займёмся?', 'Отлично' + n + '! О чём поговорим?']);
-        if (/(плохо|устал|грустно|так себе|скучно|не очень|тяжело|фигово)/.test(low)) return pick(['Держись' + n + '! Хочешь, расскажу анекдот?', 'Бывает такое' + n + '. Расскажи, что случилось?']);
-      }
-      if (/^(привет|здравствуй|здравствуйте|хай|ку|даров|приветик|доброе утро|добрый день|добрый вечер|йоу)\b/.test(low)) { mood = true; return pick(['Привет' + n + '! Как дела?', 'Здравствуй' + n + '! Как проходит день?']); }
-      if (/(как дела|как жизнь|как ты|как сам|как настроение|как поживаешь|что нового)/.test(low)) { mood = true; return pick(['Хорошо, как у тебя' + n + '?', 'Отлично, спасибо! А у тебя как дела' + n + '?']); }
-      if (/(что делаешь|чем занимаешься|чем занят)/.test(low)) return 'Общаюсь с тобой' + n + '! А ты чем занят?';
-      if (/(кто ты|что ты такое|как тебя зовут)/.test(low)) return 'Я твой виртуальный собеседник и ассистент.';
-      if (/(что ты умеешь|чем можешь помочь|помощь)/.test(low)) return 'Могу поболтать с тобой, запомнить твоё имя, посчитать пример или найти ответ на любой вопрос в интернете.';
-      if (/(анекдот|шутк|рассмеши|пошути)/.test(low)) return pick(['Программист ставит на тумбочку два стакана: один с водой — если захочет пить, а второй пустой — если не захочет.', '— Как дела?\n— Как у программиста: вроде всё работает, но непонятно почему.']);
-      if (/^(спасибо|благодарю|спс|пасиб)\b/.test(low)) return 'Всегда пожалуйста' + n + '!';
-      if (/^(молодец|круто|класс|супер|умница|красавчик|топ)\b/.test(low)) return 'Спасибо' + n + ', приятно слышать!';
-      if (/^(ах ты|ну ты|эй|ого|вау|понятно|ясн|ясно|ок|окей)\b/.test(low)) return pick(['Ага, вот такие дела' + n + '! О чём ещё поболтаем?', 'Да-да, я тут! Задавай любой вопрос или просто пиши.']);
-      if (/^(пока|до свидания|бывай|спокойной ночи|удачи)\b/.test(low)) return 'Пока' + n + '! Заходи ещё.';
-      return null;
+    function typeOut(el, text) {
+      el.textContent = '';
+      let i = 0;
+      const tm = setInterval(() => {
+        el.textContent += text.charAt(i++);
+        chat.scrollTop = chat.scrollHeight;
+        if (i >= text.length) clearInterval(tm);
+      }, 15);
     }
 
-    function isSearchQuery(raw, low) {
-      if (/\b(меня|мне|мной|мой|моя|моё|мои|ты|тебя|тебе|тобой|твой|твоя)\b/.test(low)) return false;
-      if (/^(кто|что|где|когда|почему|зачем|сколько|какой|какая|какие|как|откуда|чем|в чем|расскажи|объясни|найди|поищи|загугли)\b/.test(low)) return true;
-      if (raw.includes('?')) return true;
-      const words = raw.trim().split(/\s+/);
-      if (words.length <= 4 && !/^(да|нет|неа|ага|угу|хорошо|плохо|нормально|спасибо|привет|пока)\b/.test(low)) return true;
-      return false;
-    }
-
-    async function webSearch(q) {
-      const clean = q.replace(/^(?:кто такой|кто такая|кто такие|что такое|расскажи про|расскажи о|объясни|найди|поищи|загугли|где находится|когда родился|сколько лет|почему|как работает)\b\s*/i, '').replace(/[?!.]+$/, '').trim() || q;
+    async function fetchWiki(q) {
+      const clean = q.replace(/^(?:кто такой|что такое|расскажи про|найди|почему|как|сколько|где)\s+/i, '').replace(/[?!.]+$/, '').trim();
+      if (!clean || clean.length < 2) return '';
       try {
-        const d1 = await (await fetch(U.ruS + encodeURIComponent(clean))).json();
-        if (d1.query && d1.query.search && d1.query.search.length) {
-          const title = d1.query.search.at(0).title;
-          const d2 = await (await fetch(U.ruT + encodeURIComponent(title))).json();
-          if (d2.extract) return { txt: d2.extract };
+        const sUrl = 'https://wikipedia.org' + encodeURIComponent(clean);
+        const sData = await (await fetch(sUrl)).json();
+        if (sData.query && sData.query.search && sData.query.search.length > 0) {
+          const title = sData.query.search[0].title;
+          const tUrl = 'https://wikipedia.org' + encodeURIComponent(title);
+          const tData = await (await fetch(tUrl)).json();
+          if (tData.extract) return tData.extract;
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    async function askAI(q, wikiFact) {
+      const sys = 'Ты умный, дружелюбный ИИ-собеседник на русском языке. Если пользователь просто болтает (привет, как дела, шутки) — общайся живо и естественно, не выдумывай энциклопедических справок. Если задан вопрос о фактах, событиях или людях — отвечай точно и понятно. Никогда не говори фразу "по данным Википедии" или "я нашёл в интернете", просто дай готовый ответ от первого лица.';
+      const userContent = wikiFact ? `Вопрос: ${q}\n\nСправка из сети для точного ответа: ${wikiFact}` : q;
+
+      const msgs = [
+        { role: 'system', content: sys },
+        ...history.slice(-6),
+        { role: 'user', content: userContent }
+      ];
+
+      try {
+        const res = await fetch('https://pollinations.ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: msgs, model: 'openai' })
+        });
+        if (res.ok) {
+          const reply = await res.text();
+          if (reply && reply.trim()) return reply.trim();
         }
       } catch (e) {}
 
-      try {
-        const e1 = await (await fetch(U.enS + encodeURIComponent(clean))).json();
-        if (e1.query && e1.query.search && e1.query.search.length) {
-          const title = e1.query.search.at(0).title;
-          const e2 = await (await fetch(U.enT + encodeURIComponent(title))).json();
-          if (e2.extract) {
-            const trRes = await (await fetch(U.tr + encodeURIComponent(e2.extract.slice(0, 450)))).json();
-            return { txt: (trRes.responseData && trRes.responseData.translatedText) || e2.extract };
-          }
-        }
-      } catch (e) {}
-
-      return {
-        txt: 'Точного ответа в моей базе нет, но можешь посмотреть здесь:',
-        links: [{ t: '🔍 Яндекс', u: U.ya + encodeURIComponent(clean) }, { t: '🌐 Google', u: U.gg + encodeURIComponent(clean) }]
-      };
+      if (wikiFact) return wikiFact;
+      return 'Извини, сейчас связь с сервером прервалась. Попробуй написать ещё раз!';
     }
 
     async function send() {
@@ -156,19 +110,21 @@
       if (!q) return;
       addMsg('u', q);
       inp.value = '';
-      const low = q.toLowerCase().replace(/[?!.,]+$/g, '').trim();
+      inp.disabled = true;
+      snd.disabled = true;
 
-      const t = talk(q, low);
-      if (t) return addMsg('a', t);
+      const aiBox = addMsg('a', 'Печатает...');
+      const isDialogue = /^(привет|здравствуй|хай|ку|как дела|как ты|что делаешь|спасибо|пока|я твой создатель)/i.test(q);
+      const wikiFact = isDialogue ? '' : await fetchWiki(q);
+      const answer = await askAI(q, wikiFact);
 
-      const ex = low.replace(/,/g, '.').trim();
-if (/^[0-9+-/().\s]+$/.test(ex) && /[+-/]/.test(ex)) {
-try { const v = Function('"use strict";return (' + ex + ')')(); if (isFinite(v)) return addMsg('a', ex + ' = ' + Number(v.toFixed(6))); } catch (e) {}
-}
-if (isSearchQuery(q, low)) {
-const res = await webSearch(q);
-return addMsg('a', res.txt, res.links);
-}
-const n = uName ? ', ' + uName : '';
-addMsg('a', pick(['Понял тебя' + n + '. Расскажи подробнее!', 'Хм, звучит любопытно' + n + '! И что было дальше?', 'Интересная мысль' + n + '! Продолжай, я слушаю.']));
-}
+      history.push({ role: 'user', content: q }, { role: 'assistant', content: answer });
+      typeOut(aiBox, answer);
+
+      inp.disabled = false;
+      snd.disabled = false;
+      inp.focus();
+    }
+  </script>
+</body>
+</html>
