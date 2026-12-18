@@ -6,55 +6,52 @@
   <title>Koka AI</title>
   <meta name="theme-color" content="#171717">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, sans-serif; background: #212121; color: #ececec; display: flex; flex-direction: column; height: 100dvh; }
-    .top { padding: 14px 16px; background: #171717; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
-    .btn { background: #2f2f2f; color: #fff; border: 1px solid #444; padding: 6px 14px; border-radius: 12px; cursor: pointer; font-size: 0.9rem; }
-    .chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; max-width: 720px; width: 100%; margin: 0 auto; }
-    .msg { display: flex; gap: 10px; line-height: 1.5; }
-    .msg.user { justify-content: flex-end; }
-    .bubble { background: #2f2f2f; padding: 10px 15px; border-radius: 18px; max-width: 82%; white-space: pre-wrap; }
-    .av { width: 30px; height: 30px; border-radius: 50%; background: #10a37f; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: bold; flex-shrink: 0; }
-    .box { flex: 1; white-space: pre-wrap; word-wrap: break-word; padding-top: 4px; }
-    .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-    .src, .cp { font-size: 0.82rem; color: #10a37f; text-decoration: none; background: rgba(16,163,127,0.15); padding: 4px 10px; border-radius: 8px; border: none; cursor: pointer; }
-    .cp { color: #b4b4b4; background: #2c2c2c; border: 1px solid #3c3c3c; }
-    .bar { padding: 10px 16px 16px; background: #212121; display: flex; justify-content: center; }
-    .ibox { display: flex; width: 100%; max-width: 720px; background: #2f2f2f; border: 1px solid #444; border-radius: 24px; padding: 8px 14px; gap: 8px; align-items: center; }
-    input { flex: 1; background: transparent; border: none; color: #fff; font-size: 1rem; outline: none; }
-    .send { width: 34px; height: 34px; border-radius: 50%; border: none; background: #fff; color: #000; font-weight: bold; cursor: pointer; flex-shrink: 0; }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:system-ui,sans-serif;background:#212121;color:#ececec;display:flex;flex-direction:column;height:100dvh}
+    .top{padding:14px 16px;background:#171717;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center;font-weight:bold}
+    .btn{background:#2f2f2f;color:#fff;border:1px solid #444;padding:6px 14px;border-radius:12px;cursor:pointer;font-size:.9rem}
+    .chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;max-width:720px;width:100%;margin:0 auto}
+    .msg{display:flex;gap:10px;line-height:1.5}
+    .msg.user{justify-content:flex-end}
+    .bubble{background:#2f2f2f;padding:10px 15px;border-radius:18px;max-width:82%;white-space:pre-wrap}
+    .av{width:30px;height:30px;border-radius:50%;background:#10a37f;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:bold;flex-shrink:0}
+    .box{flex:1;white-space:pre-wrap;word-wrap:break-word;padding-top:4px}
+    .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .src,.cp{font-size:.82rem;color:#10a37f;text-decoration:none;background:rgba(16,163,127,.15);padding:4px 10px;border-radius:8px;border:none;cursor:pointer}
+    .cp{color:#b4b4b4;background:#2c2c2c;border:1px solid #3c3c3c}
+    .bar{padding:10px 16px 16px;background:#212121;display:flex;justify-content:center}
+    .ibox{display:flex;width:100%;max-width:720px;background:#2f2f2f;border:1px solid #444;border-radius:24px;padding:8px 14px;gap:8px;align-items:center}
+    input{flex:1;background:transparent;border:none;color:#fff;font-size:1rem;outline:none}
+    .send{width:34px;height:34px;border-radius:50%;border:none;background:#fff;color:#000;font-weight:bold;cursor:pointer;flex-shrink:0}
   </style>
 </head>
 <body>
-  <div class="top"><div>Koka AI</div><button class="btn" id="clr">+ Новый чат</button></div>
+  <div class="top"><div>Koka AI</div><button class="btn" onclick="clrChat()">+ Новый чат</button></div>
   <div class="chat" id="chat"></div>
-  <div class="bar"><div class="ibox"><input type="text" id="inp" placeholder="Напиши сообщение..."><button class="send" id="snd">↑</button></div></div>
+  <div class="bar"><div class="ibox"><input type="text" id="inp" placeholder="Напиши сообщение..." onkeydown="if(event.key==='Enter')send()"><button class="send" onclick="send()">↑</button></div></div>
   <script>
-    const chat = document.getElementById('chat'), inp = document.getElementById('inp'), snd = document.getElementById('snd');
+    const chat = document.getElementById('chat'), inp = document.getElementById('inp');
     let mood = false, uName = localStorage.getItem('u_name') || '', saved = JSON.parse(localStorage.getItem('u_chat') || '[]');
-    const pick = a => a.at(Math.floor(Math.random() * a.length));
+    const pick = a => a[Math.floor(Math.random() * a.length)];
 
     const P = String.fromCharCode(104,116,116,112,115,58,47,47);
-    const W = P + 'ru.wikipedia.' + 'org';
+    const W = P + String.fromCharCode(114,117,46,119,105,107,105,112,101,100,105,97,46,111,114,103);
     const API = {
       ruS: W + '/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
       ruT: W + '/api/rest_v1/page/summary/',
-      ya: P + 'yandex.' + 'ru/search/?text=',
-      gg: P + 'www.google.' + 'com/search?q='
+      ya: P + String.fromCharCode(121,97,110,100,101,120,46,114,117) + '/search/?text=',
+      gg: P + String.fromCharCode(119,119,119,46,103,111,111,103,108,101,46,99,111,109) + '/search?q='
     };
 
-    saved.forEach(m => addMsg(m.w, m.t, m.l, false));
-    document.getElementById('clr').onclick = () => { chat.innerHTML = ''; mood = false; saved = []; localStorage.removeItem('u_chat'); };
-    snd.onclick = send;
-    inp.onkeydown = e => { if (e.key === 'Enter') send(); };
+    function clrChat() { chat.innerHTML = ''; mood = false; saved = []; localStorage.removeItem('u_chat'); }
 
     function copyTxt(t, b) {
       if (navigator.clipboard) navigator.clipboard.writeText(t);
       else { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
-      b.textContent = '✅ Скопировано'; setTimeout(() => b.textContent = '📋 Копировать', 1800);
+      b.textContent = '✅ Скопировано'; setTimeout(() => { b.textContent = '📋 Копировать'; }, 1800);
     }
 
-    function addMsg(who, txt, links, anim = true) {
+    function addMsg(who, txt, links, anim) {
       const r = document.createElement('div'); r.className = 'msg' + (who === 'u' ? ' user' : '');
       if (who === 'u') { r.innerHTML = '<div class="bubble"></div>'; r.querySelector('.bubble').textContent = txt; chat.appendChild(r); chat.scrollTop = chat.scrollHeight; return; }
       r.innerHTML = '<div class="av">K</div><div class="box"><div class="t"></div><div class="acts"></div></div>';
@@ -68,9 +65,11 @@
       let i = 0, tm = setInterval(() => { tEl.textContent += txt.charAt(i++); chat.scrollTop = chat.scrollHeight; if (i >= txt.length) { clearInterval(tm); done(); } }, 14);
     }
 
+    saved.forEach(m => addMsg(m.w, m.t, m.l, false));
+
     function talk(raw, low) {
       const n = uName ? ', ' + uName : '', nm = raw.match(/(?:меня зовут|мое имя|моё имя)\s+([а-яёa-z]+)/i);
-      if (nm) { uName = nm.at(1).charAt(0).toUpperCase() + nm.at(1).slice(1).toLowerCase(); localStorage.setItem('u_name', uName); return 'Приятно познакомиться, ' + uName + '!'; }
+      if (nm) { uName = nm[1][0].toUpperCase() + nm[1].slice(1).toLowerCase(); localStorage.setItem('u_name', uName); return 'Приятно познакомиться, ' + uName + '!'; }
       if (/(я твой создатель|я тебя создал|мой сайт)/.test(low)) return 'Привет, создатель' + n + '! Я Koka AI, рад служить.';
       if (mood) {
         mood = false;
@@ -111,8 +110,8 @@
           const clean = q.replace(/^(?:кто такой|кто такая|кто такие|что такое|расскажи про|расскажи о|объясни|найди|где находится|когда родился|сколько лет|почему|как работает)\b\s*/i, '').replace(/[?!.]+$/, '').trim() || q;
           try {
             const d1 = await (await fetch(API.ruS + encodeURIComponent(clean))).json();
-            if (d1.query?.search?.length) {
-              const d2 = await (await fetch(API.ruT + encodeURIComponent(d1.query.search.at(0).title))).json();
+            if (d1.query && d1.query.search && d1.query.search.length) {
+              const d2 = await (await fetch(API.ruT + encodeURIComponent(d1.query.search[0].title))).json();
               if (d2.extract) txt = d2.extract;
             }
           } catch (e) {}
