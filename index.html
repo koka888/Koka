@@ -3,9 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>GPT-Web</title>
+  <title>Koka AI</title>
   <meta name="theme-color" content="#171717">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link id="ico" rel="icon">
+  <link id="aico" rel="apple-touch-icon">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: system-ui, -apple-system, sans-serif; background: #212121; color: #ececec; display: flex; flex-direction: column; height: 100dvh; }
@@ -15,10 +18,11 @@
     .msg { display: flex; gap: 10px; line-height: 1.55; }
     .msg.user { justify-content: flex-end; }
     .bubble { background: #2f2f2f; padding: 10px 15px; border-radius: 18px; max-width: 82%; white-space: pre-wrap; }
-    .av { width: 30px; height: 30px; border-radius: 50%; background: #10a37f; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold; flex-shrink: 0; }
+    .av { width: 30px; height: 30px; border-radius: 50%; background: #10a37f; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: bold; flex-shrink: 0; }
     .box { flex: 1; white-space: pre-wrap; word-wrap: break-word; padding-top: 4px; }
-    .links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-    .src { font-size: 0.85rem; color: #10a37f; text-decoration: none; background: rgba(16,163,127,0.15); padding: 5px 12px; border-radius: 8px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+    .src, .cp { font-size: 0.82rem; color: #10a37f; text-decoration: none; background: rgba(16,163,127,0.15); padding: 4px 10px; border-radius: 8px; border: none; cursor: pointer; font-family: inherit; }
+    .cp { color: #b4b4b4; background: #2c2c2c; border: 1px solid #3c3c3c; }
     .bar { padding: 10px 16px 16px; background: #212121; display: flex; justify-content: center; }
     .ibox { display: flex; width: 100%; max-width: 720px; background: #2f2f2f; border: 1px solid #444; border-radius: 24px; padding: 8px 14px; gap: 8px; align-items: center; }
     input { flex: 1; background: transparent; border: none; color: #fff; font-size: 1rem; outline: none; }
@@ -30,11 +34,16 @@
   </style>
 </head>
 <body>
-  <div class="top"><div>GPT-Web</div><button class="btn" id="clr">+ Новый чат</button></div>
+  <div class="top"><div>Koka AI</div><button class="btn" id="clr">+ Новый чат</button></div>
   <div class="chat" id="chat"></div>
   <div class="bar"><div class="ibox"><input type="text" id="inp" placeholder="Напиши сообщение или задай вопрос..."><button class="send" id="snd">↑</button></div></div>
 
   <script>
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const x = c.getContext('2d'); x.fillStyle = '#10a37f'; x.fillRect(0, 0, 128, 128);
+    x.fillStyle = '#fff'; x.font = 'bold 72px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('K', 64, 68);
+    document.getElementById('ico').href = c.toDataURL(); document.getElementById('aico').href = c.toDataURL();
+
     const chat = document.getElementById('chat'), inp = document.getElementById('inp'), snd = document.getElementById('snd');
     let mood = false, uName = localStorage.getItem('u_name') || '';
     let savedChat = JSON.parse(localStorage.getItem('u_chat') || '[]');
@@ -52,6 +61,18 @@
       ya: P + ['yandex', 'ru'].join('.') + '/search/?text=',
       gg: P + ['www', 'google', 'com'].join('.') + '/search?q='
     };
+
+    function copyText(text, btn) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+      }
+      btn.textContent = '✅ Скопировано';
+      setTimeout(() => { btn.textContent = '📋 Копировать'; }, 1800);
+    }
 
     function renderSaved() {
       chat.innerHTML = '';
@@ -78,38 +99,36 @@
       if (who === 'u') {
         r.innerHTML = '<div class="bubble"></div>';
         r.querySelector('.bubble').textContent = txt;
-        chat.appendChild(r);
-        chat.scrollTop = chat.scrollHeight;
+        chat.appendChild(r); chat.scrollTop = chat.scrollHeight;
         return r;
       }
-      r.innerHTML = '<div class="av">AI</div><div class="box"><div class="t"></div><div class="links"></div></div>';
-      const tEl = r.querySelector('.t'), lEl = r.querySelector('.links');
+      r.innerHTML = '<div class="av">K</div><div class="box"><div class="t"></div><div class="actions"></div></div>';
+      const tEl = r.querySelector('.t'), actEl = r.querySelector('.actions');
       chat.appendChild(r);
 
-      const attachLinks = () => {
+      const finish = () => {
+        const cpBtn = document.createElement('button');
+        cpBtn.className = 'cp';
+        cpBtn.textContent = '📋 Копировать';
+        cpBtn.onclick = () => copyText(txt, cpBtn);
+        actEl.appendChild(cpBtn);
+
         if (links) links.forEach(l => {
           const a = document.createElement('a');
           a.className = 'src'; a.href = l.u; a.target = '_blank'; a.textContent = l.t;
-          lEl.appendChild(a);
+          actEl.appendChild(a);
         });
         chat.scrollTop = chat.scrollHeight;
       };
 
-      if (!animate) {
-        tEl.textContent = txt;
-        attachLinks();
-        return r;
-      }
+      if (!animate) { tEl.textContent = txt; finish(); return r; }
 
       let i = 0;
       const speed = txt.length > 250 ? 10 : 16;
       const tm = setInterval(() => {
         tEl.textContent += txt.charAt(i++);
         chat.scrollTop = chat.scrollHeight;
-        if (i >= txt.length) {
-          clearInterval(tm);
-          attachLinks();
-        }
+        if (i >= txt.length) { clearInterval(tm); finish(); }
       }, speed);
       return r;
     }
@@ -117,9 +136,8 @@
     function addThinking() {
       const r = document.createElement('div');
       r.className = 'msg';
-      r.innerHTML = '<div class="av">AI</div><div class="box"><span class="dots"><span></span><span></span><span></span></span></div>';
-      chat.appendChild(r);
-      chat.scrollTop = chat.scrollHeight;
+      r.innerHTML = '<div class="av">K</div><div class="box"><span class="dots"><span></span><span></span><span></span></span></div>';
+      chat.appendChild(r); chat.scrollTop = chat.scrollHeight;
       return r;
     }
 
@@ -131,7 +149,7 @@
         localStorage.setItem('u_name', uName);
         return 'Приятно познакомиться, ' + uName + '! Запомнил. О чём поболтаем?';
       }
-      if (/(я твой создатель|я тебя создал|мой сайт)/.test(low)) return 'Привет, создатель' + n + '! Рад служить. Что проверим или о чём поговорим?';
+      if (/(я твой создатель|я тебя создал|мой сайт)/.test(low)) return 'Привет, создатель' + n + '! Я Koka AI, рад служить. О чём поговорим?';
 
       if (mood) {
         mood = false;
@@ -142,17 +160,49 @@
       if (/^(привет|здравствуй|здравствуйте|хай|ку|даров|приветик|доброе утро|добрый день|добрый вечер|йоу)\b/.test(low)) { mood = true; return pick(['Привет' + n + '! Как дела?', 'Здравствуй' + n + '! Как проходит день?']); }
       if (/(как дела|как жизнь|как ты|как сам|как настроение|как поживаешь|что нового)/.test(low)) { mood = true; return pick(['Хорошо, как у тебя' + n + '?', 'Отлично, спасибо! А у тебя как дела' + n + '?']); }
       if (/(что делаешь|чем занимаешься|чем занят)/.test(low)) return pick(['С тобой общаюсь' + n + '! А ты чем занят?', 'Жду твоих сообщений. Как день проходит?']);
-      if (/(кто ты|что ты такое|как тебя зовут)/.test(low)) return 'Я твой виртуальный собеседник и ассистент. Умею поддерживать диалог и находить факты в сети.';
+      if (/(кто ты|что ты такое|как тебя зовут)/.test(low)) return 'Я Koka AI — твой личный виртуальный собеседник и ассистент. Умею поддерживать диалог и находить факты в сети.';
       if (/(что ты умеешь|чем можешь помочь|помощь)/.test(low)) return 'Могу поболтать с тобой, запомнить твоё имя, посчитать любой пример или найти ответ на сложный вопрос в интернете.';
-      if (/(анекдот|шутк|рассмеши|пошути)/.test(low)) return pick(['Программист ставит на тумбочку два стакана: один с водой — если захочет пить, а второй пустой — если не захочет.', '— Как дела?\n— Как у программиста: вроде всё работает, но непонятно почему.', 'Искусственный интеллект не заменит людей, пока не научится делать вид, что усердно работает, когда мимо проходит начальник.']);
-      if (/(игр|играю|фильм|кино|сериал|музык|трек|песн)/.test(low) && low.split(/\s+/).length > 2) return pick(['О, это интересная тема' + n + '! Что именно тебе нравится больше всего?', 'Круто! Я всегда за обсуждение фильмов, музыки или игр. Расскажи подробнее!']);
-      if (/(работ|учеб|учёб|школ|универ|экзамен|урок)/.test(low) && low.split(/\s+/).length > 2) return pick(['Понимаю' + n + ', дел всегда хватает! Как успехи?', 'Главное — не перегружаться и делать перерывы. Как продвигается?']);
-      if (/(спать|сон|устал|хочу есть|голоден|кушать|обед|ужин)/.test(low)) return pick(['Отдых и еда — это святое' + n + '! Не забывай заботиться о себе.', 'Понимаю! Иногда лучший план — вкусно поесть и как следует отдохнуть.']);
-      if (/^(спасибо|благодарю|спс|пасиб)\b/.test(low)) return 'Всегда пожалуйста' + n + '!';
-      if (/^(молодец|круто|класс|супер|умница|красавчик|топ)\b/.test(low)) return 'Спасибо' + n + ', приятно слышать!';
-      if (/^(пока|до свидания|бывай|спокойной ночи|удачи)\b/.test(low)) return 'Пока' + n + '! Заходи ещё.';
-
-      const smallPhrases = /^(да|нет|неа|ага|угу|ок|окей|понятно|ясн|ясно|не знаю|бывает|скучно|весело|точно|верно|согласен|конечно|наверное|может быть|хз|лол|ахах|хаха|ого|вау|блин|ах ты|ну ты)$/;
+}
+} catch (e) {}
+return {
+txt: 'Точной справки по запросу «' + clean + '» не нашлось, но можно посмотреть здесь:',
+links: [
+{ t: '🔍 Яндекс', u: API.ya + encodeURIComponent(q) },
+{ t: '🌐 Google', u: API.gg + encodeURIComponent(q) }
+]
+};
+}
+async function send() {
+const q = inp.value.trim();
+if (!q) return;
+addMsg('u', q);
+saveHistory('u', q);
+inp.value = '';
+inp.disabled = true;
+snd.disabled = true;
+const low = q.toLowerCase().replace(/[?!.,]+$/g, '').trim();
+let replyTxt = '', replyLinks = null;
+const t = talk(q, low);
+if (t) {
+replyTxt = t;
+} else {
+const ex = low.replace(/,/g, '.').trim();
+if (/^[0-9+-/().\s]+$/.test(ex) && /[+-/]/.test(ex)) {
+try {
+const v = Function('"use strict";return (' + ex + ')')();
+if (isFinite(v)) replyTxt = ex + ' = ' + Number(v.toFixed(6));
+} catch (e) {}
+}
+}
+if (!replyTxt) {
+if (isFactQuestion(q, low)) {
+const wait = addThinking();
+const res = await searchInternet(q);
+wait.remove();
+replyTxt = res.txt;
+replyLinks = res.links || null;
+} else {
+const n = uName ? ', ' + uName : '';
 replyTxt = q.includes('?')
 ? pick(['Интересный вопрос' + n + '! А ты сам как думаешь?', 'Хороший вопрос! А твоё мнение какое?'])
 : pick(['Понял тебя' + n + '. Расскажи подробнее!', 'Хм, звучит любопытно' + n + '! И что было дальше?', 'Интересная мысль' + n + '! Продолжай, я слушаю.']);
@@ -164,3 +214,4 @@ inp.disabled = false;
 snd.disabled = false;
 inp.focus();
 }
+
