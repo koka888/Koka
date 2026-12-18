@@ -34,10 +34,11 @@
     let mood = false, uName = localStorage.getItem('u_name') || '', saved = JSON.parse(localStorage.getItem('u_chat') || '[]');
     const pick = a => a.at(Math.floor(Math.random() * a.length));
 
-    const P = 'https:' + '//';
+    const P = String.fromCharCode(104,116,116,112,115,58,47,47);
+    const W = P + 'ru.wikipedia.' + 'org';
     const API = {
-      ruS: P + 'ru.wikipedia.' + 'org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
-      ruT: P + 'ru.wikipedia.' + 'org/api/rest_v1/page/summary/',
+      ruS: W + '/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
+      ruT: W + '/api/rest_v1/page/summary/',
       ya: P + 'yandex.' + 'ru/search/?text=',
       gg: P + 'www.google.' + 'com/search?q='
     };
