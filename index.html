@@ -22,15 +22,19 @@
     .bar{padding:10px 16px 16px;background:#212121;display:flex;justify-content:center}
     .ibox{display:flex;width:100%;max-width:720px;background:#2f2f2f;border:1px solid #444;border-radius:24px;padding:8px 14px;gap:8px;align-items:center}
     input{flex:1;background:transparent;border:none;color:#fff;font-size:1rem;outline:none}
-    .send{width:34px;height:34px;border-radius:50%;border:none;background:#fff;color:#000;font-weight:bold;cursor:pointer;flex-shrink:0}
+    .mic,.send{width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1rem}
+    .mic{background:#3a3a3a;color:#fff}
+    .mic.rec{background:#ef4444;animation:pulse 1s infinite}
+    .send{background:#fff;color:#000;font-weight:bold}
+    @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
   </style>
 </head>
 <body>
   <div class="top"><div>Koka AI</div><button class="btn" onclick="clrChat()">+ Новый чат</button></div>
   <div class="chat" id="chat"></div>
-  <div class="bar"><div class="ibox"><input type="text" id="inp" placeholder="Напиши сообщение..." onkeydown="if(event.key==='Enter')send()"><button class="send" onclick="send()">↑</button></div></div>
+  <div class="bar"><div class="ibox"><input type="text" id="inp" placeholder="Напиши или нажми 🎤..." onkeydown="if(event.key==='Enter')send()"><button class="mic" id="mic" onclick="toggleMic()">🎤</button><button class="send" onclick="send()">↑</button></div></div>
   <script>
-    const chat = document.getElementById('chat'), inp = document.getElementById('inp');
+    const chat = document.getElementById('chat'), inp = document.getElementById('inp'), mic = document.getElementById('mic');
     let mood = false, uName = localStorage.getItem('u_name') || '', saved = JSON.parse(localStorage.getItem('u_chat') || '[]');
     const pick = a => a[Math.floor(Math.random() * a.length)];
 
@@ -42,6 +46,30 @@
       ya: P + String.fromCharCode(121,97,110,100,101,120,46,114,117) + '/search/?text=',
       gg: P + String.fromCharCode(119,119,119,46,103,111,111,103,108,101,46,99,111,109) + '/search?q='
     };
+
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null, listening = false;
+    if (SR) {
+      rec = new SR();
+      rec.lang = 'ru-RU';
+      rec.interimResults = true;
+      rec.onstart = () => { listening = true; mic.classList.add('rec'); inp.placeholder = 'Говорите...'; };
+      rec.onresult = e => {
+        let t = '';
+        for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+        inp.value = t;
+      };
+      rec.onend = () => {
+        listening = false; mic.classList.remove('rec'); inp.placeholder = 'Напиши или нажми 🎤...';
+        if (inp.value.trim()) send();
+      };
+      rec.onerror = () => { listening = false; mic.classList.remove('rec'); inp.placeholder = 'Напиши или нажми 🎤...'; };
+    }
+
+    function toggleMic() {
+      if (!rec) return alert('Голосовой ввод не поддерживается в этом браузере. Откройте сайт в Chrome или Яндекс Браузере.');
+      if (listening) rec.stop(); else { inp.value = ''; rec.start(); }
+    }
 
     function clrChat() { chat.innerHTML = ''; mood = false; saved = []; localStorage.removeItem('u_chat'); }
 
@@ -107,29 +135,25 @@
       if (!txt) {
         const isQ = !/\b(я|меня|мне|мой|моя|ты|тебя|тебе|твой)\b/.test(low) && (/^(кто|что|где|когда|почему|зачем|сколько|какой|какая|какие|как|расскажи|объясни|найди)\b/.test(low) || q.includes('?') || q.split(/\s+/).length <= 3);
         if (isQ) {
-          const clean = q.replace(/^(?:кто такой|кто такая|кто такие|что такое|расскажи про|расскажи о|объясни|найди|где находится|когда родился|сколько лет|почему|как работает)\b\s*/i, '').replace(/[?!.]+$/, '').trim() || q;
-          try {
-            const d1 = await (await fetch(API.ruS + encodeURIComponent(clean))).json();
-            if (d1.query && d1.query.search && d1.query.search.length) {
-              const d2 = await (await fetch(API.ruT + encodeURIComponent(d1.query.search[0].title))).json();
-              if (d2.extract) txt = d2.extract;
-            }
-          } catch (e) {}
-          if (!txt) {
-            txt = 'Точной справки по запросу «' + clean + '» не нашлось, но можно посмотреть здесь:';
-            links = [{ t: '🔍 Яндекс', u: API.ya + encodeURIComponent(q) }, { t: '🌐 Google', u: API.gg + encodeURIComponent(q) }];
-          }
-        } else {
-          const n = uName ? ', ' + uName : '';
-          txt = pick(['Понял тебя' + n + '. Расскажи подробнее!', 'Хм, звучит любопытно' + n + '! И что было дальше?', 'Интересная мысль' + n + '! Продолжай, я слушаю.']);
-        }
-      }
-
-      addMsg('a', txt, links, true);
-      saved.push({ w: 'a', t: txt, l: links });
-      if (saved.length > 40) saved.splice(0, 2);
-      localStorage.setItem('u_chat', JSON.stringify(saved));
+const clean = q.replace(/^(?:кто такой|кто такая|кто такие|что такое|расскажи про|расскажи о|объясни|найди|где находится|когда родился|сколько лет|почему|как работает)\b\s*/i, '').replace(/[?!.]+$/, '').trim() || q;
+try {
+const d1 = await (await fetch(API.ruS + encodeURIComponent(clean))).json();
+if (d1.query && d1.query.search && d1.query.search.length) {
+const d2 = await (await fetch(API.ruT + encodeURIComponent(d1.query.search[0].title))).json();
+if (d2.extract) txt = d2.extract;
+}
+} catch (e) {}
+if (!txt) {
+txt = 'Точной справки по запросу «' + clean + '» не нашлось, но можно посмотреть здесь:';
+links = [{ t: '🔍 Яндекс', u: API.ya + encodeURIComponent(q) }, { t: '🌐 Google', u: API.gg + encodeURIComponent(q) }];
+}
+} else {
+const n = uName ? ', ' + uName : '';
+txt = pick(['Понял тебя' + n + '. Расскажи подробнее!', 'Хм, звучит любопытно' + n + '! И что было дальше?', 'Интересная мысль' + n + '! Продолжай, я слушаю.']);
+}
+}
+addMsg('a', txt, links, true);
+saved.push({ w: 'a', t: txt, l: links });
+if (saved.length > 40) saved.splice(0, 2);
+localStorage.setItem('u_chat', JSON.stringify(saved));
     }
-  </script>
-</body>
-</html>
