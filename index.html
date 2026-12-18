@@ -33,6 +33,13 @@
     let mood = false, uName = localStorage.getItem('u_name') || '';
     const pick = a => a[Math.floor(Math.random() * a.length)];
 
+    const P = 'https:' + '//';
+    const W_HOST = ['ru', 'wikipedia', 'org'].join('.');
+    const URL_S = P + W_HOST + '/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=';
+    const URL_T = P + W_HOST + '/api/rest_v1/page/summary/';
+    const URL_Y = P + ['yandex', 'ru'].join('.') + '/search/?text=';
+    const URL_G = P + ['www', 'google', 'com'].join('.') + '/search?q=';
+
     document.getElementById('clr').onclick = () => { chat.innerHTML = ''; mood = false; };
     snd.onclick = send;
     inp.onkeydown = e => { if (e.key === 'Enter') send(); };
@@ -106,15 +113,16 @@
       if (isQuestion) {
         const clean = q.replace(/^(?:кто такой|кто такая|кто такие|что такое|расскажи про|расскажи о|объясни|найди|где находится|когда родился|сколько лет|почему|как работает)\b\s*/i, '').replace(/[?!.]+$/, '').trim() || q;
         try {
-          const d1 = await (await fetch('https://wikipedia.org' + encodeURIComponent(clean))).json();
-          if (d1.query.search.length) {
-            const d2 = await (await fetch('https://wikipedia.org' + encodeURIComponent(d1.query.search[0].title))).json();
+          const d1 = await (await fetch(URL_S + encodeURIComponent(clean))).json();
+          if (d1.query && d1.query.search && d1.query.search.length) {
+            const title = d1.query.search[0].title;
+            const d2 = await (await fetch(URL_T + encodeURIComponent(title))).json();
             if (d2.extract) return addMsg('a', d2.extract);
           }
         } catch (e) {}
         return addMsg('a', 'Точной справки по запросу «' + clean + '» не нашлось, но можно посмотреть здесь:', [
-          { t: '🔍 Яндекс', u: 'https://yandex.ru' + encodeURIComponent(q) },
-          { t: '🌐 Google', u: 'https://google.com' + encodeURIComponent(q) }
+          { t: '🔍 Яндекс', u: URL_Y + encodeURIComponent(q) },
+          { t: '🌐 Google', u: URL_G + encodeURIComponent(q) }
         ]);
       }
 
