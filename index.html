@@ -1,4 +1,4 @@
-!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
@@ -34,7 +34,7 @@
   <div class="chat" id="chat"></div>
   <div class="bar">
     <div class="ibox">
-      <input type="text" id="inp" placeholder="Напиши привет или задай вопрос...">
+      <input type="text" id="inp" placeholder="Напиши сообщение или задай вопрос...">
       <button class="send" id="snd">↑</button>
     </div>
   </div>
@@ -45,6 +45,12 @@
     const snd = document.getElementById('snd');
     let mood = false;
     let uName = localStorage.getItem('u_name') || '';
+
+    const P = 'https:' + '//';
+    const API_SEARCH = P + 'ru.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=';
+    const API_SUM = P + 'ru.wikipedia.org/api/rest_v1/page/summary/';
+    const URL_YA = P + 'yandex.ru/search/?text=';
+    const URL_GG = P + 'https://google.com';
 
     const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
@@ -89,50 +95,97 @@
             }
             chat.scrollTop = chat.scrollHeight;
           }
-        }, 16);
+        }, txt.length > 200 ? 12 : 18);
       }
       chat.appendChild(r);
       chat.scrollTop = chat.scrollHeight;
     }
 
-    function replyTalk(raw, low) {
+    function checkDialogue(raw, low) {
       const n = uName ? ', ' + uName : '';
+
       const nm = raw.match(/(?:меня зовут|мое имя|моё имя)\s+([а-яёa-z]+)/i);
       if (nm) {
         uName = nm[1].charAt(0).toUpperCase() + nm[1].slice(1).toLowerCase();
         localStorage.setItem('u_name', uName);
         return 'Приятно познакомиться, ' + uName + '! О чём поболтаем?';
       }
+
       if (mood) {
         mood = false;
-        if (/(хорошо|отлично|супер|норм|нормально|прекрасно|класс|неплохо|пойдет|здорово)/.test(low)) {
+        if (/(хорошо|отлично|супер|норм|нормально|прекрасно|класс|неплохо|пойдет|здорово|кайф)/.test(low)) {
           return pick(['Рад за тебя' + n + '! Чем займёмся?', 'Отлично' + n + '! О чём поговорим?']);
         }
-        if (/(плохо|устал|грустно|так себе|скучно|не очень|тяжело)/.test(low)) {
+        if (/(плохо|устал|грустно|так себе|скучно|не очень|тяжело|фигово)/.test(low)) {
           return pick(['Держись' + n + '! Хочешь, расскажу анекдот?', 'Бывает такое' + n + '. Расскажи, что случилось?']);
         }
       }
-      if (/^(привет|здравствуй|здравствуйте|хай|ку|даров|приветик|доброе утро|добрый день|добрый вечер)\b/.test(low)) {
+
+      if (/^(привет|здравствуй|здравствуйте|хай|ку|даров|приветик|доброе утро|добрый день|добрый вечер|йоу)\b/.test(low)) {
         mood = true;
         return pick(['Привет' + n + '! Как дела?', 'Здравствуй' + n + '! Как проходит день?']);
       }
+
       if (/(как дела|как жизнь|как ты|как сам|как настроение|как поживаешь|что нового)/.test(low)) {
         mood = true;
         return pick(['Хорошо, как у тебя' + n + '?', 'Отлично, спасибо! А у тебя как дела' + n + '?']);
       }
-      if (/(что делаешь|чем занимаешься|чем занят)/.test(low)) return 'Общаюсь с тобой' + n + '! А ты чем занят?';
-      if (/(кто ты|что ты такое|как тебя зовут)/.test(low)) return 'Я твой виртуальный собеседник и ассистент.';
-      if (/(что ты умеешь|чем можешь помочь|помощь)/.test(low)) return 'Могу просто поболтать, запомнить твоё имя («Меня зовут...»), рассказать шутку, посчитать пример или найти ответ на вопрос («Что такое...»).';
+
+      if (/(что делаешь|чем занимаешься|чем занят)/.test(low)) {
+        return pick(['Общаюсь с тобой' + n + '! А ты чем занят?', 'Жду твоих сообщений. Как твой день?']);
+      }
+
+      if (/(кто ты|что ты такое|как тебя зовут|твое имя|твоё имя)/.test(low)) {
+        return 'Я твой виртуальный собеседник и ассистент. Умею поддерживать беседу и искать нужные факты в интернете.';
+      }
+
+      if (/(что ты умеешь|чем можешь помочь|помощь)/.test(low)) {
+        return 'Могу просто поболтать с тобой, запомнить твоё имя, посчитать пример или найти ответ на любой вопрос в сети.';
+      }
+
+      if (/(скучно|развлеки|чем заняться)/.test(low)) {
+        return 'Можем поболтать! Какой фильм или игру ты недавно смотрел или проходил?';
+      }
+
       if (/(анекдот|шутк|рассмеши|пошути)/.test(low)) {
         return pick([
           'Программист ставит на тумбочку два стакана: один с водой — если захочет пить, а второй пустой — если не захочет.',
           '— Как дела?\n— Как у программиста: вроде всё работает, но непонятно почему.'
         ]);
       }
+
+      if (/(люблю|нравится|обожаю|ненавижу|бесит|раздражает|я думаю|мне кажется|я хочу|у меня)/.test(low)) {
+        return pick([
+          'Понял тебя' + n + '. Расскажи подробнее, интересно!',
+          'Хм, звучит любопытно' + n + '! А почему так?',
+          'Интересная мысль' + n + '! Продолжай, я слушаю.'
+        ]);
+      }
+
       if (/^(спасибо|благодарю|спс|пасиб)\b/.test(low)) return 'Всегда пожалуйста' + n + '!';
-      if (/^(молодец|круто|класс|супер|умница|красавчик)\b/.test(low)) return 'Спасибо' + n + ', приятно слышать!';
+      if (/^(молодец|круто|класс|супер|умница|красавчик|топ)\b/.test(low)) return 'Спасибо' + n + ', приятно слышать!';
+      if (/^(да|ага|угу|конечно|давай|согласен|точно)\b/.test(low) && low.length < 15) return 'Вот и отлично! О чём дальше поговорим?';
+      if (/^(нет|неа|не надо|не хочу)\b/.test(low) && low.length < 15) return 'Хорошо, как скажешь' + n + '!';
       if (/^(пока|до свидания|бывай|спокойной ночи|удачи)\b/.test(low)) return 'Пока' + n + '! Заходи ещё.';
+
       return null;
+    }
+
+    function needsInternetSearch(raw, low) {
+      // Вопросительные слова и явные информационные запросы
+      if (/^(кто|что|где|когда|почему|зачем|сколько|какой|какая|какие|как|откуда|чем|в чем|расскажи|объясни|найди|поищи|загугли)\b/.test(low)) {
+        return true;
+      }
+      // Любой вопрос со знаком "?" (кроме личных вопросов к боту про "ты/тебя/тебе")
+      if (raw.includes('?') && !/\b(ты|тебя|тебе|тобой|твой|твоя|твои)\b/.test(low)) {
+        return true;
+      }
+      // Короткий запрос из 1-3 слов с большой буквы (название команды, города, фильма, человека)
+      const words = raw.trim().split(/\s+/);
+      if (words.length <= 3 && /[A-ZА-ЯЁ0-9]/.test(raw.slice(1))) {
+        return true;
+      }
+      return false;
     }
 
     async function send() {
@@ -142,9 +195,11 @@
       inp.value = '';
       const low = q.toLowerCase().replace(/[?!.,]+$/g, '').trim();
 
-      const t = replyTalk(q, low);
-      if (t) return addMsg('a', t);
+      // 1. Сначала проверяем живой диалог
+      const talk = checkDialogue(q, low);
+      if (talk) return addMsg('a', talk);
 
+      // 2. Затем калькулятор
       const ex = low.replace(/,/g, '.').trim();
       if (/^[0-9+\-*/().\s]+$/.test(ex) && /[+\-*/]/.test(ex)) {
         try {
@@ -153,28 +208,30 @@
         } catch (e) {}
       }
 
-      const m = q.match(/^(?:кто такой|кто такая|кто такие|что такое|расскажи про|расскажи о|найди|поищи|загугли|где находится)\s+(.+)$/i);
-      if (m) {
-        const clean = m[1].replace(/[?!.]+$/, '').trim();
-        try {
-          const r1 = await (await fetch('https://wikipedia.org' + encodeURIComponent(clean))).json();
-          if (r1.query.search.length) {
-            const r2 = await (await fetch('https://wikipedia.org' + encodeURIComponent(r1.query.search[0].title))).json();
-            if (r2.extract) return addMsg('a', r2.extract);
-          }
-        } catch (e) {}
-        return addMsg('a', 'Точного ответа не нашёл, но можешь посмотреть здесь:', [
-          { t: '🔍 Яндекс', u: 'https://yandex.ru' + encodeURIComponent(clean) },
-          { t: '🌐 Google', u: 'https://google.com' + encodeURIComponent(clean) }
-        ]);
-      }
-
-      const n = uName ? ', ' + uName : '';
-      addMsg('a', q.includes('?')
-        ? pick(['Интересный вопрос' + n + '! А ты сам как думаешь?', 'Хороший вопрос! А твоё мнение какое?'])
-        : pick(['Понял тебя' + n + '. Расскажи подробнее!', 'Хм, звучит любопытно' + n + '! И что было дальше?', 'Интересная мысль' + n + '! Продолжай, я слушаю.'])
-      );
-    }
-  </script>
-</body>
-</html>
+      // 3. Определяем, нужен ли поиск в интернете
+      if (needsInternetSearch(q, low)) {
+        const clean = q
+          .replace(/^(?:кто такой|кто такая|кто такие|что такое|расскажи про|расскажи о|объясни|найди|поищи|загугли|где находится|когда родился|сколько лет)\b\s*/i, '')
+.replace(/[?!.]+$/, '')
+.trim();
+if (clean) {
+try {
+const r1 = await (await fetch(API_SEARCH + encodeURIComponent(clean))).json();
+if (r1.query.search.length) {
+const r2 = await (await fetch(API_SUM + encodeURIComponent(r1.query.search[0].title))).json();
+if (r2.extract) return addMsg('a', r2.extract);
+}
+} catch (e) {}
+}
+return addMsg('a', 'Точного ответа в моей базе нет, но можешь посмотреть здесь:', [
+{ t: '🔍 Яндекс', u: URL_YA + encodeURIComponent(q) },
+{ t: '🌐 Google', u: URL_GG + encodeURIComponent(q) }
+]);
+}
+// 4. Иначе — поддерживаем разговор по смыслу
+const n = uName ? ', ' + uName : '';
+addMsg('a', q.includes('?')
+? pick(['Интересный вопрос' + n + '! А ты сам как думаешь?', 'Хороший вопрос! А твоё мнение какое?'])
+: pick(['Понял тебя' + n + '. Расскажи подробнее!', 'Хм, звучит любопытно' + n + '! И что было дальше?', 'Интересная мысль' + n + '! Продолжай, я слушаю.'])
+);
+  }
