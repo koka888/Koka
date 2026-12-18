@@ -32,14 +32,14 @@
   <script>
     const chat = document.getElementById('chat'), inp = document.getElementById('inp'), snd = document.getElementById('snd');
     let mood = false, uName = localStorage.getItem('u_name') || '', saved = JSON.parse(localStorage.getItem('u_chat') || '[]');
-    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const pick = a => a.at(Math.floor(Math.random() * a.length));
 
-    const P = 'https:' + '//', RW = ['ru','wikipedia','org'].join('.');
+    const P = 'https:' + '//';
     const API = {
-      ruS: P + RW + '/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
-      ruT: P + RW + '/api/rest_v1/page/summary/',
-      ya: P + ['yandex','ru'].join('.') + '/search/?text=',
-      gg: P + ['www','google','com'].join('.') + '/search?q='
+      ruS: P + 'ru.wikipedia.' + 'org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=',
+      ruT: P + 'ru.wikipedia.' + 'org/api/rest_v1/page/summary/',
+      ya: P + 'yandex.' + 'ru/search/?text=',
+      gg: P + 'www.google.' + 'com/search?q='
     };
 
     saved.forEach(m => addMsg(m.w, m.t, m.l, false));
@@ -69,7 +69,7 @@
 
     function talk(raw, low) {
       const n = uName ? ', ' + uName : '', nm = raw.match(/(?:меня зовут|мое имя|моё имя)\s+([а-яёa-z]+)/i);
-      if (nm) { uName = nm[1][0].toUpperCase() + nm[1].slice(1).toLowerCase(); localStorage.setItem('u_name', uName); return 'Приятно познакомиться, ' + uName + '!'; }
+      if (nm) { uName = nm.at(1).charAt(0).toUpperCase() + nm.at(1).slice(1).toLowerCase(); localStorage.setItem('u_name', uName); return 'Приятно познакомиться, ' + uName + '!'; }
       if (/(я твой создатель|я тебя создал|мой сайт)/.test(low)) return 'Привет, создатель' + n + '! Я Koka AI, рад служить.';
       if (mood) {
         mood = false;
@@ -111,7 +111,7 @@
           try {
             const d1 = await (await fetch(API.ruS + encodeURIComponent(clean))).json();
             if (d1.query?.search?.length) {
-              const d2 = await (await fetch(API.ruT + encodeURIComponent(d1.query.search[0].title))).json();
+              const d2 = await (await fetch(API.ruT + encodeURIComponent(d1.query.search.at(0).title))).json();
               if (d2.extract) txt = d2.extract;
             }
           } catch (e) {}
