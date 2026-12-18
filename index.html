@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>GPT-Web</title>
   <meta name="theme-color" content="#171717">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: system-ui, sans-serif; background: #212121; color: #ececec; display: flex; flex-direction: column; height: 100dvh; }
@@ -97,6 +95,15 @@
       return null;
     }
 
+    function isFactQuestion(raw, low) {
+      if (/\b(я|меня|мне|мной|мой|моя|моё|мои|ты|тебя|тебе|тобой|твой|твоя|твоё|твои)\b/.test(low)) return false;
+      if (/^(кто|что|где|когда|почему|зачем|сколько|какой|какая|какие|как|откуда|чем|в чем|расскажи|объясни|найди|поищи|загугли)\b/.test(low)) return true;
+      if (raw.includes('?')) return true;
+      const words = raw.trim().split(/\s+/);
+      if (words.length <= 3) return true;
+      return false;
+    }
+
     async function send() {
       const q = inp.value.trim();
       if (!q) return;
@@ -111,8 +118,7 @@
         try { const v = Function('"use strict";return (' + ex + ')')(); if (isFinite(v)) return addMsg('a', ex + ' = ' + Number(v.toFixed(6))); } catch (e) {}
       }
 
-      const isQuestion = !/\b(меня|мне|мой|моя|ты|тебя|тебе|твой)\b/.test(low) && (/^(кто|что|где|когда|почему|зачем|сколько|какой|какая|какие|как|расскажи|объясни|найди)\b/.test(low) || q.includes('?') || q.split(/\s+/).length <= 3);
-      if (isQuestion) {
+      if (isFactQuestion(q, low)) {
         const clean = q.replace(/^(?:кто такой|кто такая|кто такие|что такое|расскажи про|расскажи о|объясни|найди|где находится|когда родился|сколько лет|почему|как работает)\b\s*/i, '').replace(/[?!.]+$/, '').trim() || q;
         try {
           const d1 = await (await fetch(URL_S + encodeURIComponent(clean))).json();
@@ -129,7 +135,10 @@
       }
 
       const n = uName ? ', ' + uName : '';
-      addMsg('a', pick(['Понял тебя' + n + '. Расскажи подробнее!', 'Хм, звучит любопытно' + n + '! И что было дальше?', 'Интересная мысль' + n + '! Продолжай, я слушаю.']));
+      addMsg('a', q.includes('?')
+        ? pick(['Интересный вопрос' + n + '! А ты сам как думаешь?', 'Хороший вопрос! А твоё мнение какое?'])
+        : pick(['Понял тебя' + n + '. Расскажи подробнее!', 'Хм, звучит любопытно' + n + '! И что было дальше?', 'Интересная мысль' + n + '! Продолжай, я слушаю.'])
+      );
     }
   </script>
 </body>
