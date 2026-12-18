@@ -34,6 +34,12 @@
     const snd = document.getElementById('snd');
     let history = [];
 
+    const URLS = {
+      wikiSearch: ['https:', '', 'ru.wikipedia.org', 'w', 'api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch='].join('/'),
+      wikiSummary: ['https:', '', 'ru.wikipedia.org', 'api', 'rest_v1', 'page', 'summary', ''].join('/'),
+      aiPost: ['https:', '', 'text.pollinations.ai', ''].join('/')
+    };
+
     document.getElementById('clr').onclick = () => { chat.innerHTML = ''; history = []; };
     snd.onclick = send;
     inp.onkeydown = e => { if (e.key === 'Enter') send(); };
@@ -63,16 +69,24 @@
       }, 15);
     }
 
+    function fallbackTalk(q) {
+      const low = q.toLowerCase().replace(/[?!.,]+$/g, '').trim();
+      if (/^(привет|здравствуй|хай|ку|даров)/.test(low)) return 'Привет! Как твои дела?';
+      if (/(как дела|как ты|как жизнь)/.test(low)) return 'Хорошо, спасибо! А как у тебя?';
+      if (/(я твой создатель|я тебя создал)/.test(low)) return 'Привет, создатель! Рад пообщаться. О чём поговорим?';
+      if (/^(спасибо|спс)/.test(low)) return 'Всегда пожалуйста!';
+      if (/^(пока|удачи)/.test(low)) return 'Пока! Заходи ещё.';
+      return null;
+    }
+
     async function fetchWiki(q) {
-      const clean = q.replace(/^(?:кто такой|что такое|расскажи про|найди|почему|как|сколько|где)\s+/i, '').replace(/[?!.]+$/, '').trim();
+      const clean = q.replace(/^(?:кто такой|кто такая|что такое|расскажи про|найди|почему|как|сколько|где|когда)\s+/i, '').replace(/[?!.]+$/, '').trim();
       if (!clean || clean.length < 2) return '';
       try {
-        const sUrl = 'https://wikipedia.org' + encodeURIComponent(clean);
-        const sData = await (await fetch(sUrl)).json();
+        const sData = await (await fetch(URLS.wikiSearch + encodeURIComponent(clean))).json();
         if (sData.query && sData.query.search && sData.query.search.length > 0) {
-          const title = sData.query.search[0].title;
-          const tUrl = 'https://wikipedia.org' + encodeURIComponent(title);
-          const tData = await (await fetch(tUrl)).json();
+          const title = sData.query.search.at(0).title;
+          const tData = await (await fetch(URLS.wikiSummary + encodeURIComponent(title))).json();
           if (tData.extract) return tData.extract;
         }
       } catch (e) {}
@@ -80,8 +94,8 @@
     }
 
     async function askAI(q, wikiFact) {
-      const sys = 'Ты умный, дружелюбный ИИ-собеседник на русском языке. Если пользователь просто болтает (привет, как дела, шутки) — общайся живо и естественно, не выдумывай энциклопедических справок. Если задан вопрос о фактах, событиях или людях — отвечай точно и понятно. Никогда не говори фразу "по данным Википедии" или "я нашёл в интернете", просто дай готовый ответ от первого лица.';
-      const userContent = wikiFact ? `Вопрос: ${q}\n\nСправка из сети для точного ответа: ${wikiFact}` : q;
+      const sys = 'Ты умный, дружелюбный ИИ-собеседник на русском языке. Если пользователь просто болтает (привет, как дела, шутки) — общайся живо и естественно, без энциклопедических справок. Если задан вопрос о фактах, событиях или людях — отвечай точно и понятно. Никогда не говори "по данным Википедии" или "я нашёл в интернете", просто дай готовый ответ от первого лица.';
+      const userContent = wikiFact ? 'Вопрос: ' + q + '\n\nСправка для точного ответа: ' + wikiFact : q;
 
       const msgs = [
         { role: 'system', content: sys },
@@ -90,19 +104,21 @@
       ];
 
       try {
-        const res = await fetch('https://pollinations.ai', {
+        const res = await fetch(URLS.aiPost, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: msgs, model: 'openai' })
+          body: JSON.stringify({ messages: msgs, model: 'openai', seed: Math.floor(Math.random() * 10000) })
         });
         if (res.ok) {
           const reply = await res.text();
-          if (reply && reply.trim()) return reply.trim();
+          if (reply && reply.trim() && !reply.includes('<!DOCTYPE')) return reply.trim();
         }
       } catch (e) {}
 
       if (wikiFact) return wikiFact;
-      return 'Извини, сейчас связь с сервером прервалась. Попробуй написать ещё раз!';
+      const local = fallbackTalk(q);
+      if (local) return local;
+      return 'Интересный вопрос! Расскажи об этом чуть подробнее.';
     }
 
     async function send() {
