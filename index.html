@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>GPT-Web</title>
   <meta name="theme-color" content="#171717">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: system-ui, sans-serif; background: #212121; color: #ececec; display: flex; flex-direction: column; height: 100dvh; }
@@ -27,7 +29,7 @@
 <body>
   <div class="top"><div>GPT-Web</div><button class="btn" id="clr">+ Новый чат</button></div>
   <div class="chat" id="chat"></div>
-  <div class="bar"><div class="ibox"><input type="text" id="inp" placeholder="Напиши сообщение..."><button class="send" id="snd">↑</button></div></div>
+  <div class="bar"><div class="ibox"><input type="text" id="inp" placeholder="Напиши привет или задай вопрос..."><button class="send" id="snd">↑</button></div></div>
   <script>
     const chat = document.getElementById('chat'), inp = document.getElementById('inp'), snd = document.getElementById('snd');
     let mood = false, uName = localStorage.getItem('u_name') || '';
