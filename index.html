@@ -115,7 +115,7 @@
   <main id="chat"></main>
 
   <div class="input-bar">
-    <input id="prompt" type="text" enterkeyhint="send" placeholder="Спроси что угодно..." autocomplete="off" />
+    <input id="prompt" type="text" enterkeyhint="send" placeholder="Поболтай или задай вопрос..." autocomplete="off" />
     <button type="button" class="btn btn-primary" id="sendBtn">Отправить</button>
   </div>
 
@@ -152,7 +152,7 @@
 
     function resetChat() {
       chat.innerHTML = "";
-      addMessage("Привет! Я Koka AI. Можем просто поболтать, а если спросишь факт или тему — поищу в Википедии.", "bot");
+      addMessage("Привет! Я Koka AI v9. Когда просто болтаешь — отвечаю сам без интернета, а когда спрашиваешь — ищу в Википедии.", "bot");
     }
 
     async function copyText(text, btn) {
@@ -179,7 +179,7 @@
       }, 1500);
     }
 
-    function cleanText(text) {
+    function normalize(text) {
       return text
         .toLowerCase()
         .replace(/ё/g, "е")
@@ -198,169 +198,116 @@
       return null;
     }
 
-    function pickRandom(items) {
+    function hasAnyPhrase(text, list) {
+      var padded = " " + text + " ";
+      for (var i = 0; i < list.length; i++) {
+        if (padded.indexOf(" " + list[i] + " ") !== -1) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function pick(items) {
       return items[Math.floor(Math.random() * items.length)];
     }
 
-    // Определяет намерение: обычный диалог ("chat") или поиск факта ("search")
-    function routeIntent(rawText) {
-      var q = cleanText(rawText);
+    // По умолчанию — разговор без сети. Поиск только при вопросе или команде найти.
+    function decideAction(rawText) {
+      var hasQuestionMark = rawText.indexOf("?") !== -1;
+      var q = normalize(rawText);
       if (!q) {
-        return { type: "chat", reply: "Напиши вопрос или тему — разберёмся." };
+        return { mode: "chat", reply: "Напиши что-нибудь — поболтаем или поищем ответ." };
       }
 
-      // Явные поисковые зачины: отрезаем разговорную обёртку и ищем суть
+      // 1. Разговорные темы о самом боте и приветствия всегда остаются в чате (даже со знаком "?")
+      var greetings = [
+        "привет", "приветик", "здравствуй", "здравствуйте", "здарова",
+        "здорово", "хай", "хеллоу", "салют", "доброе утро", "добрый день",
+        "добрый вечер", "ку", "йоу"
+      ];
+      if (startsWithAny(q, greetings) && q.split(" ").length <= 4) {
+        return {
+          mode: "chat",
+          reply: pick([
+            "Привет! В интернет не полез, просто болтаем. Как настроение?",
+            "Привет! Я тут. Хочешь поболтать или задать вопрос?",
+            "Здорово! О чём поговорим?"
+          ])
+        };
+      }
+
+      var botSmallTalk = [
+        "как дела", "как ты", "как сам", "как настроение", "что делаешь",
+        "чем занимаешься", "как жизнь", "кто ты", "что ты", "как тебя зовут",
+        "что ты умеешь", "расскажи о себе", "расскажи про себя", "ты человек",
+        "ты робот", "ты ии", "ты бот", "ты умный", "ты тут", "ты здесь", "спишь"
+      ];
+      if (hasAnyPhrase(q, botSmallTalk)) {
+        return {
+          mode: "chat",
+          reply: pick([
+            "У меня всё отлично! Когда просто общаемся, я отвечаю сам, а если спросишь факт — поищу в Википедии.",
+            "Я Koka AI, на связи. Спрашивай любую тему с вопросом или командой «найди» — тогда полезу в поиск."
+          ])
+        };
+      }
+
+      var thanks = ["спасибо", "благодарю", "спс", "от души", "выручил", "красава", "молодец"];
+      if (hasAnyPhrase(q, thanks)) {
+        return {
+          mode: "chat",
+          reply: pick([
+            "Пожалуйста! Рад помочь.",
+            "Всегда пожалуйста! Если ещё что понадобится — пиши."
+          ])
+        };
+      }
+
+      var bye = ["пока", "до встречи", "до свидания", "увидимся", "спокойной ночи", "бб", "бывай"];
+      if (startsWithAny(q, bye)) {
+        return {
+          mode: "chat",
+          reply: "Пока! Заходи ещё, когда захочешь поболтать или что-то узнать."
+        };
+      }
+
+      // 2. Явные команды и вопросительные зачины — вырезаем лишние слова и ищем суть
       var searchPrefixes = [
-        "найди информацию про",
-        "найди информацию о",
-        "найди инфу про",
-        "найди инфу о",
-        "поищи информацию про",
-        "поищи информацию о",
-        "расскажи подробно про",
-        "расскажи подробно о",
-        "расскажи про",
-        "расскажи о",
-        "расскажи об",
-        "что такое",
-        "кто такой",
-        "кто такая",
-        "кто такие",
-        "где находится",
-        "где расположен",
-        "где находится город",
-        "когда появился",
-        "когда появилась",
-        "когда родился",
-        "когда родилась",
-        "загугли",
-        "погугли",
-        "поищи",
-        "найди"
+        "найди информацию про", "найди информацию о", "найди инфу про", "найди инфу о",
+        "поищи информацию про", "поищи информацию о", "расскажи подробно про",
+        "расскажи подробно о", "расскажи про", "расскажи о", "расскажи об",
+        "объясни что такое", "объясни кто такой", "объясни про", "объясни",
+        "что такое", "что означает", "что значит", "кто такой", "кто такая", "кто такие",
+        "где находится", "где расположен", "где находится город", "когда появился",
+        "когда появилась", "когда родился", "когда родилась", "когда был", "когда была",
+        "почему", "зачем", "сколько", "какой", "какая", "какие",
+        "загугли", "погугли", "поищи", "найди", "подскажи"
       ];
 
-      var matchedPrefix = startsWithAny(q, searchPrefixes);
-      if (matchedPrefix) {
-        var topic = q.slice(matchedPrefix.length).trim();
-        if (topic && topic !== "тебя" && topic !== "себя") {
-          return { type: "search", query: topic };
+      var prefix = startsWithAny(q, searchPrefixes);
+      if (prefix) {
+        var cleanedTopic = q.slice(prefix.length).trim();
+        if (cleanedTopic.length >= 2) {
+          return { mode: "search", query: cleanedTopic };
         }
       }
 
-      var greetings = [
-        "привет",
-        "приветик",
-        "здравствуй",
-        "здравствуйте",
-        "здарова",
-        "здорово",
-        "хай",
-        "хеллоу",
-        "салют",
-        "доброе утро",
-        "добрый день",
-        "добрый вечер",
-        "ку"
-      ];
-      if (startsWithAny(q, greetings) && q.split(" ").length <= 3) {
-        return {
-          type: "chat",
-          reply: pickRandom([
-            "Привет! О чём поговорим или что поискать?",
-            "Привет! Я на связи. Задавай вопрос или просто пиши мысли.",
-            "Здорово! Чем помочь?"
-          ])
-        };
+      // 3. Если есть знак "?" или вопросительное слово внутри фразы — тоже ищем
+      var questionWords = ["что", "кто", "где", "когда", "почему", "зачем", "сколько", "откуда", "куда"];
+      if (hasQuestionMark || hasAnyPhrase(q, questionWords)) {
+        return { mode: "search", query: q };
       }
 
-      var howAreYou = [
-        "как дела",
-        "как ты",
-        "как сам",
-        "как настроение",
-        "что делаешь",
-        "чем занимаешься"
-      ];
-      if (startsWithAny(q, howAreYou)) {
-        return {
-          type: "chat",
-          reply: pickRandom([
-            "Всё отлично, работаю быстро. Как у тебя дела?",
-            "В полном порядке — готов поболтать или найти нужную справку."
-          ])
-        };
-      }
-
-      var aboutBot = [
-        "кто ты",
-        "что ты",
-        "как тебя зовут",
-        "что ты умеешь",
-        "расскажи о себе",
-        "расскажи про себя",
-        "ты человек",
-        "ты робот",
-        "ты ии"
-      ];
-      if (startsWithAny(q, aboutBot)) {
-        return {
-          type: "chat",
-          reply: "Я Koka AI — лёгкий веб-помощник. Отличаю обычный разговор от вопросов по фактам: на приветствия и реплики отвечаю сам, а по темам и терминам ищу краткую справку в Википедии."
-        };
-      }
-
-      var thanks = ["спасибо", "благодарю", "спс", "от души", "выручил"];
-      if (startsWithAny(q, thanks)) {
-        return {
-          type: "chat",
-          reply: pickRandom([
-            "Пожалуйста! Если понадобится ещё что-то — пиши.",
-            "Рад помочь! Обращайся."
-          ])
-        };
-      }
-
-      var bye = ["пока", "до встречи", "до свидания", "увидимся", "спокойной ночи", "бб"];
-      if (startsWithAny(q, bye)) {
-        return {
-          type: "chat",
-          reply: "Пока! Заходи, когда захочешь поболтать или что-нибудь найти."
-        };
-      }
-
-      var shortReplies = [
-        "ок",
-        "окей",
-        "хорошо",
-        "ладно",
-        "понял",
-        "понятно",
-        "ясно",
-        "круто",
-        "класс",
-        "супер",
-        "огонь",
-        "норм",
-        "нормально",
-        "да",
-        "нет",
-        "ага",
-        "угу",
-        "хах",
-        "хаха",
-        "лол"
-      ];
-      if (shortReplies.indexOf(q) !== -1) {
-        return {
-          type: "chat",
-          reply: pickRandom([
-            "Принял! Если захочешь что-то уточнить или поискать — просто напиши тему.",
-            "Ага! О чём дальше?"
-          ])
-        };
-      }
-
-      return { type: "search", query: rawText.trim() };
+      // 4. Всё остальное — обычная болтовня без запроса в интернет
+      return {
+        mode: "chat",
+        reply: pick([
+          "Понял тебя! В поиск не полез, потому что это не похоже на вопрос.",
+          "Ага, слышу. Если нужно что-то найти в Википедии — добавь «?» или начни со слов «что такое», «кто такой», «найди».",
+          "Принял! Продолжаем болтать или хочешь про что-нибудь спросить?"
+        ])
+      };
     }
 
     async function searchWiki(query) {
@@ -371,13 +318,12 @@
         encodeURIComponent(query);
       var res = await fetch(url);
       if (!res.ok) throw new Error("HTTP " + res.status);
-      var data = await res.json();
-      var hits = data && data.query && data.query.search;
-      var first = Array.isArray(hits) && hits.length > 0 ? hits.at(0) : null;
-      if (!first) return null;
-
-      var summaryUrl =
-        "https://" +
+var data = await res.json();
+var hits = data && data.query && data.query.search;
+var first = Array.isArray(hits) && hits.length > 0 ? hits.at(0) : null;
+if (!first) return null;
+var summaryUrl =
+"https://" +
 wikiHost +
 "/api/rest_v1/page/summary/" +
 encodeURIComponent(first.title.replace(/ /g, "_"));
@@ -394,19 +340,19 @@ var raw = input.value.trim();
 if (!raw) return;
 input.value = "";
 addMessage(raw, "user");
-var decision = routeIntent(raw);
-if (decision.type === "chat") {
-addMessage(decision.reply, "bot");
+var action = decideAction(raw);
+if (action.mode === "chat") {
+addMessage(action.reply, "bot");
 return;
 }
-var replyNode = addMessage("Ищу информацию: «" + decision.query + "»...", "bot");
+var replyNode = addMessage("Ищу в Википедии: «" + action.query + "»...", "bot");
 try {
-var found = await searchWiki(decision.query);
+var found = await searchWiki(action.query);
 replyNode.textContent = found
 ? found
-: "По запросу «" + decision.query + "» ничего не нашлось. Попробуй написать короче или другими словами.";
+: "По запросу «" + action.query + "» ничего не нашлось. Попробуй переформулировать короче.";
 } catch (e) {
-replyNode.textContent = "Не удалось подключиться к поиску. Проверь интернет и попробуй ещё раз.";
+replyNode.textContent = "Не удалось подключиться к Википедии. Проверь интернет и попробуй ещё раз.";
 }
 }
 sendBtn.addEventListener("click", handleSend);
@@ -429,6 +375,3 @@ if (textEl) copyText(textEl.textContent, copyBtn);
 }
 });
 resetChat();
-  </script>
-</body>
-</html>
