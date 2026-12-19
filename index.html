@@ -86,22 +86,22 @@
 <body>
   <header>
     <h1>Koka AI</h1>
-    <button type="button" class="btn" id="newChatBtn">Новый чат</button>
+    <button type="button" class="btn" id="newChatBtn" onclick="resetChat()">Новый чат</button>
   </header>
-  <main id="chat"></main>
+  <main id="chat">
+    <div class="msg bot" id="welcomeMsg">
+      <div class="msg-text">Привет! Я Koka AI v14. Понимаю опечатки, на болтовню отвечаю сам, а на вопросы ищу в Википедии.</div>
+      <button type="button" class="copy-btn" onclick="copyText(this.previousElementSibling.textContent, this)">Копировать</button>
+    </div>
+  </main>
   <div class="input-bar">
     <input id="prompt" type="text" enterkeyhint="send" placeholder="Поболтай или задай вопрос..." autocomplete="off" />
-    <button type="button" class="btn btn-primary" id="sendBtn">Отправить</button>
+    <button type="button" class="btn btn-primary" id="sendBtn" onclick="handleSend()">Отправить</button>
   </div>
   <script>
     var chat = document.getElementById("chat");
     var input = document.getElementById("prompt");
-    var sendBtn = document.getElementById("sendBtn");
     var wikiHost = "ru.wikipedia.org";
-
-    window.addEventListener("error", function (ev) {
-      addMessage("Ошибка JS: " + ev.message + " (стр. " + ev.lineno + ")", "bot");
-    });
 
     function addMessage(text, role) {
       var box = document.createElement("div");
@@ -115,6 +115,7 @@
         copy.type = "button";
         copy.className = "copy-btn";
         copy.textContent = "Копировать";
+        copy.onclick = function () { copyText(content.textContent, copy); };
         box.appendChild(copy);
       }
       chat.appendChild(box);
@@ -124,30 +125,42 @@
 
     function resetChat() {
       chat.innerHTML = "";
-      addMessage("Привет! Я Koka AI v11. На болтовню отвечаю сам, а на вопросы ищу ответ в Википедии.", "bot");
+      addMessage("Привет! Я Koka AI v14. Понимаю опечатки, на болтовню отвечаю сам, а на вопросы ищу в Википедии.", "bot");
     }
 
     function normalize(s) {
-      return s
-        .toLowerCase()
-        .replace(/ё/g, "е")
-        .replace(/[!?,.:;()«»"'—–-]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
+      return s.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9 ]/g, " ").replace(/\s+/g, " ").trim();
     }
 
-    function startsWithAny(text, list) {
-      for (var i = 0; i < list.length; i++) {
-        var item = list.at(i);
-        if (text === item || text.indexOf(item + " ") === 0) return item;
+    function editDistance(a, b) {
+      if (a === b) return 0;
+      if (!a.length) return b.length;
+      if (!b.length) return a.length;
+      var prev = [];
+      for (var k = 0; k <= b.length; k++) prev.push(k);
+      for (var i = 1; i <= a.length; i++) {
+        var curr = [i];
+        for (var j = 1; j <= b.length; j++) {
+          var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+          curr.push(Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost));
+        }
+        prev = curr;
       }
-      return null;
+      return prev[b.length];
     }
 
-    function hasWord(text, list) {
-      var padded = " " + text + " ";
-      for (var i = 0; i < list.length; i++) {
-        if (padded.indexOf(" " + list.at(i) + " ") !== -1) return true;
+    function fuzzy(word, target) {
+      var d = editDistance(word, target);
+      if (target.length <= 3) return d === 0;
+      if (target.length <= 6) return d <= 1;
+      return d <= 2;
+    }
+
+    function hasFuzzy(words, list) {
+      for (var i = 0; i < words.length; i++) {
+        for (var j = 0; j < list.length; j++) {
+          if (fuzzy(words[i], list[j])) return true;
+        }
       }
       return false;
     }
@@ -155,67 +168,52 @@
     function decide(raw) {
       var q = normalize(raw);
       if (!q) return { mode: "chat", reply: "Напиши сообщение." };
-      var greetings = Array.of(
-        "привет", "приветик", "здравствуй", "здравствуйте", "здарова",
-        "хай", "салют", "ку", "доброе утро", "добрый день", "добрый вечер"
-      );
-      if (startsWithAny(q, greetings)) {
-        return { mode: "chat", reply: "Привет! В интернет не полез — просто болтаем. Как дела?" };
+      var words = q.split(" ");
+      var greets = ["привет", "приветик", "здравствуй", "здравствуйте", "здарова", "салют", "хай"];
+      if (words.length <= 3 && hasFuzzy([words[0]], greets)) {
+        return { mode: "chat", reply: "Привет! В поиск не полез — просто болтаем. Как дела?" };
       }
-      var about = Array.of(
-        "как дела", "как ты", "кто ты", "что ты умеешь",
-        "ты бот", "ты ии", "что делаешь"
-      );
-      if (hasWord(q, about)) {
-        return { mode: "chat", reply: "Всё отлично! На обычный разговор отвечаю сам, а на вопросы с «?» или «что такое / найди» ищу в Википедии." };
-      }
-      if (hasWord(q, Array.of("спасибо", "благодарю", "спс", "молодец"))) {
+      var thanks = ["спасибо", "благодарю", "молодец", "красава"];
+      if (words.length <= 3 && hasFuzzy(words, thanks)) {
         return { mode: "chat", reply: "Пожалуйста! Обращайся." };
       }
-      if (startsWithAny(q, Array.of("пока", "до встречи", "до свидания", "спокойной ночи", "бб"))) {
+      var byes = ["пока", "увидимся", "бывай"];
+      if (words.length <= 2 && hasFuzzy(words, byes)) {
         return { mode: "chat", reply: "Пока! Заходи ещё." };
       }
-      var prefixes = Array.of(
-        "найди про", "найди о", "найди", "поищи", "загугли",
-        "расскажи про", "расскажи о", "объясни", "что такое",
-        "кто такой", "кто такая", "где находится", "когда родился", "когда появился"
-      );
-      var p = startsWithAny(q, prefixes);
-      if (p) {
-        var topic = q.slice(p.length).trim();
+      var cmds = ["найди", "поищи", "загугли", "погугли", "расскажи", "объясни"];
+      if (words.length >= 2 && hasFuzzy([words[0]], cmds)) {
+        var rest = words.slice(1);
+        if (rest[0] === "про" || rest[0] === "о" || rest[0] === "об") rest = rest.slice(1);
+        var topic = rest.join(" ").trim();
         if (topic.length >= 2) return { mode: "search", query: topic };
       }
-      var qWords = Array.of("что", "кто", "где", "когда", "почему", "зачем", "сколько");
-      if (raw.indexOf("?") !== -1 || hasWord(q, qWords)) {
+      var qWords = ["что", "кто", "где", "когда", "почему", "зачем", "сколько"];
+      if (raw.indexOf("?") !== -1 || hasFuzzy(words, qWords)) {
         return { mode: "search", query: q };
       }
-      return { mode: "chat", reply: "Понял тебя! В поиск не полез. Если нужен факт — добавь «?» или начни с «что такое» / «найди»." };
+      return { mode: "chat", reply: "Понял тебя! В интернет не полез. Если нужен факт — добавь «?» или начни с «найди» / «расскажи»." };
     }
 
-    async function searchWiki(query) {
-      var url =
-        "https://" +
-        wikiHost +
-        "/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=" +
-        encodeURIComponent(query);
-      var res = await fetch(url);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      var data = await res.json();
-      var hits = data && data.query && data.query.search;
-      var first = Array.isArray(hits) && hits.length > 0 ? hits.at(0) : null;
-      if (!first) return null;
-      var sumUrl =
-        "https://" +
-        wikiHost +
-        "/api/rest_v1/page/summary/" +
-        encodeURIComponent(first.title.replace(/ /g, "_"));
-      var sumRes = await fetch(sumUrl);
-      if (!sumRes.ok) return first.title;
-      var sum = await sumRes.json();
-      return sum.extract || first.title;
+    function searchWiki(query) {
+      var url = "https://" + wikiHost + "/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=" + encodeURIComponent(query);
+      return fetch(url).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      }).then(function (data) {
+        var hits = data && data.query && data.query.search;
+        if (!hits || !hits.length) return null;
+        var title = hits[0].title;
+        var sumUrl = "https://" + wikiHost + "/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_"));
+        return fetch(sumUrl).then(function (r) {
+          return r.ok ? r.json() : { extract: title };
+        }).then(function (s) {
+          return (s && s.extract) || title;
+        });
+      });
     }
 
-    async function handleSend() {
+    function handleSend() {
       var raw = input.value.trim();
       if (!raw) return;
       input.value = "";
@@ -226,12 +224,11 @@
         return;
       }
       var node = addMessage("Ищу в Википедии: «" + act.query + "»...", "bot");
-      try {
-        var found = await searchWiki(act.query);
+      searchWiki(act.query).then(function (found) {
         node.textContent = found || "По запросу «" + act.query + "» ничего не нашлось.";
-      } catch (e) {
+      }).catch(function () {
         node.textContent = "Ошибка соединения с Википедией.";
-      }
+      });
     }
 
     function copyText(txt, btn) {
@@ -253,31 +250,15 @@
       } catch (e) {
         btn.textContent = "Ошибка";
       }
-      setTimeout(function () {
-        btn.textContent = "Копировать";
-      }, 1500);
+      setTimeout(function () { btn.textContent = "Копировать"; }, 1500);
     }
 
-    sendBtn.addEventListener("click", handleSend);
-    input.addEventListener("keydown", function (e) {
+    input.onkeydown = function (e) {
       if (e.key === "Enter" || e.keyCode === 13) {
         e.preventDefault();
         handleSend();
       }
-    });
-    document.addEventListener("click", function (e) {
-      if (e.target.closest("#newChatBtn")) {
-        resetChat();
-        return;
-      }
-      var copyBtn = e.target.closest(".copy-btn");
-      if (copyBtn) {
-        var txt = copyBtn.parentNode.querySelector(".msg-text").textContent;
-        copyText(txt, copyBtn);
-      }
-    });
-
-    resetChat();
+    };
   </script>
 </body>
 </html>
