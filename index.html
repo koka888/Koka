@@ -23,27 +23,26 @@
 <body>
   <header>
     <h1>Koka AI</h1>
-    <button type="button" class="btn" onclick="resetChat()">Новый чат</button>
+    <button type="button" class="btn" id="newBtn">Новый чат</button>
   </header>
   <main id="chat">
     <div class="msg bot">
-      <div class="txt">Привет! Koka AI v24 готов. Болтовню оставляю в чате, факты ищу в Википедии.</div>
-      <button type="button" class="copy" onclick="copyMsg(this)">Копировать</button>
+      <div class="txt">Привет! Koka AI v25 работает.</div>
+      <button type="button" class="copy" id="firstCopy">Копировать</button>
     </div>
   </main>
   <div class="bar">
     <input id="prompt" type="text" enterkeyhint="send" placeholder="Поболтай или спроси..." autocomplete="off" />
-    <button type="button" class="btn go" onclick="sendMsg()">Отправить</button>
+    <button type="button" class="btn go" id="sendBtn">Отправить</button>
   </div>
   <script>
     var chat = document.getElementById("chat");
     var input = document.getElementById("prompt");
-    var host = "ru.wikipedia.org";
+    var newBtn = document.getElementById("newBtn");
+    var sendBtn = document.getElementById("sendBtn");
+    var firstCopy = document.getElementById("firstCopy");
+    var wikiHost = "ru.wikipedia.org";
     var lastTopic = "";
-
-    window.onerror = function (msg, src, line) {
-      addMsg("Ошибка JS: " + msg + " (строка " + line + ")", "bot");
-    };
 
     function addMsg(text, role) {
       var box = document.createElement("div");
@@ -77,45 +76,45 @@
     function resetChat() {
       lastTopic = "";
       chat.innerHTML = "";
-      addMsg("Привет! Koka AI v24 готов. Болтовню оставляю в чате, факты ищу в Википедии.", "bot");
+      addMsg("Привет! Koka AI v25 работает.", "bot");
     }
 
     function hasAny(q, list) {
       var pad = " " + q + " ";
       for (var i = 0; i < list.length; i++) {
-        if (pad.indexOf(" " + list.at(i) + " ") !== -1) return true;
+        if (pad.indexOf(" " + list[i] + " ") !== -1) return true;
       }
       return false;
     }
 
     function decide(raw) {
-      var q = raw.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+      var q = raw.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9 ]/g, " ").replace(/ +/g, " ").trim();
       if (!q) return { mode: "chat", reply: "Напиши сообщение." };
-      if (hasAny(q, Array.of("привет", "превет", "здравствуй", "здарова", "хай", "салют"))) {
+      if (hasAny(q, ["привет", "превет", "здравствуй", "здарова", "хай", "салют"])) {
         return { mode: "chat", reply: "Привет! В сеть не полез — просто болтаем. Как дела?" };
       }
-      if (hasAny(q, Array.of("как дела", "как ты", "как сам", "как жизнь", "как настроение"))) {
+      if (hasAny(q, ["как дела", "как ты", "как сам", "как жизнь", "как настроение"])) {
         return { mode: "chat", reply: "Всё отлично! Как у тебя дела?" };
       }
-      if (hasAny(q, Array.of("кто ты", "что делаешь", "что ты умеешь", "ты бот", "ты ии"))) {
+      if (hasAny(q, ["кто ты", "что делаешь", "что ты умеешь", "ты бот", "ты ии"])) {
         return { mode: "chat", reply: "Я Koka AI: болтаю сам, а факты ищу в Википедии." };
       }
-      if (hasAny(q, Array.of("спасибо", "спосибо", "спс", "благодарю"))) {
+      if (hasAny(q, ["спасибо", "спосибо", "спс", "благодарю"])) {
         return { mode: "chat", reply: "Пожалуйста!" };
       }
-      if (hasAny(q, Array.of("пока", "бывай", "до встречи"))) {
+      if (hasAny(q, ["пока", "бывай", "до встречи"])) {
         return { mode: "chat", reply: "Пока! Заходи ещё." };
       }
       var sScore = 0;
       var cScore = 0;
-      if (hasAny(q, Array.of("найди", "наиди", "поищи", "загугли", "расскажи", "роскажи", "объясни"))) sScore += 5;
-      if (hasAny(q, Array.of("что такое", "кто такой", "кто такая", "где находится", "когда родился", "когда вышел"))) sScore += 4;
-      if (hasAny(q, Array.of("что", "кто", "где", "когда", "почему", "зачем", "сколько"))) sScore += 2;
+      if (hasAny(q, ["найди", "наиди", "поищи", "загугли", "расскажи", "роскажи", "объясни"])) sScore += 5;
+      if (hasAny(q, ["что такое", "кто такой", "кто такая", "где находится", "когда родился", "когда вышел"])) sScore += 4;
+      if (hasAny(q, ["что", "кто", "где", "когда", "почему", "зачем", "сколько"])) sScore += 2;
       if (raw.indexOf("?") !== -1) sScore += 1;
-      if (hasAny(q, Array.of("ты", "тебя", "тебе", "твой", "вы", "вам", "я", "мне", "меня", "мой"))) cScore += 4;
-      if (hasAny(q, Array.of("посоветуй", "как думаешь", "стоит ли", "устал", "грустно", "скучно"))) cScore += 4;
+      if (hasAny(q, ["ты", "тебя", "тебе", "твой", "вы", "вам", "я", "мне", "меня", "мой"])) cScore += 4;
+      if (hasAny(q, ["посоветуй", "как думаешь", "стоит ли", "устал", "грустно", "скучно"])) cScore += 4;
       if (sScore >= 3 && sScore > cScore) {
-        var query = lastTopic && hasAny(q, Array.of("он", "она", "они", "его", "ее", "там")) ? lastTopic + " " + q : q;
+        var query = lastTopic && hasAny(q, ["он", "она", "они", "его", "ее", "там"]) ? lastTopic + " " + q : q;
         return { mode: "search", query: query };
       }
       return { mode: "chat", reply: "Понял тебя! В поиск не полез. Для факта начни с «найди» или «что такое»." };
@@ -132,16 +131,16 @@
         return;
       }
       var node = addMsg("Ищу: «" + act.query + "»...", "bot");
-      var searchUrl = "https://" + host + "/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=" + encodeURIComponent(act.query);
-      fetch(searchUrl).then(function (r) { return r.json(); }).then(function (data) {
+      var url = "https://" + wikiHost + "/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=" + encodeURIComponent(act.query);
+      fetch(url).then(function (r) { return r.json(); }).then(function (data) {
         var hits = data && data.query && data.query.search;
         if (!hits || !hits.length) {
           node.textContent = "Ничего не нашлось. Попробуй короче.";
           return;
         }
-        var title = hits.at(0).title;
+        var title = hits[0].title;
         lastTopic = title;
-        var sumUrl = "https://" + host + "/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_"));
+        var sumUrl = "https://" + wikiHost + "/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_"));
         return fetch(sumUrl)
           .then(function (sr) { return sr.ok ? sr.json() : null; })
           .then(function (s) { node.textContent = (s && s.extract) || title; });
@@ -150,6 +149,9 @@
       });
     }
 
+    newBtn.onclick = resetChat;
+    sendBtn.onclick = sendMsg;
+    firstCopy.onclick = function () { copyMsg(firstCopy); };
     input.onkeydown = function (e) {
       if (e.key === "Enter" || e.keyCode === 13) {
         e.preventDefault();
