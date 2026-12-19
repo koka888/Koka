@@ -4,9 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Koka AI</title>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#0f172a" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -25,11 +22,7 @@
       background: #1e293b;
       border-bottom: 1px solid #334155;
     }
-    header h1 {
-      font-size: 18px;
-      color: #10b981;
-      letter-spacing: 0.3px;
-    }
+    header h1 { font-size: 18px; color: #10b981; }
     .btn {
       background: #334155;
       color: #f8fafc;
@@ -39,12 +32,7 @@
       font-size: 14px;
       cursor: pointer;
     }
-    .btn:active { opacity: 0.8; }
-    .btn-primary {
-      background: #10b981;
-      color: #052e16;
-      font-weight: 600;
-    }
+    .btn-primary { background: #10b981; color: #052e16; font-weight: 600; }
     #chat {
       flex: 1;
       overflow-y: auto;
@@ -62,22 +50,11 @@
       white-space: pre-wrap;
       word-wrap: break-word;
     }
-    .user {
-      align-self: flex-end;
-      background: #10b981;
-      color: #052e16;
-    }
-    .bot {
-      align-self: flex-start;
-      background: #1e293b;
-      border: 1px solid #334155;
-    }
-    .msg-actions {
-      margin-top: 8px;
-      display: flex;
-      gap: 8px;
-    }
+    .user { align-self: flex-end; background: #10b981; color: #052e16; }
+    .bot { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
     .copy-btn {
+      display: block;
+      margin-top: 8px;
       background: #0f172a;
       color: #94a3b8;
       border: 1px solid #334155;
@@ -111,40 +88,30 @@
     <h1>Koka AI</h1>
     <button type="button" class="btn" id="newChatBtn">Новый чат</button>
   </header>
-
   <main id="chat"></main>
-
   <div class="input-bar">
     <input id="prompt" type="text" enterkeyhint="send" placeholder="Поболтай или задай вопрос..." autocomplete="off" />
     <button type="button" class="btn btn-primary" id="sendBtn">Отправить</button>
   </div>
-
   <script>
     var chat = document.getElementById("chat");
     var input = document.getElementById("prompt");
     var sendBtn = document.getElementById("sendBtn");
-    var wikiHost = "ru.wikipedia.org";
 
     function addMessage(text, role) {
       var box = document.createElement("div");
       box.className = "msg " + role;
-
       var content = document.createElement("div");
       content.className = "msg-text";
       content.textContent = text;
       box.appendChild(content);
-
       if (role === "bot") {
-        var actions = document.createElement("div");
-        actions.className = "msg-actions";
         var copy = document.createElement("button");
         copy.type = "button";
         copy.className = "copy-btn";
         copy.textContent = "Копировать";
-        actions.appendChild(copy);
-        box.appendChild(actions);
+        box.appendChild(copy);
       }
-
       chat.appendChild(box);
       chat.scrollTop = chat.scrollHeight;
       return content;
@@ -152,226 +119,112 @@
 
     function resetChat() {
       chat.innerHTML = "";
-      addMessage("Привет! Я Koka AI v9. Когда просто болтаешь — отвечаю сам без интернета, а когда спрашиваешь — ищу в Википедии.", "bot");
+      addMessage("Привет! Я Koka AI v10. На болтовню отвечаю сам, а на вопросы ищу ответ в Википедии.", "bot");
     }
 
-    async function copyText(text, btn) {
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(text);
-        } else {
-          var area = document.createElement("textarea");
-          area.value = text;
-          area.style.position = "fixed";
-          area.style.opacity = "0";
-          document.body.appendChild(area);
-          area.focus();
-          area.select();
-          document.execCommand("copy");
-          area.remove();
-        }
-        btn.textContent = "Скопировано";
-      } catch (e) {
-        btn.textContent = "Ошибка";
-      }
-      setTimeout(function () {
-        btn.textContent = "Копировать";
-      }, 1500);
-    }
-
-    function normalize(text) {
-      return text
-        .toLowerCase()
-        .replace(/ё/g, "е")
-        .replace(/[!?,.:;()«»"'—–-]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
+    function normalize(s) {
+      return s.toLowerCase().replace(/ё/g, "е").replace(/[!?,.:;()«»"'—–-]+/g, " ").replace(/\s+/g, " ").trim();
     }
 
     function startsWithAny(text, list) {
       for (var i = 0; i < list.length; i++) {
-        var item = list[i];
-        if (text === item || text.indexOf(item + " ") === 0) {
-          return item;
-        }
+        if (text === list[i] || text.indexOf(list[i] + " ") === 0) return list[i];
       }
       return null;
     }
 
-    function hasAnyPhrase(text, list) {
+    function hasWord(text, list) {
       var padded = " " + text + " ";
       for (var i = 0; i < list.length; i++) {
-        if (padded.indexOf(" " + list[i] + " ") !== -1) {
-          return true;
-        }
+        if (padded.indexOf(" " + list[i] + " ") !== -1) return true;
       }
       return false;
     }
 
-    function pick(items) {
-      return items[Math.floor(Math.random() * items.length)];
-    }
-
-    // По умолчанию — разговор без сети. Поиск только при вопросе или команде найти.
-    function decideAction(rawText) {
-      var hasQuestionMark = rawText.indexOf("?") !== -1;
-      var q = normalize(rawText);
-      if (!q) {
-        return { mode: "chat", reply: "Напиши что-нибудь — поболтаем или поищем ответ." };
+    function decide(raw) {
+      var q = normalize(raw);
+      if (!q) return { mode: "chat", reply: "Напиши сообщение." };
+      if (startsWithAny(q, ["привет", "приветик", "здравствуй", "здравствуйте", "здарова", "хай", "салют", "ку", "доброе утро", "добрый день", "добрый вечер"])) {
+        return { mode: "chat", reply: "Привет! В интернет не полез — просто болтаем. Как дела?" };
       }
-
-      // 1. Разговорные темы о самом боте и приветствия всегда остаются в чате (даже со знаком "?")
-      var greetings = [
-        "привет", "приветик", "здравствуй", "здравствуйте", "здарова",
-        "здорово", "хай", "хеллоу", "салют", "доброе утро", "добрый день",
-        "добрый вечер", "ку", "йоу"
-      ];
-      if (startsWithAny(q, greetings) && q.split(" ").length <= 4) {
-        return {
-          mode: "chat",
-          reply: pick([
-            "Привет! В интернет не полез, просто болтаем. Как настроение?",
-            "Привет! Я тут. Хочешь поболтать или задать вопрос?",
-            "Здорово! О чём поговорим?"
-          ])
-        };
+      if (hasWord(q, ["как дела", "как ты", "кто ты", "что ты умеешь", "ты бот", "ты ии", "что делаешь"])) {
+        return { mode: "chat", reply: "Всё отлично! На обычный разговор отвечаю сам, а на вопросы с «?» или «что такое / найди» ищу в Википедии." };
       }
-
-      var botSmallTalk = [
-        "как дела", "как ты", "как сам", "как настроение", "что делаешь",
-        "чем занимаешься", "как жизнь", "кто ты", "что ты", "как тебя зовут",
-        "что ты умеешь", "расскажи о себе", "расскажи про себя", "ты человек",
-        "ты робот", "ты ии", "ты бот", "ты умный", "ты тут", "ты здесь", "спишь"
-      ];
-      if (hasAnyPhrase(q, botSmallTalk)) {
-        return {
-          mode: "chat",
-          reply: pick([
-            "У меня всё отлично! Когда просто общаемся, я отвечаю сам, а если спросишь факт — поищу в Википедии.",
-            "Я Koka AI, на связи. Спрашивай любую тему с вопросом или командой «найди» — тогда полезу в поиск."
-          ])
-        };
+      if (hasWord(q, ["спасибо", "благодарю", "спс", "молодец"])) {
+        return { mode: "chat", reply: "Пожалуйста! Обращайся." };
       }
-
-      var thanks = ["спасибо", "благодарю", "спс", "от души", "выручил", "красава", "молодец"];
-      if (hasAnyPhrase(q, thanks)) {
-        return {
-          mode: "chat",
-          reply: pick([
-            "Пожалуйста! Рад помочь.",
-            "Всегда пожалуйста! Если ещё что понадобится — пиши."
-          ])
-        };
+      if (startsWithAny(q, ["пока", "до встречи", "до свидания", "спокойной ночи", "бб"])) {
+        return { mode: "chat", reply: "Пока! Заходи ещё." };
       }
-
-      var bye = ["пока", "до встречи", "до свидания", "увидимся", "спокойной ночи", "бб", "бывай"];
-      if (startsWithAny(q, bye)) {
-        return {
-          mode: "chat",
-          reply: "Пока! Заходи ещё, когда захочешь поболтать или что-то узнать."
-        };
+      var prefixes = ["найди про", "найди о", "найди", "поищи", "загугли", "расскажи про", "расскажи о", "объясни", "что такое", "кто такой", "кто такая", "где находится", "когда родился", "когда появился"];
+      var p = startsWithAny(q, prefixes);
+      if (p) {
+        var topic = q.slice(p.length).trim();
+        if (topic.length >= 2) return { mode: "search", query: topic };
       }
-
-      // 2. Явные команды и вопросительные зачины — вырезаем лишние слова и ищем суть
-      var searchPrefixes = [
-        "найди информацию про", "найди информацию о", "найди инфу про", "найди инфу о",
-        "поищи информацию про", "поищи информацию о", "расскажи подробно про",
-        "расскажи подробно о", "расскажи про", "расскажи о", "расскажи об",
-        "объясни что такое", "объясни кто такой", "объясни про", "объясни",
-        "что такое", "что означает", "что значит", "кто такой", "кто такая", "кто такие",
-        "где находится", "где расположен", "где находится город", "когда появился",
-        "когда появилась", "когда родился", "когда родилась", "когда был", "когда была",
-        "почему", "зачем", "сколько", "какой", "какая", "какие",
-        "загугли", "погугли", "поищи", "найди", "подскажи"
-      ];
-
-      var prefix = startsWithAny(q, searchPrefixes);
-      if (prefix) {
-        var cleanedTopic = q.slice(prefix.length).trim();
-        if (cleanedTopic.length >= 2) {
-          return { mode: "search", query: cleanedTopic };
-        }
-      }
-
-      // 3. Если есть знак "?" или вопросительное слово внутри фразы — тоже ищем
-      var questionWords = ["что", "кто", "где", "когда", "почему", "зачем", "сколько", "откуда", "куда"];
-      if (hasQuestionMark || hasAnyPhrase(q, questionWords)) {
+      if (raw.indexOf("?") !== -1 || hasWord(q, ["что", "кто", "где", "когда", "почему", "зачем", "сколько"])) {
         return { mode: "search", query: q };
       }
-
-      // 4. Всё остальное — обычная болтовня без запроса в интернет
-      return {
-        mode: "chat",
-        reply: pick([
-          "Понял тебя! В поиск не полез, потому что это не похоже на вопрос.",
-          "Ага, слышу. Если нужно что-то найти в Википедии — добавь «?» или начни со слов «что такое», «кто такой», «найди».",
-          "Принял! Продолжаем болтать или хочешь про что-нибудь спросить?"
-        ])
-      };
+      return { mode: "chat", reply: "Понял тебя! В поиск не полез. Если нужен факт — добавь «?» или начни с «что такое» / «найди»." };
     }
 
     async function searchWiki(query) {
-      var url =
-        "https://" +
-        wikiHost +
-        "/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=" +
-        encodeURIComponent(query);
+      var url = "https://wikipedia.org" + encodeURIComponent(query);
       var res = await fetch(url);
       if (!res.ok) throw new Error("HTTP " + res.status);
-var data = await res.json();
-var hits = data && data.query && data.query.search;
-var first = Array.isArray(hits) && hits.length > 0 ? hits.at(0) : null;
-if (!first) return null;
-var summaryUrl =
-"https://" +
-wikiHost +
-"/api/rest_v1/page/summary/" +
-encodeURIComponent(first.title.replace(/ /g, "_"));
-var sumRes = await fetch(summaryUrl);
-if (!sumRes.ok) return first.title;
-var sumData = await sumRes.json();
-if (sumData.type === "disambiguation" && sumData.extract) {
-return "По этому слову есть несколько значений:\n" + sumData.extract;
-}
-return sumData.extract || first.title;
-}
-async function handleSend() {
-var raw = input.value.trim();
-if (!raw) return;
-input.value = "";
-addMessage(raw, "user");
-var action = decideAction(raw);
-if (action.mode === "chat") {
-addMessage(action.reply, "bot");
-return;
-}
-var replyNode = addMessage("Ищу в Википедии: «" + action.query + "»...", "bot");
-try {
-var found = await searchWiki(action.query);
-replyNode.textContent = found
-? found
-: "По запросу «" + action.query + "» ничего не нашлось. Попробуй переформулировать короче.";
-} catch (e) {
-replyNode.textContent = "Не удалось подключиться к Википедии. Проверь интернет и попробуй ещё раз.";
-}
-}
-sendBtn.addEventListener("click", handleSend);
-input.addEventListener("keydown", function (event) {
-if (event.key === "Enter" || event.keyCode === 13) {
-event.preventDefault();
-handleSend();
-}
-});
-document.addEventListener("click", function (event) {
-if (event.target.closest("#newChatBtn")) {
-resetChat();
-return;
-}
-var copyBtn = event.target.closest(".copy-btn");
-if (copyBtn) {
-var box = copyBtn.closest(".msg");
-var textEl = box && box.querySelector(".msg-text");
-if (textEl) copyText(textEl.textContent, copyBtn);
-}
-});
-resetChat();
+      var data = await res.json();
+      var hits = data && data.query && data.query.search;
+      var first = hits && hits.length > 0 ? hits[0] : null;
+      if (!first) return null;
+      var sumRes = await fetch("https://wikipedia.org" + encodeURIComponent(first.title.replace(/ /g, "_")));
+      if (!sumRes.ok) return first.title;
+      var sum = await sumRes.json();
+      return sum.extract || first.title;
+    }
+
+    async function handleSend() {
+      var raw = input.value.trim();
+      if (!raw) return;
+      input.value = "";
+      addMessage(raw, "user");
+      var act = decide(raw);
+      if (act.mode === "chat") {
+        addMessage(act.reply, "bot");
+        return;
+      }
+      var node = addMessage("Ищу в Википедии: «" + act.query + "»...", "bot");
+      try {
+        var found = await searchWiki(act.query);
+        node.textContent = found || "По запросу «" + act.query + "» ничего не нашлось.";
+      } catch (e) {
+        node.textContent = "Ошибка соединения с Википедией.";
+      }
+    }
+
+    sendBtn.addEventListener("click", handleSend);
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.keyCode === 13) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+    document.addEventListener("click", function (e) {
+      if (e.target.closest("#newChatBtn")) {
+        resetChat();
+        return;
+      }
+      var copyBtn = e.target.closest(".copy-btn");
+      if (copyBtn) {
+        var txt = copyBtn.parentNode.querySelector(".msg-text").textContent;
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(txt);
+        }
+        copyBtn.textContent = "Скопировано";
+        setTimeout(function () { copyBtn.textContent = "Копировать"; }, 1500);
+      }
+    });
+
+    resetChat();
+  </script>
+</body>
+</html>
