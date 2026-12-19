@@ -6,261 +6,156 @@
   <title>Koka AI</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0f172a;
-      color: #f1f5f9;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-    }
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      background: #1e293b;
-      border-bottom: 1px solid #334155;
-    }
-    header h1 { font-size: 18px; color: #10b981; }
-    .btn {
-      background: #334155;
-      color: #f8fafc;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .btn-primary { background: #10b981; color: #052e16; font-weight: 600; }
-    #chat {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .msg {
-      max-width: 85%;
-      padding: 12px 14px;
-      border-radius: 14px;
-      line-height: 1.5;
-      font-size: 15px;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-    }
+    body { font-family: sans-serif; background: #0f172a; color: #f1f5f9; height: 100dvh; display: flex; flex-direction: column; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #1e293b; border-bottom: 1px solid #334155; }
+    h1 { font-size: 18px; color: #10b981; }
+    .btn { background: #334155; color: #f8fafc; border: none; border-radius: 8px; padding: 8px 12px; font-size: 14px; cursor: pointer; }
+    .go { background: #10b981; color: #052e16; font-weight: 600; }
+    #chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 85%; padding: 10px 14px; border-radius: 12px; line-height: 1.45; font-size: 15px; white-space: pre-wrap; word-wrap: break-word; }
     .user { align-self: flex-end; background: #10b981; color: #052e16; }
     .bot { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
-    .copy-btn {
-      display: block;
-      margin-top: 8px;
-      background: #0f172a;
-      color: #94a3b8;
-      border: 1px solid #334155;
-      border-radius: 6px;
-      padding: 4px 10px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .input-bar {
-      display: flex;
-      gap: 8px;
-      padding: 12px;
-      background: #1e293b;
-      border-top: 1px solid #334155;
-    }
-    #prompt {
-      flex: 1;
-      min-width: 0;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 15px;
-      outline: none;
-    }
+    .copy { display: block; margin-top: 8px; background: #0f172a; color: #94a3b8; border: 1px solid #334155; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+    .bar { display: flex; gap: 8px; padding: 12px; background: #1e293b; border-top: 1px solid #334155; }
+    #prompt { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 15px; outline: none; }
   </style>
 </head>
 <body>
   <header>
     <h1>Koka AI</h1>
-    <button type="button" class="btn" id="newChatBtn" onclick="resetChat()">Новый чат</button>
+    <button type="button" class="btn" onclick="resetChat()">Новый чат</button>
   </header>
   <main id="chat">
     <div class="msg bot">
-      <div class="msg-text">Привет! Я Koka AI v22. Оцениваю намерение по баллам: личные вопросы, мнения и болтовню оставляю в диалоге без сети, а факты о мире ищу в Википедии и Викисловаре.</div>
-      <button type="button" class="copy-btn" onclick="copyText(this.previousElementSibling.textContent, this)">Копировать</button>
+      <div class="txt">Привет! Я Koka AI v23. Разговор и личные вопросы оставляю в чате, а факты о мире ищу в Википедии.</div>
+      <button type="button" class="copy" onclick="copyMsg(this)">Копировать</button>
     </div>
   </main>
-  <div class="input-bar">
-    <input id="prompt" type="text" enterkeyhint="send" placeholder="Поболтай или задай вопрос..." autocomplete="off" />
-    <button type="button" class="btn btn-primary" id="sendBtn" onclick="handleSend()">Отправить</button>
+  <div class="bar">
+    <input id="prompt" type="text" enterkeyhint="send" placeholder="Поболтай или спроси..." autocomplete="off" />
+    <button type="button" class="btn go" onclick="sendMsg()">Отправить</button>
   </div>
   <script>
     var chat = document.getElementById("chat");
     var input = document.getElementById("prompt");
     var lastTopic = "";
-    var userName = "";
 
-    function addMessage(text, role) {
+    function addMsg(text, role) {
       var box = document.createElement("div");
       box.className = "msg " + role;
-      var content = document.createElement("div");
-      content.className = "msg-text";
-      content.textContent = text;
-      box.appendChild(content);
+      var t = document.createElement("div");
+      t.className = "txt";
+      t.textContent = text;
+      box.appendChild(t);
       if (role === "bot") {
-        var copy = document.createElement("button");
-        copy.type = "button";
-        copy.className = "copy-btn";
-        copy.textContent = "Копировать";
-        copy.onclick = function () { copyText(content.textContent, copy); };
-        box.appendChild(copy);
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "copy";
+        b.textContent = "Копировать";
+        b.onclick = function () { copyMsg(b); };
+        box.appendChild(b);
       }
       chat.appendChild(box);
       chat.scrollTop = chat.scrollHeight;
-      return content;
+      return t;
+    }
+
+    function copyMsg(btn) {
+      var txt = btn.previousElementSibling.textContent;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(txt).catch(function () {});
+      }
+      btn.textContent = "Скопировано";
+      setTimeout(function () { btn.textContent = "Копировать"; }, 1200);
     }
 
     function resetChat() {
       lastTopic = "";
       chat.innerHTML = "";
-      addMessage("Привет! Я Koka AI v22. Оцениваю намерение по баллам: личные вопросы, мнения и болтовню оставляю в диалоге без сети, а факты о мире ищу в Википедии и Викисловаре.", "bot");
+      addMsg("Привет! Я Koka AI v23. Разговор и личные вопросы оставляю в чате, а факты о мире ищу в Википедии.", "bot");
     }
 
-    function norm(s) {
+    function clean(s) {
       return s.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9 ]/g, " ").replace(/\s+/g, " ").trim();
     }
 
-    function dist(a, b) {
-      if (a === b) return 0;
-      if (!a.length) return b.length;
-      if (!b.length) return a.length;
-      var prev = [];
-      for (var k = 0; k <= b.length; k++) prev.push(k);
-      for (var i = 1; i <= a.length; i++) {
-        var curr = Array.of(i);
-        for (var j = 1; j <= b.length; j++) {
-          var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
-          curr.push(Math.min(prev.at(j) + 1, curr.at(j - 1) + 1, prev.at(j - 1) + cost));
-        }
-        prev = curr;
-      }
-      return prev.at(b.length);
-    }
-
-    function fuzzy(word, target) {
-      var d = dist(word, target);
-      if (target.length <= 3) return d === 0;
-      if (target.length <= 6) return d <= 1;
-      return d <= 2;
-    }
-
-    function hasFuzzy(words, list) {
-      for (var i = 0; i < words.length; i++) {
-        for (var j = 0; j < list.length; j++) {
-          if (fuzzy(words.at(i), list.at(j))) return true;
-        }
-      }
-      return false;
-    }
-
-    function hasPhrase(q, list) {
-      var padded = " " + q + " ";
+    function hasAny(q, list) {
+      var pad = " " + q + " ";
       for (var i = 0; i < list.length; i++) {
-        if (padded.indexOf(" " + list.at(i) + " ") !== -1) return true;
+        if (pad.indexOf(" " + list.at(i) + " ") !== -1) return true;
       }
       return false;
     }
 
-    function calc(raw) {
-      var expr = raw.replace(/,/g, ".").replace(/×/g, "*").replace(/÷/g, "/").replace(/[^0-9+\-*/(). ]/g, "").trim();
-      if (!expr || !/[0-9]/.test(expr) || !/[+\-*/]/.test(expr) || expr.length > 60) return null;
-      try {
-        var val = Function("return (" + expr + ")")();
-        if (typeof val === "number" && isFinite(val)) return expr + " = " + Number(val.toFixed(6));
-      } catch (e) {}
-      return null;
-    }
-
-    function keywords(text) {
-      var stop = Array.of("в", "во", "на", "по", "из", "от", "до", "за", "про", "о", "об", "у", "к", "с", "и", "а", "но", "или", "ли", "же", "бы", "не", "это", "как", "что", "кто", "где", "когда", "почему", "зачем", "сколько", "какой", "какая", "какие", "каком", "он", "она", "оно", "они", "его", "ее", "их", "там", "мне", "скажи", "подскажи", "такое", "такой", "такая", "означает", "значит", "находится", "расположен");
-      var parts = norm(text).split(" ");
-      var out = [];
-      for (var i = 0; i < parts.length; i++) {
-        var w = parts.at(i);
-        if (w.length >= 2 && stop.indexOf(w) === -1) out.push(w);
+    function decide(raw) {
+      var q = clean(raw);
+      if (!q) return { mode: "chat", reply: "Напиши сообщение." };
+      if (hasAny(q, Array.of("привет", "превет", "приветик", "здравствуй", "здравствуйте", "здарова", "хай", "салют"))) {
+        return { mode: "chat", reply: "Привет! В сеть не полез — просто болтаем. Как дела?" };
       }
-      return out.join(" ");
-    }
-
-    function route(raw) {
-      var c = calc(raw);
-      if (c) return { mode: "chat", reply: c };
-      var q = norm(raw);
-      if (!q) return { mode: "chat", reply: "Напиши сообщение или вопрос." };
-      var words = q.split(" ");
-
-      var nm = raw.match(/меня зовут\s+([а-яёa-z-]{2,25})/i);
-      if (nm && nm.at(1)) {
-        userName = nm.at(1);
-        return { mode: "chat", reply: "Приятно познакомиться, " + userName + "! Запомнил." };
+      if (hasAny(q, Array.of("как дела", "как ты", "как сам", "как жизнь", "как настроение", "что нового"))) {
+        return { mode: "chat", reply: "Всё отлично, работаю быстро! Как у тебя дела?" };
       }
-
-      if (hasPhrase(q, Array.of("сколько времени", "который час"))) {
-        return { mode: "chat", reply: "Сейчас " + new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) + "." };
+      if (hasAny(q, Array.of("кто ты", "что делаешь", "что ты умеешь", "ты бот", "ты ии"))) {
+        return { mode: "chat", reply: "Я Koka AI: на болтовню отвечаю сам, а факты о мире ищу в Википедии." };
       }
-      if (hasPhrase(q, Array.of("какое сегодня число", "какая дата", "какой день недели"))) {
-        return { mode: "chat", reply: "Сегодня " + new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "." };
-      }
-
-      var chatRules = Array.of(
-        { keys: Array.of("как дела", "как ты", "как сам", "как жизнь", "как настроение", "как оно", "что нового"), reply: "Всё отлично! В интернет не полез — просто болтаем. Как у тебя дела?" },
-        { keys: Array.of("кто ты", "как тебя зовут", "ты бот", "ты ии", "ты человек", "ты робот"), reply: "Я Koka AI — помощник на GitHub Pages. Болтаю сам, а факты о мире ищу в Википедии и Викисловаре." },
-        { keys: Array.of("что делаешь", "чем занимаешься", "ты тут", "ты здесь", "не спишь"), reply: "Тут я! Жду вопрос или тему для разговора." },
-        { keys: Array.of("что ты умеешь", "помощь", "команды"), reply: "Отличаю личный разговор от фактического вопроса по баллам, понимаю опечатки, помню прошлую тему, считаю примеры и ищу факты." },
-        { keys: Array.of("скучно", "нечего делать", "развлеки"), reply: "Назови любую тему — космос, историю, технику или игры — и разберём!" },
-        { keys: Array.of("шутк", "анекдот", "рассмеши"), reply: "Программист ставит на тумбочку два стакана: с водой — если захочет пить, и пустой — если не захочет." }
-      );
-      for (var i = 0; i < chatRules.length; i++) {
-        var rule = chatRules.at(i);
-        for (var j = 0; j < rule.keys.length; j++) {
-          if (q.indexOf(rule.keys.at(j)) !== -1) {
-            return { mode: "chat", reply: (userName ? userName + ", " : "") + rule.reply };
-          }
-        }
-      }
-
-      if (words.length <= 3 && hasFuzzy(Array.of(words.at(0)), Array.of("привет", "приветик", "здравствуй", "здравствуйте", "здарова", "салют", "хай"))) {
-        return { mode: "chat", reply: "Привет" + (userName ? ", " + userName : "") + "! Как дела?" };
-      }
-      if (words.length <= 3 && hasFuzzy(words, Array.of("спасибо", "благодарю", "спс", "молодец", "красава"))) {
+      if (hasAny(q, Array.of("спасибо", "спосибо", "спс", "благодарю", "молодец"))) {
         return { mode: "chat", reply: "Пожалуйста! Обращайся." };
       }
-      if (words.length <= 3 && hasFuzzy(words, Array.of("пока", "увидимся", "бывай", "до встречи", "до свидания"))) {
+      if (hasAny(q, Array.of("пока", "до встречи", "до свидания", "бывай"))) {
         return { mode: "chat", reply: "Пока! Заходи ещё." };
       }
 
       var searchScore = 0;
       var chatScore = 0;
+      if (hasAny(q, Array.of("найди", "наиди", "поищи", "загугли", "расскажи", "роскажи", "объясни"))) searchScore += 5;
+      if (hasAny(q, Array.of("что такое", "кто такой", "кто такая", "где находится", "когда родился", "когда вышел", "столица", "население"))) searchScore += 4;
+      if (hasAny(q, Array.of("что", "кто", "где", "когда", "почему", "зачем", "сколько", "какой", "какая"))) searchScore += 2;
+      if (raw.indexOf("?") !== -1) searchScore += 1;
+      if (hasAny(q, Array.of("ты", "тебя", "тебе", "твой", "вы", "вам", "я", "мне", "меня", "мой"))) chatScore += 4;
+      if (hasAny(q, Array.of("посоветуй", "как думаешь", "стоит ли", "нравится", "устал", "грустно", "скучно"))) chatScore += 4;
 
-      if (hasFuzzy(Array.of(words.at(0)), Array.of("найди", "поищи", "загугли", "погугли", "расскажи", "объясни"))) searchScore += 5;
-      if (hasPhrase(q, Array.of("что такое", "кто такой", "кто такая", "что означает", "что значит", "где находится", "где расположен", "когда родился", "когда родилась", "когда вышел", "когда основан", "сколько лет", "столица", "население"))) searchScore += 4;
-}
-btn.textContent = "Скопировано";
-} catch (e) {
-btn.textContent = "Ошибка";
-}
-setTimeout(function () { btn.textContent = "Копировать"; }, 1500);
-}
-input.onkeydown = function (e) {
-if (e.key === "Enter" || e.keyCode === 13) {
-e.preventDefault();
-handleSend();
-}
-};
-      </script>
+      if (searchScore >= 3 && searchScore > chatScore) {
+        var query = lastTopic && hasAny(q, Array.of("он", "она", "оно", "они", "его", "ее", "там")) ? lastTopic + " " + q : q;
+        return { mode: "search", query: query };
+      }
+      return { mode: "chat", reply: "Понял тебя! В интернет не полез. Для факта спроси про тему или начни с «найди» / «что такое»." };
+    }
+
+    function sendMsg() {
+      var raw = input.value.trim();
+      if (!raw) return;
+      input.value = "";
+      addMsg(raw, "user");
+      var act = decide(raw);
+      if (act.mode === "chat") {
+        addMsg(act.reply, "bot");
+        return;
+      }
+      var node = addMsg("Ищу в Википедии: «" + act.query + "»...", "bot");
+      var url = "https://wikipedia.org" + encodeURIComponent(act.query);
+      fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+        var hits = data && data.query && data.query.search;
+        if (!hits || !hits.length) {
+          node.textContent = "Ничего не нашлось. Попробуй написать короче.";
+          return;
+        }
+        var title = hits.at(0).title;
+        lastTopic = title;
+        return fetch("https://wikipedia.org" + encodeURIComponent(title.replace(/ /g, "_")))
+          .then(function (sr) { return sr.ok ? sr.json() : null; })
+          .then(function (s) { node.textContent = (s && s.extract) || title; });
+      }).catch(function () {
+        node.textContent = "Ошибка соединения с Википедией.";
+      });
+    }
+
+    input.onkeydown = function (e) {
+      if (e.key === "Enter" || e.keyCode === 13) {
+        e.preventDefault();
+        sendMsg();
+      }
+    };
+  </script>
 </body>
 </html>
