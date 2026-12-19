@@ -152,7 +152,7 @@
 
     function resetChat() {
       chat.innerHTML = "";
-      addMessage("Привет! Я Koka AI. Задай вопрос — поищу ответ в Википедии или помогу в диалоге.", "bot");
+      addMessage("Привет! Я Koka AI. Можем просто поболтать, а если спросишь факт или тему — поищу в Википедии.", "bot");
     }
 
     async function copyText(text, btn) {
@@ -179,6 +179,190 @@
       }, 1500);
     }
 
+    function cleanText(text) {
+      return text
+        .toLowerCase()
+        .replace(/ё/g, "е")
+        .replace(/[!?,.:;()«»"'—–-]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function startsWithAny(text, list) {
+      for (var i = 0; i < list.length; i++) {
+        var item = list[i];
+        if (text === item || text.indexOf(item + " ") === 0) {
+          return item;
+        }
+      }
+      return null;
+    }
+
+    function pickRandom(items) {
+      return items[Math.floor(Math.random() * items.length)];
+    }
+
+    // Определяет намерение: обычный диалог ("chat") или поиск факта ("search")
+    function routeIntent(rawText) {
+      var q = cleanText(rawText);
+      if (!q) {
+        return { type: "chat", reply: "Напиши вопрос или тему — разберёмся." };
+      }
+
+      // Явные поисковые зачины: отрезаем разговорную обёртку и ищем суть
+      var searchPrefixes = [
+        "найди информацию про",
+        "найди информацию о",
+        "найди инфу про",
+        "найди инфу о",
+        "поищи информацию про",
+        "поищи информацию о",
+        "расскажи подробно про",
+        "расскажи подробно о",
+        "расскажи про",
+        "расскажи о",
+        "расскажи об",
+        "что такое",
+        "кто такой",
+        "кто такая",
+        "кто такие",
+        "где находится",
+        "где расположен",
+        "где находится город",
+        "когда появился",
+        "когда появилась",
+        "когда родился",
+        "когда родилась",
+        "загугли",
+        "погугли",
+        "поищи",
+        "найди"
+      ];
+
+      var matchedPrefix = startsWithAny(q, searchPrefixes);
+      if (matchedPrefix) {
+        var topic = q.slice(matchedPrefix.length).trim();
+        if (topic && topic !== "тебя" && topic !== "себя") {
+          return { type: "search", query: topic };
+        }
+      }
+
+      var greetings = [
+        "привет",
+        "приветик",
+        "здравствуй",
+        "здравствуйте",
+        "здарова",
+        "здорово",
+        "хай",
+        "хеллоу",
+        "салют",
+        "доброе утро",
+        "добрый день",
+        "добрый вечер",
+        "ку"
+      ];
+      if (startsWithAny(q, greetings) && q.split(" ").length <= 3) {
+        return {
+          type: "chat",
+          reply: pickRandom([
+            "Привет! О чём поговорим или что поискать?",
+            "Привет! Я на связи. Задавай вопрос или просто пиши мысли.",
+            "Здорово! Чем помочь?"
+          ])
+        };
+      }
+
+      var howAreYou = [
+        "как дела",
+        "как ты",
+        "как сам",
+        "как настроение",
+        "что делаешь",
+        "чем занимаешься"
+      ];
+      if (startsWithAny(q, howAreYou)) {
+        return {
+          type: "chat",
+          reply: pickRandom([
+            "Всё отлично, работаю быстро. Как у тебя дела?",
+            "В полном порядке — готов поболтать или найти нужную справку."
+          ])
+        };
+      }
+
+      var aboutBot = [
+        "кто ты",
+        "что ты",
+        "как тебя зовут",
+        "что ты умеешь",
+        "расскажи о себе",
+        "расскажи про себя",
+        "ты человек",
+        "ты робот",
+        "ты ии"
+      ];
+      if (startsWithAny(q, aboutBot)) {
+        return {
+          type: "chat",
+          reply: "Я Koka AI — лёгкий веб-помощник. Отличаю обычный разговор от вопросов по фактам: на приветствия и реплики отвечаю сам, а по темам и терминам ищу краткую справку в Википедии."
+        };
+      }
+
+      var thanks = ["спасибо", "благодарю", "спс", "от души", "выручил"];
+      if (startsWithAny(q, thanks)) {
+        return {
+          type: "chat",
+          reply: pickRandom([
+            "Пожалуйста! Если понадобится ещё что-то — пиши.",
+            "Рад помочь! Обращайся."
+          ])
+        };
+      }
+
+      var bye = ["пока", "до встречи", "до свидания", "увидимся", "спокойной ночи", "бб"];
+      if (startsWithAny(q, bye)) {
+        return {
+          type: "chat",
+          reply: "Пока! Заходи, когда захочешь поболтать или что-нибудь найти."
+        };
+      }
+
+      var shortReplies = [
+        "ок",
+        "окей",
+        "хорошо",
+        "ладно",
+        "понял",
+        "понятно",
+        "ясно",
+        "круто",
+        "класс",
+        "супер",
+        "огонь",
+        "норм",
+        "нормально",
+        "да",
+        "нет",
+        "ага",
+        "угу",
+        "хах",
+        "хаха",
+        "лол"
+      ];
+      if (shortReplies.indexOf(q) !== -1) {
+        return {
+          type: "chat",
+          reply: pickRandom([
+            "Принял! Если захочешь что-то уточнить или поискать — просто напиши тему.",
+            "Ага! О чём дальше?"
+          ])
+        };
+      }
+
+      return { type: "search", query: rawText.trim() };
+    }
+
     async function searchWiki(query) {
       var url =
         "https://" +
@@ -194,74 +378,57 @@
 
       var summaryUrl =
         "https://" +
-        wikiHost +
-        "/api/rest_v1/page/summary/" +
-        encodeURIComponent(first.title.replace(/ /g, "_"));
-      var sumRes = await fetch(summaryUrl);
-      if (!sumRes.ok) return first.title;
-      var sumData = await sumRes.json();
-      return sumData.extract || first.title;
-    }
-
-    function smallTalk(query) {
-      var q = query.toLowerCase().trim();
-      if (/^(привет|здравствуй|хай|ку)\b/.test(q)) {
-        return "Привет! О чём хочешь узнать или что разобрать?";
-      }
-      if (q.includes("как дела")) {
-        return "Отлично, готов искать ответы. Пиши любой запрос.";
-      }
-      if (q.includes("кто ты")) {
-        return "Я Koka AI — лёгкий веб-помощник на GitHub Pages с поиском по Википедии.";
-      }
-      return null;
-    }
-
-    async function handleSend() {
-      var query = input.value.trim();
-      if (!query) return;
-      input.value = "";
-      addMessage(query, "user");
-
-      var replyNode = addMessage("Ищу ответ...", "bot");
-      var quick = smallTalk(query);
-      if (quick) {
-        replyNode.textContent = quick;
-        return;
-      }
-
-      try {
-        var found = await searchWiki(query);
-        replyNode.textContent = found
-          ? found
-          : "По этому запросу ничего не нашлось. Попробуй написать короче или другими словами.";
-      } catch (e) {
-        replyNode.textContent = "Не удалось подключиться к поиску. Проверь интернет и попробуй ещё раз.";
-      }
-    }
-
-    sendBtn.addEventListener("click", handleSend);
-    input.addEventListener("keydown", function (event) {
-      if (event.key === "Enter" || event.keyCode === 13) {
-        event.preventDefault();
-        handleSend();
-      }
-    });
-
-    document.addEventListener("click", function (event) {
-      if (event.target.closest("#newChatBtn")) {
-        resetChat();
-        return;
-      }
-      var copyBtn = event.target.closest(".copy-btn");
-      if (copyBtn) {
-        var box = copyBtn.closest(".msg");
-        var textEl = box && box.querySelector(".msg-text");
-        if (textEl) copyText(textEl.textContent, copyBtn);
-      }
-    });
-
-    resetChat();
+wikiHost +
+"/api/rest_v1/page/summary/" +
+encodeURIComponent(first.title.replace(/ /g, "_"));
+var sumRes = await fetch(summaryUrl);
+if (!sumRes.ok) return first.title;
+var sumData = await sumRes.json();
+if (sumData.type === "disambiguation" && sumData.extract) {
+return "По этому слову есть несколько значений:\n" + sumData.extract;
+}
+return sumData.extract || first.title;
+}
+async function handleSend() {
+var raw = input.value.trim();
+if (!raw) return;
+input.value = "";
+addMessage(raw, "user");
+var decision = routeIntent(raw);
+if (decision.type === "chat") {
+addMessage(decision.reply, "bot");
+return;
+}
+var replyNode = addMessage("Ищу информацию: «" + decision.query + "»...", "bot");
+try {
+var found = await searchWiki(decision.query);
+replyNode.textContent = found
+? found
+: "По запросу «" + decision.query + "» ничего не нашлось. Попробуй написать короче или другими словами.";
+} catch (e) {
+replyNode.textContent = "Не удалось подключиться к поиску. Проверь интернет и попробуй ещё раз.";
+}
+}
+sendBtn.addEventListener("click", handleSend);
+input.addEventListener("keydown", function (event) {
+if (event.key === "Enter" || event.keyCode === 13) {
+event.preventDefault();
+handleSend();
+}
+});
+document.addEventListener("click", function (event) {
+if (event.target.closest("#newChatBtn")) {
+resetChat();
+return;
+}
+var copyBtn = event.target.closest(".copy-btn");
+if (copyBtn) {
+var box = copyBtn.closest(".msg");
+var textEl = box && box.querySelector(".msg-text");
+if (textEl) copyText(textEl.textContent, copyBtn);
+}
+});
+resetChat();
   </script>
 </body>
 </html>
