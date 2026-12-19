@@ -7,8 +7,6 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f172a" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2310b981'/%3E%3Ctext x='50' y='67' font-size='52' font-family='Arial,sans-serif' font-weight='bold' text-anchor='middle' fill='%230f172a'%3EK%3C/text%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2310b981'/%3E%3Ctext x='50' y='67' font-size='52' font-family='Arial,sans-serif' font-weight='bold' text-anchor='middle' fill='%230f172a'%3EK%3C/text%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -175,7 +173,7 @@
     const STORAGE_KEY = "koka_ai_history_v1";
     const MODE_KEY = "koka_ai_mode_v1";
     const MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct";
-    const TRANSFORMERS_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2";
+    const TRANSFORMERS_CDN = "https://jsdelivr.net";
 
     const chat = document.getElementById("chat");
     const form = document.getElementById("chatForm");
@@ -203,7 +201,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
-      } catch {
+      } catch (e) {
         return [];
       }
     }
@@ -211,13 +209,11 @@
     function saveHistory() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-60)));
-      } catch {
-        // Игнорируем переполнение хранилища
-      }
+      } catch (e) {}
     }
 
     function updateModeUI() {
-      document.querySelectorAll(".mode-btn").forEach((btn) => {
+      document.querySelectorAll(".mode-btn").forEach(function (btn) {
         btn.classList.toggle("active", btn.dataset.mode === currentMode);
       });
     }
@@ -255,10 +251,10 @@
       return content;
     }
 
-    function appendMessage(text, role, persist = true) {
+    function appendMessage(text, role, persist) {
       const node = renderMessage(text, role);
-      if (persist) {
-        history.push({ role, text });
+      if (persist !== false) {
+        history.push({ role: role, text: text });
         saveHistory();
       }
       return node;
@@ -268,7 +264,9 @@
       chat.innerHTML = "";
       updateModeUI();
       if (history.length > 0) {
-        history.forEach((item) => renderMessage(item.text, item.role));
+        history.forEach(function (item) {
+          renderMessage(item.text, item.role);
+        });
       } else {
         appendMessage(
           "Привет! Я Koka AI. Сверху можно выбрать быстрый поиск по Википедии или локальную нейросеть Qwen2.5-0.5B. История сохраняется автоматически.",
@@ -303,16 +301,20 @@
           area.remove();
         }
         btn.textContent = "Скопировано";
-      } catch {
+      } catch (e) {
         btn.textContent = "Ошибка";
       }
-      setTimeout(() => { btn.textContent = "Копировать"; }, 1500);
+      setTimeout(function () {
+        btn.textContent = "Копировать";
+      }, 1500);
     }
 
     function speakText(text, btn) {
       if (!("speechSynthesis" in window)) {
         btn.textContent = "Не поддерживается";
-        setTimeout(() => { btn.textContent = "Озвучить"; }, 1800);
+        setTimeout(function () {
+          btn.textContent = "Озвучить";
+        }, 1800);
         return;
       }
       if (window.speechSynthesis.speaking && btn.dataset.speaking === "1") {
@@ -322,7 +324,7 @@
         return;
       }
       window.speechSynthesis.cancel();
-      document.querySelectorAll(".speak-btn").forEach((el) => {
+      document.querySelectorAll(".speak-btn").forEach(function (el) {
         el.dataset.speaking = "0";
         el.textContent = "Озвучить";
       });
@@ -332,11 +334,11 @@
       utter.rate = 1;
       btn.dataset.speaking = "1";
       btn.textContent = "Стоп";
-      utter.onend = () => {
+      utter.onend = function () {
         btn.dataset.speaking = "0";
         btn.textContent = "Озвучить";
       };
-      utter.onerror = () => {
+      utter.onerror = function () {
         btn.dataset.speaking = "0";
         btn.textContent = "Озвучить";
       };
@@ -344,15 +346,33 @@
     }
 
     async function searchWiki(query) {
+      const searchUrl =
+        "https://wikipedia.org" +
+        encodeURIComponent(query);
+      const res = await fetch(searchUrl);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const hits = data && data.query && data.query.search;
+      const first = Array.isArray(hits) ? hits[0] : null;
+      if (!first) return null;
+
+      const summaryUrl =
+        "https://wikipedia.org" +
+        encodeURIComponent(first.title.replace(/ /g, "_"));
+}
+};
+recognition.onend = function () {
+isRecording = false;
+micBtn.classList.remove("recording");
 micBtn.textContent = "Голос";
 };
-recognition.onerror = () => {
+recognition.onerror = function () {
 isRecording = false;
 micBtn.classList.remove("recording");
 micBtn.textContent = "Голос";
 };
 }
-document.addEventListener("click", (event) => {
+document.addEventListener("click", function (event) {
 const modeBtn = event.target.closest(".mode-btn");
 if (modeBtn) {
 currentMode = modeBtn.dataset.mode === "llm" ? "llm" : "wiki";
@@ -367,7 +387,9 @@ return;
 if (event.target.closest("#micBtn")) {
 if (!recognition) {
 setStatus("Голосовой ввод не поддерживается в этом браузере.");
-setTimeout(() => setStatus(""), 2500);
+setTimeout(function () {
+setStatus("");
+}, 2500);
 return;
 }
 if (isRecording) {
@@ -379,17 +401,19 @@ return;
 }
 const copyBtn = event.target.closest(".copy-btn");
 if (copyBtn) {
-const textEl = copyBtn.closest(".msg")?.querySelector(".msg-text");
+const msgBox = copyBtn.closest(".msg");
+const textEl = msgBox && msgBox.querySelector(".msg-text");
 if (textEl) copyText(textEl.textContent, copyBtn);
 return;
 }
 const speakBtn = event.target.closest(".speak-btn");
 if (speakBtn) {
-const textEl = speakBtn.closest(".msg")?.querySelector(".msg-text");
+const msgBox = speakBtn.closest(".msg");
+const textEl = msgBox && msgBox.querySelector(".msg-text");
 if (textEl) speakText(textEl.textContent, speakBtn);
 }
 });
-form.addEventListener("submit", async (event) => {
+form.addEventListener("submit", async function (event) {
 event.preventDefault();
 if (isBusy) return;
 const query = input.value.trim();
@@ -397,7 +421,8 @@ if (!query) return;
 isBusy = true;
 input.value = "";
 appendMessage(query, "user", true);
-const waitLabel = currentMode === "llm" ? "Думаю локально (Qwen)..." : "Ищу ответ в Википедии...";
+const waitLabel =
+currentMode === "llm" ? "Думаю локально (Qwen)..." : "Ищу ответ в Википедии...";
 const replyNode = renderMessage(waitLabel, "bot");
 let finalAnswer = "";
 try {
@@ -414,7 +439,7 @@ finalAnswer = found
 } else {
 finalAnswer = await askLocalLLM(query);
 }
-} catch {
+} catch (e) {
 finalAnswer =
 currentMode === "llm"
 ? "Не удалось запустить локальную модель на этом устройстве. Переключись на режим «Вики» или проверь интернет для первой загрузки весов."
@@ -426,3 +451,7 @@ saveHistory();
 isBusy = false;
 });
 initChat();
+  </script>
+</body>
+</html>
+
