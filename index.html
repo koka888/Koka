@@ -90,23 +90,25 @@
   </header>
   <main id="chat">
     <div class="msg bot" id="welcomeMsg">
-      <div class="msg-text">Привет! Я Koka AI v17. На болтовню, время, дату и примеры отвечаю сам, а факты ищу по цепочке: русская Википедия, отрывки статей, Викисловарь и английская Википедия.</div>
+      <div class="msg-text">Привет! Я Koka AI v18. Понимаю болтовню и опечатки без интернета, помню тему прошлого вопроса (можно уточнять «а когда он родился?»), считаю примеры и выбираю нужное предложение из Википедии и Викисловаря.</div>
       <button type="button" class="copy-btn" onclick="copyText(this.previousElementSibling.textContent, this)">Копировать</button>
     </div>
   </main>
   <div class="input-bar">
-    <input id="prompt" type="text" enterkeyhint="send" placeholder="Поболтай или задай любой вопрос..." autocomplete="off" />
+    <input id="prompt" type="text" enterkeyhint="send" placeholder="Поболтай, спроси или уточни..." autocomplete="off" />
     <button type="button" class="btn btn-primary" id="sendBtn" onclick="handleSend()">Отправить</button>
   </div>
   <script>
     var chat = document.getElementById("chat");
     var input = document.getElementById("prompt");
+    var lastTopic = "";
+    var userName = "";
     var ruWiki = "ru.wikipedia.org";
     var ruWikt = "ru.wiktionary.org";
     var enWiki = "en.wikipedia.org";
 
     function pick(arr) {
-      return arr.at(Math.floor(Math.random() * arr.length));
+      return arr[Math.floor(Math.random() * arr.length)];
     }
 
     function addMessage(text, role) {
@@ -130,8 +132,9 @@
     }
 
     function resetChat() {
+      lastTopic = "";
       chat.innerHTML = "";
-      addMessage("Привет! Я Koka AI v17. На болтовню, время, дату и примеры отвечаю сам, а факты ищу по цепочке: русская Википедия, отрывки статей, Викисловарь и английская Википедия.", "bot");
+      addMessage("Привет! Я Koka AI v18. Понимаю болтовню и опечатки без интернета, помню тему прошлого вопроса, считаю примеры и ищу точный ответ по Википедии и Викисловарю.", "bot");
     }
 
     function normalize(s) {
@@ -151,14 +154,14 @@
       var prev = [];
       for (var k = 0; k <= b.length; k++) prev.push(k);
       for (var i = 1; i <= a.length; i++) {
-        var curr = Array.of(i);
+        var curr = [i];
         for (var j = 1; j <= b.length; j++) {
           var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
-          curr.push(Math.min(prev.at(j) + 1, curr.at(j - 1) + 1, prev.at(j - 1) + cost));
+          curr.push(Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost));
         }
         prev = curr;
       }
-      return prev.at(b.length);
+      return prev[b.length];
     }
 
     function fuzzy(word, target) {
@@ -171,7 +174,7 @@
     function hasFuzzy(words, list) {
       for (var i = 0; i < words.length; i++) {
         for (var j = 0; j < list.length; j++) {
-          if (fuzzy(words.at(i), list.at(j))) return true;
+          if (fuzzy(words[i], list[j])) return true;
         }
       }
       return false;
@@ -190,81 +193,51 @@
     }
 
     function extractKeywords(text) {
-      var stop = Array.of(
+      var stop = [
         "в", "во", "на", "по", "из", "от", "до", "за", "про", "о", "об", "обо", "у", "к", "с", "со", "и", "а", "но", "или",
         "ли", "же", "бы", "не", "ни", "это", "то", "так", "как", "что", "кто", "где", "когда", "почему", "зачем", "сколько",
-        "какой", "какая", "какие", "каком", "какую", "откуда", "куда", "чей", "чья", "мне", "тебе", "скажи", "подскажи",
-        "пожалуйста", "вообще", "было", "был", "была", "были", "есть", "будет", "означает", "значит", "такое", "такой", "такая"
-      );
+        "какой", "какая", "какие", "каком", "какую", "откуда", "куда", "он", "она", "оно", "они", "его", "ее", "их", "там",
+        "мне", "тебе", "скажи", "подскажи", "пожалуйста", "вообще", "было", "был", "была", "были", "есть", "будет",
+        "означает", "значит", "такое", "такой", "такая"
+      ];
       var parts = normalize(text).split(" ");
       var kept = [];
       for (var i = 0; i < parts.length; i++) {
-        var w = parts.at(i);
+        var w = parts[i];
         if (w.length >= 2 && stop.indexOf(w) === -1) kept.push(w);
       }
-      return kept.length ? kept.join(" ") : normalize(text);
+      return kept.join(" ");
     }
 
-    var topics = Array.of(
-      {
-        keys: Array.of("как дела", "как ты", "как сам", "как жизнь", "как настроение", "как оно", "как поживаешь", "что нового"),
-        replies: Array.of(
-          "Всё отлично, работаю без тормозов! Как у тебя дела?",
-          "Бодро и спокойно, готов болтать или искать факты. А ты как?"
-        )
-      },
-      {
-        keys: Array.of("кто ты", "как тебя зовут", "что ты такое", "ты бот", "ты ии", "ты человек", "ты робот"),
-        replies: Array.of(
-          "Я Koka AI — помощник в браузере. На болтовню отвечаю сам, а факты ищу по Википедии и Викисловарю."
-        )
-      },
-      {
-        keys: Array.of("что делаешь", "чем занимаешься", "не спишь", "ты тут", "ты здесь", "ты онлайн"),
-        replies: Array.of(
-          "Тут я! Жду твой вопрос или тему для разговора."
-        )
-      },
-      {
-        keys: Array.of("что ты умеешь", "помощь", "команды", "чем поможешь"),
-        replies: Array.of(
-          "Болтаю без интернета, считаю примеры (например, 25 * 14), называю дату и время, а на вопросы ищу ответы в русской Википедии, отрывках статей, Викисловаре и английской Википедии."
-        )
-      },
-      {
-        keys: Array.of("скучно", "нечего делать", "чем заняться", "развлеки"),
-        replies: Array.of(
-          "Назови любую тему — космос, историю, животных или игры — и я найду про неё справку!"
-        )
-      },
-      {
-        keys: Array.of("устал", "устала", "грустно", "плохое настроение", "тяжелый день", "стресс"),
-        replies: Array.of(
-          "Понимаю, такие дни выматывают. Сделай короткую паузу и отдохни немного."
-        )
-      },
-      {
-        keys: Array.of("шутк", "анекдот", "рассмеши", "прикол"),
-        replies: Array.of(
-          "Программист ставит на тумбочку два стакана: один с водой — если захочет пить, второй пустой — если не захочет.",
-          "Почему Wi-Fi пропадает на самом интересном месте? Чтобы сохранить интригу."
-        )
-      },
-      {
-        keys: Array.of("сколько времени", "который час", "какое время"),
-        replies: Array.of(function () {
-          return "Сейчас " + new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) + ".";
-        })
-      },
-      {
-        keys: Array.of("какое сегодня число", "какая дата", "какой день недели", "сегодняшняя дата"),
-        replies: Array.of(function () {
-          return "Сегодня " + new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ".";
-        })
+    function selectBestText(fullText, rawQuestion) {
+      var q = normalize(rawQuestion);
+      var sentences = fullText.split(/(?<=[.!?])\s+/);
+      if (sentences.length <= 2) return fullText;
+      var wantsDate = hasFuzzy(q.split(" "), ["когда", "году", "родился", "родилась", "основан", "вышел"]);
+      var keys = extractKeywords(rawQuestion).split(" ").filter(Boolean);
+      var best = sentences[0];
+      var bestScore = -1;
+      for (var i = 0; i < sentences.length; i++) {
+        var s = sentences[i];
+        var sn = normalize(s);
+        var score = 0;
+        if (wantsDate && /\b(1[0-9]{3}|20[0-9]{2})\b/.test(s)) score += 4;
+        for (var j = 0; j < keys.length; j++) {
+          var stem = keys[j].slice(0, 4);
+          if (stem.length >= 3 && sn.indexOf(stem) !== -1) score += 2;
+        }
+        if (score > bestScore) {
+          bestScore = score;
+          best = s;
+        }
       }
-    );
+      if (best === sentences[0]) {
+        return sentences.slice(0, 2).join(" ");
+      }
+      return best + "\n\n" + sentences[0];
+    }
 
-    function decide(raw) {
+    function routeMessage(raw) {
       var calc = tryCalc(raw);
       if (calc) return { mode: "chat", reply: calc };
 
@@ -272,17 +245,41 @@
       if (!q) return { mode: "chat", reply: "Напиши сообщение или вопрос." };
       var words = q.split(" ");
 
-      for (var i = 0; i < topics.length; i++) {
-        var t = topics.at(i);
-        for (var j = 0; j < t.keys.length; j++) {
-          if (q.indexOf(t.keys.at(j)) !== -1) {
-            var ans = pick(t.replies);
-            return { mode: "chat", reply: typeof ans === "function" ? ans() : ans };
-          }
-        }
+      var nameMatch = raw.match(/меня зовут\s+([а-яёa-z-]{2,25})/i);
+      if (nameMatch && nameMatch[1]) {
+        userName = nameMatch[1];
+        return { mode: "chat", reply: "Приятно познакомиться, " + userName + "! Запомнил на этот чат." };
       }
 
-+ "» ничего не нашлось. Попробуй оставить 1–2 главных слова.";
+      var smallTalk = [
+        { keys: ["как дела", "как ты", "как сам", "как жизнь", "как настроение", "что нового"], reply: "Всё отлично, работаю быстро! В интернет не полез — просто болтаем. Как у тебя дела?" },
+        { keys: ["кто ты", "как тебя зовут", "ты бот", "ты ии", "ты человек", "ты робот"], reply: "Я Koka AI — лёгкий помощник на GitHub Pages. Отвечаю на разговор сам, помню прошлую тему и ищу факты в Википедии и Викисловаре." },
+        { keys: ["что делаешь", "чем занимаешься", "ты тут", "ты здесь", "не спишь"], reply: "Тут я! Жду вопрос или тему для разговора." },
+        { keys: ["что ты умеешь", "помощь", "команды"], reply: "Отличаю разговор от поиска, понимаю опечатки, запоминаю имя («меня зовут ...»), помню прошлую тему для уточнений, считаю примеры и ищу факты в трёх базах." },
+        { keys: ["скучно", "нечего делать", "развлеки"], reply: "Назови любую тему — космос, историю, технику или игры — и разберём самое интересное!" },
+        { keys: ["шутк", "анекдот", "рассмеши"], reply: "Программист ставит на тумбочку два стакана: с водой — если захочет пить, и пустой — если не захочет." }
+      ];
+
+      for (var i = 0; i < smallTalk.length; i++) {
+        for (var j = 0; j < smallTalk[i].keys.length; j++) {
+          if (q.indexOf(smallTalk[i].keys[j]) !== -1) {
+            var prefix = userName ? userName + ", " : "";
+Wikipedia", rawQuestion);
+});
+}
+function handleSend() {
+var raw = input.value.trim();
+if (!raw) return;
+input.value = "";
+addMessage(raw, "user");
+var act = routeMessage(raw);
+if (act.mode === "chat") {
+addMessage(act.reply, "bot");
+return;
+}
+var node = addMessage("Думаю и проверяю источники: «" + act.query + "»...", "bot");
+searchAll(act.query, act.raw).then(function (found) {
+node.textContent = found || "По запросу «" + act.query + "» ничего не нашлось. Попробуй оставить 1–2 главных слова.";
 }).catch(function () {
 node.textContent = "Ошибка соединения при поиске. Проверь интернет и попробуй ещё раз.";
 });
@@ -314,5 +311,3 @@ e.preventDefault();
 handleSend();
 }
 };
-
-
