@@ -90,7 +90,7 @@
   </header>
   <main id="chat">
     <div class="msg bot" id="welcomeMsg">
-      <div class="msg-text">Привет! Я Koka AI v14. Понимаю опечатки, на болтовню отвечаю сам, а на вопросы ищу в Википедии.</div>
+      <div class="msg-text">Привет! Я Koka AI v15. На «как дела?» и болтовню отвечаю сам без интернета, а факты ищу в Википедии.</div>
       <button type="button" class="copy-btn" onclick="copyText(this.previousElementSibling.textContent, this)">Копировать</button>
     </div>
   </main>
@@ -125,7 +125,7 @@
 
     function resetChat() {
       chat.innerHTML = "";
-      addMessage("Привет! Я Koka AI v14. Понимаю опечатки, на болтовню отвечаю сам, а на вопросы ищу в Википедии.", "bot");
+      addMessage("Привет! Я Koka AI v15. На «как дела?» и болтовню отвечаю сам без интернета, а факты ищу в Википедии.", "bot");
     }
 
     function normalize(s) {
@@ -169,18 +169,53 @@
       var q = normalize(raw);
       if (!q) return { mode: "chat", reply: "Напиши сообщение." };
       var words = q.split(" ");
+
+      var smallTalk = [
+        "как дела",
+        "как ты",
+        "как сам",
+        "как жизнь",
+        "как настроение",
+        "как оно",
+        "как поживаешь",
+        "что делаешь",
+        "чем занимаешься",
+        "что нового",
+        "кто ты",
+        "как тебя зовут",
+        "что ты умеешь",
+        "ты тут",
+        "ты здесь",
+        "ты бот",
+        "ты ии",
+        "ты человек",
+        "ты умный",
+        "не спишь"
+      ];
+      for (var i = 0; i < smallTalk.length; i++) {
+        if (q.indexOf(smallTalk[i]) !== -1) {
+          return {
+            mode: "chat",
+            reply: "Всё отлично, работаю быстро! В интернет не полез — просто болтаем. Как у тебя дела?"
+          };
+        }
+      }
+
       var greets = ["привет", "приветик", "здравствуй", "здравствуйте", "здарова", "салют", "хай"];
       if (words.length <= 3 && hasFuzzy([words[0]], greets)) {
         return { mode: "chat", reply: "Привет! В поиск не полез — просто болтаем. Как дела?" };
       }
+
       var thanks = ["спасибо", "благодарю", "молодец", "красава"];
       if (words.length <= 3 && hasFuzzy(words, thanks)) {
         return { mode: "chat", reply: "Пожалуйста! Обращайся." };
       }
+
       var byes = ["пока", "увидимся", "бывай"];
       if (words.length <= 2 && hasFuzzy(words, byes)) {
         return { mode: "chat", reply: "Пока! Заходи ещё." };
       }
+
       var cmds = ["найди", "поищи", "загугли", "погугли", "расскажи", "объясни"];
       if (words.length >= 2 && hasFuzzy([words[0]], cmds)) {
         var rest = words.slice(1);
@@ -188,11 +223,16 @@
         var topic = rest.join(" ").trim();
         if (topic.length >= 2) return { mode: "search", query: topic };
       }
+
       var qWords = ["что", "кто", "где", "когда", "почему", "зачем", "сколько"];
       if (raw.indexOf("?") !== -1 || hasFuzzy(words, qWords)) {
         return { mode: "search", query: q };
       }
-      return { mode: "chat", reply: "Понял тебя! В интернет не полез. Если нужен факт — добавь «?» или начни с «найди» / «расскажи»." };
+
+      return {
+        mode: "chat",
+        reply: "Понял тебя! В интернет не полез. Если нужен факт — спроси про тему или начни с «найди» / «расскажи»."
+      };
     }
 
     function searchWiki(query) {
