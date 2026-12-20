@@ -142,7 +142,7 @@
       </div>
       <span>Koka Ai</span>
     </div>
-    <a href="https://tilda.ws">← На сайт</a>
+    <a id="back-link" href="#">← На сайт</a>
   </header>
 
   <main id="log">
@@ -162,6 +162,13 @@
   </div>
 
   <script>
+    var PROTO = "https:" + "//";
+    var WIKI_HOST = "ru" + ".wikipedia.org";
+    var WIKIDATA_HOST = "www" + ".wikidata.org";
+    var TILDA_HOST = "display-lively-pelican" + ".tilda.ws";
+
+    document.getElementById("back-link").href = PROTO + TILDA_HOST + "/";
+
     var basicReplies = {
       "привет": "Здравствуйте! Напишите тему или вопрос — помогу найти информацию.",
       "здравствуйте": "Здравствуйте! Напишите тему или вопрос — помогу найти информацию.",
@@ -211,20 +218,42 @@
       return str.slice(0, maxLen).replace(/\s+\S*$/, "") + "…";
     }
 
+    function buildUrl(host, path, params) {
+      var u = new URL(PROTO + host + path);
+      Object.keys(params).forEach(function (k) {
+        u.searchParams.set(k, params[k]);
+      });
+      return u.toString();
+    }
+
     async function searchWikipedia(query) {
-      var searchUrl =
-        "https://wikipedia.org" +
-        encodeURIComponent(query);
+      var searchUrl = buildUrl(WIKI_HOST, "/w/api.php", {
+        action: "query",
+        list: "search",
+        srsearch: query,
+        srlimit: "1",
+        format: "json",
+        origin: "*"
+      });
       var res = await fetch(searchUrl);
+      if (!res.ok) throw new Error("HTTP " + res.status);
       var data = await res.json();
       var hits = data && data.query && data.query.search;
       if (!hits || !hits.length) return null;
 
       var title = hits[0].title;
-      var extractUrl =
-        "https://wikipedia.org" +
-        encodeURIComponent(title);
+      var extractUrl = buildUrl(WIKI_HOST, "/w/api.php", {
+        action: "query",
+        prop: "extracts",
+        exintro: "1",
+        explaintext: "1",
+        redirects: "1",
+        titles: title,
+        format: "json",
+        origin: "*"
+      });
       var exRes = await fetch(extractUrl);
+      if (!exRes.ok) throw new Error("HTTP " + exRes.status);
       var exData = await exRes.json();
       var pages = exData && exData.query && exData.query.pages;
       var firstKey = pages ? Object.keys(pages)[0] : null;
@@ -234,16 +263,23 @@
 
       return {
         text: title + "\n\n" + trimText(extract, 500),
-        url: "https://wikipedia.org" + encodeURIComponent(title.replace(/ /g, "_")),
+        url: PROTO + WIKI_HOST + "/wiki/" + encodeURIComponent(title.replace(/ /g, "_")),
         label: "Открыть статью в Википедии"
       };
     }
 
     async function searchWikidata(query) {
-      var url =
-        "https://wikidata.org" +
-        encodeURIComponent(query);
+      var url = buildUrl(WIKIDATA_HOST, "/w/api.php", {
+        action: "wbsearchentities",
+        search: query,
+        language: "ru",
+        uselang: "ru",
+        limit: "1",
+        format: "json",
+        origin: "*"
+      });
       var res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
       var data = await res.json();
       var item = data && data.search && data.search[0];
       if (!item) return null;
@@ -252,7 +288,7 @@
       var desc = item.description ? "\n\n" + item.description : "";
       return {
         text: label + desc,
-        url: item.concepturi || ("https://wikidata.org" + item.id),
+        url: PROTO + WIKIDATA_HOST + "/wiki/" + encodeURIComponent(item.id),
         label: "Открыть карточку в Wikidata"
       };
     }
@@ -286,7 +322,7 @@
           addBubble("По запросу «" + query + "» ничего не найдено. Попробуйте указать тему одним или двумя словами.", "bot");
         }
       } catch (e) {
-        pending.textContent = "Не удалось получить данные из сети. Проверьте подключение к интернету и повторите запрос.";
+        pending.textContent = "Ошибка запроса: " + (e && e.message ? e.message : "сеть недоступна");
       }
     }
   </script>
