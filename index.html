@@ -33,7 +33,13 @@
       align-items: center;
       font-weight: 600;
     }
-    header a { color: var(--accent); text-decoration: none; font-size: 14px; font-weight: 400; }
+    header a {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 400;
+      padding: 6px 8px;
+    }
     #log {
       flex: 1;
       overflow-y: auto;
@@ -50,10 +56,25 @@
       max-width: 88%;
       line-height: 1.45;
       white-space: pre-wrap;
+      word-break: break-word;
     }
     .msg.user { align-self: flex-end; border-color: var(--accent); }
     .msg.bot { align-self: flex-start; }
-    .hint { color: var(--muted); font-size: 13px; }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0 12px 10px;
+    }
+    .chip {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
     form {
       display: flex;
       gap: 8px;
@@ -63,6 +84,7 @@
     }
     input {
       flex: 1;
+      min-width: 0;
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
@@ -70,14 +92,16 @@
       padding: 10px 12px;
       font-size: 16px;
     }
-    button {
+    #send-btn {
       background: var(--btn);
       color: #fff;
       border: 1px solid rgba(240, 246, 252, 0.1);
       border-radius: 6px;
       padding: 10px 16px;
+      min-height: 44px;
       font-size: 15px;
       font-weight: 600;
+      cursor: pointer;
     }
   </style>
 </head>
@@ -88,61 +112,104 @@
   </header>
 
   <main id="log">
-    <div class="msg bot">Йоу! Я Koka Ai — поясню за любую тему по фасту, без воды и духоты. Кидай промпт, ща разберёмся.</div>
-    <div class="hint">Фишки: пиши «крч», «че по…», «инфа про…» или «спс».</div>
+    <div class="msg bot">Йоу! Я Koka Ai — поясню за любую тему по фасту, без воды и духоты. Кидай промпт или жми кнопку ниже.</div>
   </main>
+
+  <div class="chips">
+    <button type="button" class="chip" data-text="прив">прив</button>
+    <button type="button" class="chip" data-text="чё как">чё как</button>
+    <button type="button" class="chip" data-text="спс">спс</button>
+    <button type="button" class="chip" data-text="очистить">очистить</button>
+  </div>
 
   <form id="chat-form">
     <input id="prompt" type="text" placeholder="Чё как, какой вопрос? Пиши сюда…" autocomplete="off">
-    <button type="submit">Го</button>
+    <button id="send-btn" type="button">Го</button>
   </form>
 
   <script>
-    const log = document.getElementById("log");
-    const form = document.getElementById("chat-form");
-    const input = document.getElementById("prompt");
+    document.addEventListener("DOMContentLoaded", function () {
+      var log = document.getElementById("log");
+      var form = document.getElementById("chat-form");
+      var input = document.getElementById("prompt");
+      var sendBtn = document.getElementById("send-btn");
+      var chips = document.querySelectorAll(".chip");
 
-    const quickReplies = [
-      { keys: ["прив", "ку", "йоу", "здаров", "хай"], text: "Ку! Всё имба, готов катать. Чё надо зачекать?" },
-      { keys: ["спс", "пасиб", "благодар"], text: "Нзч, обращайся! Если чё — я тут, на чилле." },
-      { keys: ["как дела", "чё как", "че как", "норм"], text: "Ваще топ, вайб рабочий. Закидывай задачу — ща разрулим." },
-      { keys: ["пока", "бб", "до связи"], text: "Бб, удачи! Залетай ещё, когда будет скучно." }
-    ];
+      var quickReplies = [
+        { keys: ["прив", "ку", "йоу", "здаров", "хай"], text: "Ку! Всё имба, готов катать. Чё надо зачекать?" },
+        { keys: ["спс", "пасиб", "благодар"], text: "Нзч, обращайся! Если чё — я тут, на чилле." },
+        { keys: ["как дела", "чё как", "че как", "норм"], text: "Ваще топ, вайб рабочий. Закидывай задачу — ща разрулим." },
+        { keys: ["пока", "бб", "до связи"], text: "Бб, удачи! Залетай ещё, когда будет скучно." }
+      ];
 
-    const loadingPhrases = [
-      "Ща, сек, чекаю инфу…",
-      "Момент, кручу шестерёнки…",
-      "Ща всё будет, без паники…"
-    ];
+      var loadingPhrases = [
+        "Ща, сек, чекаю инфу…",
+        "Момент, кручу шестерёнки…",
+        "Ща всё будет, без паники…"
+      ];
 
-    function addMsg(text, who) {
-      const el = document.createElement("div");
-      el.className = "msg " + who;
-      el.textContent = text;
-      log.appendChild(el);
-      log.scrollTop = log.scrollHeight;
-      return el;
-    }
+      function addMsg(text, who) {
+        var el = document.createElement("div");
+        el.className = "msg " + who;
+        el.textContent = text;
+        log.appendChild(el);
+        log.scrollTop = log.scrollHeight;
+        return el;
+      }
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const q = input.value.trim();
-      if (!q) return;
-      input.value = "";
-      addMsg(q, "user");
-      const waitText = loadingPhrases[Math.floor(Math.random() * loadingPhrases.length)];
-      const reply = addMsg(waitText, "bot");
-      reply.textContent = await askAI(q);
+      function getReply(question) {
+        var low = question.toLowerCase();
+        for (var i = 0; i < quickReplies.length; i++) {
+          var item = quickReplies[i];
+          for (var j = 0; j < item.keys.length; j++) {
+            if (low.indexOf(item.keys[j]) !== -1) {
+              return item.text;
+            }
+          }
+        }
+        return "Принял запрос: «" + question + "». Крч, тема годная — подключай сюда движок ИИ, и будет вообще база.";
+      }
+
+      function sendMessage(customText) {
+        var q = (typeof customText === "string" ? customText : input.value).trim();
+        if (!q) return;
+        input.value = "";
+
+        if (q.toLowerCase() === "очистить") {
+          log.innerHTML = "";
+          addMsg("Чат чист, как новый репо. Закидывай вопрос!", "bot");
+          return;
+        }
+
+        addMsg(q, "user");
+        var waitText = loadingPhrases[Math.floor(Math.random() * loadingPhrases.length)];
+        var botMsg = addMsg(waitText, "bot");
+
+        setTimeout(function () {
+          botMsg.textContent = getReply(q);
+          log.scrollTop = log.scrollHeight;
+        }, 200);
+      }
+
+      sendBtn.addEventListener("click", function () {
+        sendMessage();
+      });
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        sendMessage();
+      });
+
+      for (var k = 0; k < chips.length; k++) {
+        chips[k].addEventListener("click", function () {
+          sendMessage(this.getAttribute("data-text"));
+        });
+      }
+
+      window.addEventListener("error", function (e) {
+        addMsg("Ошибка в скрипте: " + e.message, "bot");
+      });
     });
-
-    async function askAI(question) {
-      const low = question.toLowerCase();
-      const hit = quickReplies.find((item) => item.keys.some((k) => low.includes(k)));
-      if (hit) return hit.text;
-
-      // Сюда подставь вызов своей основной функции ответа или поиска из прошлого index.html
-      return "Принял запрос: «" + question + "». Крч, тема годная — подключай сюда движок ИИ, и будет вообще база.";
-    }
   </script>
 </body>
 </html>
