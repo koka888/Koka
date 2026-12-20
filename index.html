@@ -3,213 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Koka Ai — чат без духоты</title>
+  <title>Koka Ai — сленг и сокр</title>
   <style>
-    :root {
-      --bg: #0d1117;
-      --panel: #161b22;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #2f81f7;
-      --btn: #238636;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-    }
-    header {
-      padding: 12px 16px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 600;
-    }
-    header a {
-      color: var(--accent);
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 400;
-      padding: 6px 8px;
-    }
-    #log {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .msg {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px 12px;
-      max-width: 88%;
-      line-height: 1.45;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .msg.user { align-self: flex-end; border-color: var(--accent); }
-    .msg.bot { align-self: flex-start; }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding: 0 12px 10px;
-    }
-    .chip {
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 7px 12px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    form {
-      display: flex;
-      gap: 8px;
-      padding: 12px;
-      background: var(--panel);
-      border-top: 1px solid var(--border);
-    }
-    input {
-      flex: 1;
-      min-width: 0;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px 12px;
-      font-size: 16px;
-    }
-    #send-btn {
-      background: var(--btn);
-      color: #fff;
-      border: 1px solid rgba(240, 246, 252, 0.1);
-      border-radius: 6px;
-      padding: 10px 16px;
-      min-height: 44px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-    }
+    body { margin: 0; padding: 16px; background: #0d1117; color: #e6edf3; font-family: sans-serif; }
+    #log { min-height: 240px; max-height: 55vh; overflow-y: auto; border: 1px solid #30363d; border-radius: 6px; padding: 12px; margin-bottom: 12px; background: #161b22; white-space: pre-wrap; line-height: 1.45; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    input { flex: 1; min-width: 180px; padding: 12px; font-size: 16px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #e6edf3; }
+    button { padding: 10px 14px; font-size: 15px; border-radius: 6px; border: 1px solid #30363d; background: #21262d; color: #e6edf3; }
+    .go { background: #238636; border-color: #238636; color: #fff; font-weight: 600; }
   </style>
 </head>
 <body>
-  <header>
-    <span>Koka Ai · на чилле</span>
-    <a href="https://tilda.ws">← На базу</a>
-  </header>
+  <div id="log">Бот: Йоу! Закидывай сленг или сокр (крч, имхо, хз, жиза, имба, кринж, пон, спс) — поясню по фасту.</div>
 
-  <main id="log">
-    <div class="msg bot">Йоу! Я Koka Ai — поясню за любую тему по фасту, без воды и духоты. Кидай промпт или жми кнопку ниже.</div>
-  </main>
-
-  <div class="chips">
-    <button type="button" class="chip" data-text="прив">прив</button>
-    <button type="button" class="chip" data-text="чё как">чё как</button>
-    <button type="button" class="chip" data-text="спс">спс</button>
-    <button type="button" class="chip" data-text="очистить">очистить</button>
+  <div class="row">
+    <button type="button" onclick="send('прив')">прив</button>
+    <button type="button" onclick="send('крч')">крч</button>
+    <button type="button" onclick="send('жиза')">жиза</button>
+    <button type="button" onclick="send('имба')">имба</button>
+    <button type="button" onclick="send('хз')">хз</button>
+    <button type="button" onclick="send('спс')">спс</button>
+    <button type="button" onclick="document.getElementById('log').textContent='Бот: Чат чист, го по новой.'">очистить</button>
   </div>
 
-  <form id="chat-form">
-    <input id="prompt" type="text" placeholder="Чё как, какой вопрос? Пиши сюда…" autocomplete="off">
-    <button id="send-btn" type="button">Го</button>
-  </form>
+  <div class="row">
+    <input id="q" type="text" placeholder="Пиши чё угодно: пон, кринж, рофл…">
+    <button type="button" class="go" onclick="send()">Го</button>
+  </div>
 
   <script>
-    document.addEventListener("DOMContentLoaded", function () {
+    var dict = [
+      { keys: ["прив", "ку", "йоу", "хай", "здаров"], ans: "Ку! Вайб топ, ща всё разрулим." },
+      { keys: ["крч", "короч"], ans: "«крч» = короче. Без воды и духоты, сразу к сути." },
+      { keys: ["хз"], ans: "«хз» = без понятия. Но ща вместе зачекаем!" },
+      { keys: ["имхо"], ans: "«имхо» = по моему скромному мнению (от англ. IMHO)." },
+      { keys: ["пон"], ans: "«пон» = понял / принято. Коротко и по делу." },
+      { keys: ["норм", "ок", "оки"], ans: "«норм» = нормально, катит, без траблов." },
+      { keys: ["ваще"], ans: "«ваще» = вообще, максимально." },
+      { keys: ["ща", "сек"], ans: "«ща» = сейчас, «сек» = секунду. Уже лечу!" },
+      { keys: ["инфа"], ans: "«инфа» = информация, факты по теме." },
+      { keys: ["жиза"], ans: "«жиза» = жизненно, знакомая ситуация один в один." },
+      { keys: ["имба"], ans: "«имба» = слишком круто, мощно, вне конкуренции." },
+      { keys: ["кринж"], ans: "«кринж» = испанский стыд, максимально неловко." },
+      { keys: ["рофл", "кек"], ans: "«рофл» = шутка, прикол, угар." },
+      { keys: ["вайб"], ans: "«вайб» = атмосфера, настроение момента." },
+      { keys: ["база"], ans: "«база» = годная, правильная мысль, с которой сложно спорить." },
+      { keys: ["душно", "духота"], ans: "«духота» = слишком занудно, долго и тяжело." },
+      { keys: ["спс", "пасиб"], ans: "«спс» = спасибо. Нзч, залетай ещё!" },
+      { keys: ["нзч"], ans: "«нзч» = не за что, всегда рад помочь." },
+      { keys: ["бб", "пока"], ans: "«бб» = пока (от англ. bye-bye). До связи!" }
+    ];
+
+    function send(preset) {
+      var input = document.getElementById("q");
       var log = document.getElementById("log");
-      var form = document.getElementById("chat-form");
-      var input = document.getElementById("prompt");
-      var sendBtn = document.getElementById("send-btn");
-      var chips = document.querySelectorAll(".chip");
+      var text = (preset || input.value).trim();
+      if (!text) return;
+      input.value = "";
 
-      var quickReplies = [
-        { keys: ["прив", "ку", "йоу", "здаров", "хай"], text: "Ку! Всё имба, готов катать. Чё надо зачекать?" },
-        { keys: ["спс", "пасиб", "благодар"], text: "Нзч, обращайся! Если чё — я тут, на чилле." },
-        { keys: ["как дела", "чё как", "че как", "норм"], text: "Ваще топ, вайб рабочий. Закидывай задачу — ща разрулим." },
-        { keys: ["пока", "бб", "до связи"], text: "Бб, удачи! Залетай ещё, когда будет скучно." }
-      ];
-
-      var loadingPhrases = [
-        "Ща, сек, чекаю инфу…",
-        "Момент, кручу шестерёнки…",
-        "Ща всё будет, без паники…"
-      ];
-
-      function addMsg(text, who) {
-        var el = document.createElement("div");
-        el.className = "msg " + who;
-        el.textContent = text;
-        log.appendChild(el);
-        log.scrollTop = log.scrollHeight;
-        return el;
-      }
-
-      function getReply(question) {
-        var low = question.toLowerCase();
-        for (var i = 0; i < quickReplies.length; i++) {
-          var item = quickReplies[i];
-          for (var j = 0; j < item.keys.length; j++) {
-            if (low.indexOf(item.keys[j]) !== -1) {
-              return item.text;
-            }
+      var low = text.toLowerCase();
+      var ans = "Принял: «" + text + "». Крч, слово годное — если чё, докину его в словарь!";
+      for (var i = 0; i < dict.length; i++) {
+        for (var j = 0; j < dict[i].keys.length; j++) {
+          if (low.indexOf(dict[i].keys[j]) !== -1) {
+            ans = dict[i].ans;
+            break;
           }
         }
-        return "Принял запрос: «" + question + "». Крч, тема годная — подключай сюда движок ИИ, и будет вообще база.";
       }
 
-      function sendMessage(customText) {
-        var q = (typeof customText === "string" ? customText : input.value).trim();
-        if (!q) return;
-        input.value = "";
-
-        if (q.toLowerCase() === "очистить") {
-          log.innerHTML = "";
-          addMsg("Чат чист, как новый репо. Закидывай вопрос!", "bot");
-          return;
-        }
-
-        addMsg(q, "user");
-        var waitText = loadingPhrases[Math.floor(Math.random() * loadingPhrases.length)];
-        var botMsg = addMsg(waitText, "bot");
-
-        setTimeout(function () {
-          botMsg.textContent = getReply(q);
-          log.scrollTop = log.scrollHeight;
-        }, 200);
-      }
-
-      sendBtn.addEventListener("click", function () {
-        sendMessage();
-      });
-
-      form.addEventListener("submit", function (e) {
-        e.preventDefault();
-        sendMessage();
-      });
-
-      for (var k = 0; k < chips.length; k++) {
-        chips[k].addEventListener("click", function () {
-          sendMessage(this.getAttribute("data-text"));
-        });
-      }
-
-      window.addEventListener("error", function (e) {
-        addMsg("Ошибка в скрипте: " + e.message, "bot");
-      });
-    });
+      log.textContent += "\n\nТы: " + text + "\nБот: " + ans;
+      log.scrollTop = log.scrollHeight;
+    }
   </script>
 </body>
 </html>
