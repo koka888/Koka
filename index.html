@@ -146,45 +146,35 @@
   </header>
 
   <main id="log">
-    <div class="msg bot">Привет! Я Koka Ai. Могу подсказать значение сокращений и сленга или найти информацию в интернете — просто напиши тему, например «космос».</div>
+    <div class="msg bot">Здравствуйте! Я Koka Ai. Напишите любой вопрос или тему — найду краткую справку в интернете (Википедия и Wikidata). Популярные сокращения вроде «крч», «имхо» и «спс» тоже понимаю.</div>
   </main>
 
   <div class="chips">
-    <button type="button" class="chip" onclick="send('прив')">прив</button>
     <button type="button" class="chip" onclick="send('космос')">космос</button>
-    <button type="button" class="chip" onclick="send('расскажи про сленг')">про сленг</button>
-    <button type="button" class="chip" onclick="send('имба')">имба</button>
+    <button type="button" class="chip" onclick="send('нейросеть')">нейросеть</button>
+    <button type="button" class="chip" onclick="send('слэнг')">про сленг</button>
     <button type="button" class="chip" onclick="send('спс')">спс</button>
     <button type="button" class="chip" onclick="clearChat()">очистить</button>
   </div>
 
   <div class="bar">
-    <input id="q" type="text" placeholder="Спроси о чём угодно…" onkeydown="if(event.key==='Enter'){send();}">
-    <button type="button" class="go" onclick="send()">Го</button>
+    <input id="q" type="text" placeholder="Введите вопрос или тему…" onkeydown="if(event.key==='Enter'){send();}">
+    <button type="button" class="go" onclick="send()">Найти</button>
   </div>
 
   <script>
-    var dict = [
-      { keys: ["прив", "ку", "йоу", "хай", "здаров", "привет"], ans: "Привет! Спроси что-нибудь или напиши тему для поиска." },
-      { keys: ["крч", "короч"], ans: "«крч» — сокращение от «короче», когда переходят сразу к сути." },
-      { keys: ["хз"], ans: "«хз» — разговорное сокращение в значении «не знаю»." },
-      { keys: ["имхо"], ans: "«имхо» — «по моему скромному мнению» (от англ. IMHO)." },
-      { keys: ["пон"], ans: "«пон» — короткое «понял» или «принято»." },
-      { keys: ["норм", "ок", "оки"], ans: "«норм» — сокращение от «нормально»." },
-      { keys: ["ваще"], ans: "«ваще» — разговорная форма слова «вообще»." },
-      { keys: ["ща", "сек"], ans: "«ща» — «сейчас», «сек» — «секунду»." },
-      { keys: ["инфа"], ans: "«инфа» — сокращение от «информация»." },
-      { keys: ["жиза"], ans: "«жиза» — жизненная, хорошо знакомая ситуация." },
-      { keys: ["имба"], ans: "«имба» — что-то очень сильное или удачное (из игрового сленга)." },
-      { keys: ["кринж"], ans: "«кринж» — чувство неловкости, стыда за чьи-то слова или поступок." },
-      { keys: ["рофл", "кек"], ans: "«рофл» — шутка или смешная ситуация." },
-      { keys: ["вайб"], ans: "«вайб» — общее настроение или атмосфера." },
-      { keys: ["база"], ans: "«база» — точная, здравая мысль, с которой легко согласиться." },
-      { keys: ["душно", "духота"], ans: "«душно» — слишком занудно или затянуто." },
-      { keys: ["спс", "пасиб", "спасибо"], ans: "Пожалуйста! Если понадобится ещё что-то найти — пиши." },
-      { keys: ["нзч"], ans: "«нзч» — сокращение от «не за что»." },
-      { keys: ["бб", "пока"], ans: "До встречи!" }
-    ];
+    var shortWords = {
+      "прив": "Здравствуйте! Напишите тему — найду ответ в интернете.",
+      "привет": "Здравствуйте! Напишите тему — найду ответ в интернете.",
+      "здравствуйте": "Здравствуйте! Напишите тему — найду ответ в интернете.",
+      "спс": "Пожалуйста! Если нужно найти что-то ещё, напишите запрос.",
+      "спасибо": "Пожалуйста! Если нужно найти что-то ещё, напишите запрос.",
+      "нзч": "Не за что! Обращайтесь, если понадобятся ещё сведения.",
+      "крч": "«крч» — сокращение слова «короче».",
+      "имхо": "«имхо» — сокращение выражения «по моему скромному мнению» (от англ. IMHO).",
+      "пон": "«пон» — разговорное сокращение от «понял».",
+      "хз": "«хз» — разговорное сокращение в значении «не знаю»."
+    };
 
     function addBubble(text, who, linkUrl, linkLabel) {
       var log = document.getElementById("log");
@@ -209,57 +199,58 @@
     function clearChat() {
       var log = document.getElementById("log");
       log.innerHTML = "";
-      addBubble("Чат очищен. Напиши вопрос или тему для поиска.", "bot");
-    }
-
-    function matchLocal(text) {
-      var words = text.toLowerCase().replace(/[.,!?«»"()]/g, " ").split(/\s+/);
-      if (words.length > 3) return null;
-      for (var i = 0; i < dict.length; i++) {
-        for (var j = 0; j < dict[i].keys.length; j++) {
-          if (words.indexOf(dict[i].keys[j]) !== -1) {
-            return dict[i].ans;
-          }
-        }
-      }
-      return null;
+      addBubble("Чат очищен. Напишите новый запрос.", "bot");
     }
 
     function cleanQuery(text) {
       return text
         .replace(/^(найди|поищи|ищи)\s+(в\s+интернете|в\s+сети)?\s*(про|о|об)?\s*/i, "")
-        .replace(/^(расскажи|что такое|кто такой|кто такая)\s+(про|о|об)?\s*/i, "")
+        .replace(/^(расскажи|что такое|кто такой|кто такая|где находится)\s+(про|о|об)?\s*/i, "")
+        .replace(/[?!.]+$/g, "")
         .trim() || text;
     }
 
-    async function searchWiki(rawText) {
-      var query = cleanQuery(rawText);
-      var searchUrl =
-        "https://wikipedia.org" +
-        encodeURIComponent(query);
-      var res = await fetch(searchUrl);
+    function trimText(str, maxLen) {
+      if (!str) return "";
+      if (str.length <= maxLen) return str;
+      return str.slice(0, maxLen).replace(/\s+\S*$/, "") + "…";
+    }
+
+    async function searchWikipedia(query) {
+      var url = "https://wikipedia.org" + encodeURIComponent(query);
+      var res = await fetch(url);
       var data = await res.json();
       var hits = data && data.query && data.query.search;
-      if (!hits || !hits.length) {
-        return { text: "По запросу «" + query + "» ничего не нашлось. Попробуй сформулировать короче — одним-двумя словами." };
-      }
+      if (!hits || !hits.length) return null;
 
       var title = hits[0].title;
-      var sumUrl =
-        "https://wikipedia.org" + encodeURIComponent(title);
-      var sumRes = await fetch(sumUrl);
-      var sum = await sumRes.json();
-      var pageUrl =
-        (sum && sum.content_urls && sum.content_urls.desktop && sum.content_urls.desktop.page) ||
-        "https://wikipedia.org" + encodeURIComponent(title);
-      var extract = (sum && sum.extract) ? sum.extract : hits[0].snippet.replace(/<[^>]+>/g, "");
-      if (extract.length > 420) {
-        extract = extract.slice(0, 420).replace(/\s+\S*$/, "") + "…";
-      }
+      var extractUrl = "https://wikipedia.org" + encodeURIComponent(title);
+      var exRes = await fetch(extractUrl);
+      var exData = await exRes.json();
+      var pages = exData && exData.query && exData.query.pages;
+      var firstKey = pages ? Object.keys(pages)[0] : null;
+      var extract = (firstKey && pages[firstKey].extract) ? pages[firstKey].extract : hits[0].snippet.replace(/<[^>]+>/g, "");
+
       return {
-        text: title + "\n\n" + extract,
-        url: pageUrl,
-        label: "Читать полностью в Википедии"
+        text: title + "\n\n" + trimText(extract, 500),
+        url: "https://wikipedia.org" + encodeURIComponent(title.replace(/ /g, "_")),
+        label: "Открыть статью в Википедии"
+      };
+    }
+
+    async function searchWikidata(query) {
+      var url = "https://wikidata.org" + encodeURIComponent(query);
+      var res = await fetch(url);
+      var data = await res.json();
+      var item = data && data.search && data.search[0];
+      if (!item) return null;
+
+      var label = item.label || query;
+      var desc = item.description ? "\n\n" + item.description : "";
+      return {
+        text: label + desc,
+        url: item.concepturi || ("https://wikidata.org" + item.id),
+        label: "Открыть карточку в Wikidata"
       };
     }
 
@@ -271,19 +262,28 @@
 
       addBubble(text, "user");
 
-      var local = matchLocal(text);
-      if (local) {
-        addBubble(local, "bot");
+      var key = text.toLowerCase().replace(/[.,!?«»"()]/g, "").trim();
+      if (shortWords[key]) {
+        addBubble(shortWords[key], "bot");
         return;
       }
 
-      var pending = addBubble("Ищу информацию…", "bot");
+      var pending = addBubble("Ищу в интернете…", "bot");
+      var query = cleanQuery(text);
+
       try {
-        var found = await searchWiki(text);
+        var found = await searchWikipedia(query);
+        if (!found) {
+          found = await searchWikidata(query);
+        }
         pending.remove();
-        addBubble(found.text, "bot", found.url, found.label);
+        if (found) {
+          addBubble(found.text, "bot", found.url, found.label);
+        } else {
+          addBubble("По запросу «" + query + "» ничего не найдено. Попробуйте написать тему одним-двумя словами.", "bot");
+        }
       } catch (e) {
-        pending.textContent = "Не удалось загрузить ответ из сети. Проверь интернет и попробуй ещё раз.";
+        pending.textContent = "Не удалось получить данные из сети. Проверьте подключение к интернету и повторите запрос.";
       }
     }
   </script>
