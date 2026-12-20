@@ -31,7 +31,7 @@
       <div class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b120a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V18h6v-1.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg></div>
       <span>Koka Ai</span>
     </div>
-    <a href="https://tilda.ws">← На сайт</a>
+    <a id="back" href="#">← На сайт</a>
   </header>
   <main id="log">
     <div class="msg bot">Здравствуйте! Я Koka Ai — помощник для работы и общения. Можно просто поговорить или попросить найти справку в интернете.</div>
@@ -47,6 +47,12 @@
     <button type="button" class="go" onclick="send()">Найти</button>
   </div>
   <script>
+    var P = "https:" + "//";
+    var WIKI_HOST = "ru" + ".wikipedia.org";
+    var WD_HOST = "www" + ".wikidata.org";
+    var WIKI_API = P + WIKI_HOST + "/w/api.php";
+    var WD_API = P + WD_HOST + "/w/api.php";
+    document.getElementById("back").href = P + "display-lively-pelican" + ".tilda.ws/";
     var talk = [
       { re: /(привет|здравствуй|добрый день|добрый вечер|доброе утро)/i, ans: "Здравствуйте! Рад пообщаться. Расскажите, какой вопрос или задачу разберём." },
       { re: /(как дела|как настроение|что нового|чем занят)/i, ans: "Всё отлично, готов к работе. Над чем сейчас работаете?" },
@@ -76,19 +82,18 @@
       });
     }
     async function findWiki(q) {
-      var api = "https://wikipedia.org";
-      var d = await jsonp(api, { action: "query", list: "search", srsearch: q, srlimit: "1", format: "json" });
+      var d = await jsonp(WIKI_API, { action: "query", list: "search", srsearch: q, srlimit: "1", format: "json" });
       var h = d && d.query && d.query.search; if (!h || !h.length) return null;
-      var title = h[0].title, ex = await jsonp(api, { action: "query", prop: "extracts", exintro: "1", explaintext: "1", redirects: "1", titles: title, format: "json" });
+      var title = h[0].title, ex = await jsonp(WIKI_API, { action: "query", prop: "extracts", exintro: "1", explaintext: "1", redirects: "1", titles: title, format: "json" });
       var ps = ex && ex.query && ex.query.pages, id = ps ? Object.keys(ps)[0] : null;
       var body = (id && ps[id].extract) ? ps[id].extract : h[0].snippet.replace(/<[^>]+>/g, "");
       if (body.length > 500) body = body.slice(0, 500).replace(/\s+\S*$/, "") + "…";
-      return { text: title + "\n\n" + body, url: "https://wikipedia.org" + encodeURIComponent(title.replace(/ /g, "_")), label: "Открыть статью в Википедии" };
+      return { text: title + "\n\n" + body, url: P + WIKI_HOST + "/wiki/" + encodeURIComponent(title.replace(/ /g, "_")), label: "Открыть статью в Википедии" };
     }
     async function findWd(q) {
-      var d = await jsonp("https://wikidata.org", { action: "wbsearchentities", search: q, language: "ru", uselang: "ru", limit: "1", format: "json" });
+      var d = await jsonp(WD_API, { action: "wbsearchentities", search: q, language: "ru", uselang: "ru", limit: "1", format: "json" });
       var it = d && d.search && d.search[0]; if (!it) return null;
-      return { text: (it.label || q) + (it.description ? "\n\n" + it.description : ""), url: "https://wikidata.org" + encodeURIComponent(it.id), label: "Открыть карточку в Wikidata" };
+      return { text: (it.label || q) + (it.description ? "\n\n" + it.description : ""), url: P + WD_HOST + "/wiki/" + encodeURIComponent(it.id), label: "Открыть карточку в Wikidata" };
     }
     async function send(preset, force) {
       var inp = document.getElementById("q"), text = (preset || inp.value).trim();
