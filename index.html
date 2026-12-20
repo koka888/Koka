@@ -27,7 +27,7 @@
   </header>
   <main id="chat">
     <div class="msg bot">
-      <div class="txt">Привет! Koka AI v25 работает.</div>
+      <div class="txt">Привет! Koka AI v28 на связи. Понимаю сленг, сокращения и опечатки, а факты ищу в Википедии и Викисловаре.</div>
       <button type="button" class="copy" id="firstCopy">Копировать</button>
     </div>
   </main>
@@ -41,7 +41,6 @@
     var newBtn = document.getElementById("newBtn");
     var sendBtn = document.getElementById("sendBtn");
     var firstCopy = document.getElementById("firstCopy");
-    var wikiHost = "ru.wikipedia.org";
     var lastTopic = "";
 
     function addMsg(text, role) {
@@ -76,88 +75,109 @@
     function resetChat() {
       lastTopic = "";
       chat.innerHTML = "";
-      addMsg("Привет! Koka AI v25 работает.", "bot");
+      addMsg("Привет! Koka AI v28 на связи. Понимаю сленг, сокращения и опечатки, а факты ищу в Википедии и Викисловаре.", "bot");
+    }
+
+    function nearWord(a, b) {
+      if (a === b) return true;
+      if (b.length <= 3) return false;
+      if (Math.abs(a.length - b.length) > 1) return false;
+      if (a.length === b.length) {
+        var diffs = [];
+        for (var i = 0; i < a.length; i++) {
+          if (a.charAt(i) !== b.charAt(i)) diffs.push(i);
+        }
+        if (diffs.length === 1) return true;
+        if (diffs.length === 2 && diffs.at(1) === diffs.at(0) + 1 && a.charAt(diffs.at(0)) === b.charAt(diffs.at(1)) && a.charAt(diffs.at(1)) === b.charAt(diffs.at(0))) return true;
+        return false;
+      }
+      var s = a.length < b.length ? a : b;
+      var l = a.length < b.length ? b : a;
+      var si = 0;
+      var li = 0;
+      var skipped = 0;
+      while (si < s.length && li < l.length) {
+        if (s.charAt(si) === l.charAt(li)) {
+          si++;
+          li++;
+        } else {
+          skipped++;
+          if (skipped > 1) return false;
+          li++;
+        }
+      }
+      return true;
     }
 
     function hasAny(q, list) {
       var pad = " " + q + " ";
+      var words = q.split(" ");
       for (var i = 0; i < list.length; i++) {
-        if (pad.indexOf(" " + list[i] + " ") !== -1) return true;
+        var item = list.at(i);
+        if (pad.indexOf(" " + item + " ") !== -1) return true;
+        if (item.indexOf(" ") === -1) {
+          for (var j = 0; j < words.length; j++) {
+            if (nearWord(words.at(j), item)) return true;
+          }
+        }
       }
       return false;
     }
 
     function decide(raw) {
       var q = raw.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9 ]/g, " ").replace(/ +/g, " ").trim();
-      if (!q) return { mode: "chat", reply: "Напиши сообщение." };
-      if (hasAny(q, ["привет", "превет", "здравствуй", "здарова", "хай", "салют"])) {
-        return { mode: "chat", reply: "Привет! В сеть не полез — просто болтаем. Как дела?" };
+      if (!q) return { mode: "chat", reply: "Напиши чё-нибудь." };
+
+      var chatGroups = Array.of(
+        { keys: Array.of("пр", "прив", "привет", "превет", "приветик", "здр", "здравствуй", "здравствуйте", "здарова", "здорово", "хай", "хеллоу", "салют", "ку", "йоу", "дарова", "дратути"), reply: "Йоу, привет! Как сам, чё нового?" },
+        { keys: Array.of("кд", "как дела", "как ты", "как сам", "как жизнь", "как настроение", "че как", "шо как"), reply: "Вообще имба, летаю без лагов. У тебя кд?" },
+        { keys: Array.of("чд", "что делаешь", "че делаешь", "чем занят", "чем занимаешься"), reply: "Чилю тут в чате, жду твои месседжи. А ты чд?" },
+        { keys: Array.of("нормально", "норм", "нрм", "нормуль", "хорошо", "хор", "отлично", "отл", "супер", "кайф", "топ", "имба", "огонь", "пушка", "годно", "годнота", "сочно", "збс", "шик"), reply: "База, так держать! Поболтаем или чё-нибудь загуглим?" },
+        { keys: Array.of("пон", "понял", "поняла", "понятно", "ясн", "ясно", "ок", "окей", "окда", "ага", "угу", "база", "жиза", "тру", "факт", "реал", "реально", "согл", "согласен"), reply: "Ага, чистая база. Если чё — пиши!" },
+        { keys: Array.of("го", "погнали", "гоу", "давай", "дв", "замутим"), reply: "Го! Накидывай тему или вопрос." },
+        { keys: Array.of("лол", "кек", "рофл", "рофлю", "ахах", "ахаха", "хах", "хаха", "ор", "ору", "угар", "мем", "прикол"), reply: "Хах, жёсткий рофл. Зато вайб не скучный!" },
+        { keys: Array.of("кринж", "кринжово", "испанский стыд", "душный", "душнила", "треш", "трэш", "жесть", "капец", "пипец", "блин"), reply: "Да уж, звучит как лютый кринж. Забей и не парься." },
+        { keys: Array.of("тильт", "тильтую", "грустно", "печаль", "тоска", "устал", "устала", "выгорел", "скучно", "скука", "лень", "забей", "пофиг", "пох"), reply: "Не тильтуй, поймай чилл и передохни. Можем просто поболтать." },
+        { keys: Array.of("вайб", "чилл", "чилю", "чиллить", "релакс", "флекс", "флексить"), reply: "Вайб одобряю, чилл — дело святое." },
+        { keys: Array.of("краш", "крашиха", "симп", "шип", "альтушка", "скуф", "нормис", "тюбик", "масик", "штрих", "чел", "бро", "братан", "чувак"), reply: "Хах, шаришь за лор! Рассказывай подробнее, чё там случилось." },
+        { keys: Array.of("агрюсь", "агр", "бомбит", "горит", "бесит", "токсик", "хейт", "хейтер", "слив", "слился"), reply: "Спокойно, не ведись на байт и токсиков — нервы дороже." },
+        { keys: Array.of("хз", "не знаю", "не шарю", "без понятия", "хзшка"), reply: "Бывает, я сам без инфы не гадаю. Накинь тему — разберёмся." },
+        { keys: Array.of("пж", "плз", "плиз", "пожалуйста"), reply: "Без проблем, говори чё надо!" },
+        { keys: Array.of("спс", "сяб", "сябки", "спасибо", "спосибо", "благодарю", "от души", "респект", "красава", "легенда", "гений", "лучший", "харош", "хорош"), reply: "От души, всегда рад помочь!" },
+        { keys: Array.of("бб", "пока", "бывай", "до встречи", "до свидания", "споки", "сн", "гл", "удачи"), reply: "Бб, гл и залетай ещё!" },
+        { keys: Array.of("кто ты", "что ты умеешь", "че ты умеешь", "ты бот", "ты ии", "ты нейронка"), reply: "Я Koka AI: шарю за сленг, сокращения и опечатки, болтаю сам, а факты ищу в Википедии и Викисловаре." }
+      );
+
+      for (var g = 0; g < chatGroups.length; g++) {
+        if (hasAny(q, chatGroups.at(g).keys)) {
+          return { mode: "chat", reply: chatGroups.at(g).reply };
+        }
       }
-      if (hasAny(q, ["как дела", "как ты", "как сам", "как жизнь", "как настроение"])) {
-        return { mode: "chat", reply: "Всё отлично! Как у тебя дела?" };
-      }
-      if (hasAny(q, ["кто ты", "что делаешь", "что ты умеешь", "ты бот", "ты ии"])) {
-        return { mode: "chat", reply: "Я Koka AI: болтаю сам, а факты ищу в Википедии." };
-      }
-      if (hasAny(q, ["спасибо", "спосибо", "спс", "благодарю"])) {
-        return { mode: "chat", reply: "Пожалуйста!" };
-      }
-      if (hasAny(q, ["пока", "бывай", "до встречи"])) {
-        return { mode: "chat", reply: "Пока! Заходи ещё." };
-      }
+
       var sScore = 0;
       var cScore = 0;
-      if (hasAny(q, ["найди", "наиди", "поищи", "загугли", "расскажи", "роскажи", "объясни"])) sScore += 5;
-      if (hasAny(q, ["что такое", "кто такой", "кто такая", "где находится", "когда родился", "когда вышел"])) sScore += 4;
-      if (hasAny(q, ["что", "кто", "где", "когда", "почему", "зачем", "сколько"])) sScore += 2;
+      if (hasAny(q, Array.of("найди", "наиди", "поищи", "загугли", "погугли", "расскажи", "роскажи", "объясни", "инфа", "чекни"))) sScore += 5;
+      if (hasAny(q, Array.of("что такое", "че такое", "шо такое", "кто такой", "кто такая", "где находится", "когда родился", "когда вышел", "что значит"))) sScore += 4;
+      if (hasAny(q, Array.of("что", "че", "шо", "кто", "где", "когда", "почему", "зачем", "сколько"))) sScore += 2;
       if (raw.indexOf("?") !== -1) sScore += 1;
-      if (hasAny(q, ["ты", "тебя", "тебе", "твой", "вы", "вам", "я", "мне", "меня", "мой"])) cScore += 4;
-      if (hasAny(q, ["посоветуй", "как думаешь", "стоит ли", "устал", "грустно", "скучно"])) cScore += 4;
+      if (hasAny(q, Array.of("ты", "тебя", "тебе", "твой", "вы", "вам", "я", "мне", "меня", "мой", "имхо", "кмк"))) cScore += 4;
+      if (hasAny(q, Array.of("посоветуй", "как думаешь", "стоит ли"))) cScore += 4;
+
       if (sScore >= 3 && sScore > cScore) {
-        var query = lastTopic && hasAny(q, ["он", "она", "они", "его", "ее", "там"]) ? lastTopic + " " + q : q;
+        var query = lastTopic && hasAny(q, Array.of("он", "она", "они", "его", "ее", "там")) ? lastTopic + " " + q : q;
         return { mode: "search", query: query };
       }
-      return { mode: "chat", reply: "Понял тебя! В поиск не полез. Для факта начни с «найди» или «что такое»." };
+      return { mode: "chat", reply: "Слышу тебя, в поиск не полез. Если нужна инфа — напиши, например, «че такое Сатурн?» или «чекни Тесла»." };
     }
 
-    function sendMsg() {
-      var raw = input.value.trim();
-      if (!raw) return;
-      input.value = "";
-      addMsg(raw, "user");
-      var act = decide(raw);
-      if (act.mode === "chat") {
-        addMsg(act.reply, "bot");
-        return;
-      }
-      var node = addMsg("Ищу: «" + act.query + "»...", "bot");
-      var url = "https://" + wikiHost + "/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=" + encodeURIComponent(act.query);
-      fetch(url).then(function (r) { return r.json(); }).then(function (data) {
-        var hits = data && data.query && data.query.search;
-        if (!hits || !hits.length) {
-          node.textContent = "Ничего не нашлось. Попробуй короче.";
-          return;
-        }
-        var title = hits[0].title;
-        lastTopic = title;
-        var sumUrl = "https://" + wikiHost + "/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_"));
-        return fetch(sumUrl)
-          .then(function (sr) { return sr.ok ? sr.json() : null; })
-          .then(function (s) { node.textContent = (s && s.extract) || title; });
-      }).catch(function () {
-        node.textContent = "Ошибка соединения с Википедией.";
-      });
-    }
-
-    newBtn.onclick = resetChat;
-    sendBtn.onclick = sendMsg;
-    firstCopy.onclick = function () { copyMsg(firstCopy); };
-    input.onkeydown = function (e) {
-      if (e.key === "Enter" || e.keyCode === 13) {
-        e.preventDefault();
-        sendMsg();
-      }
-    };
+    function jsonpRequest(url, ms) {
+      return new Promise(function (resolve, reject) {
+input.onkeydown = function (e) {
+  if (e.key === "Enter" || e.keyCode === 13) {
+    e.preventDefault();
+    sendMsg();
+  }
+};
   </script>
 </body>
 </html>
