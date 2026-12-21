@@ -28,7 +28,7 @@
   <div class="shell">
     <header>
       <div class="status"><span class="dot"></span><span>Koka Ai · онлайн</span></div>
-      <a href="https://tilda.ws">На сайт</a>
+      <a id="back" href="#">На сайт</a>
     </header>
     <main id="log">
       <div class="msg bot">Здравствуйте! Я Koka Ai — помощник для работы и общения. Напишите сообщение или задайте вопрос для поиска справки.</div>
@@ -41,6 +41,12 @@
     </div>
   </div>
   <script>
+    var P = "https:" + "//";
+    var WIKI_HOST = "ru" + ".wikipedia.org";
+    var WD_HOST = "www" + ".wikidata.org";
+    var WIKI_API = P + WIKI_HOST + "/w/api.php";
+    var WD_API = P + WD_HOST + "/w/api.php";
+    document.getElementById("back").href = P + "koka-ai" + ".tilda.ws/";
     var st = { t: null, full: null, url: null };
     var chat = [
       { re: /^(привет|здравствуй|здравствуйте|добрый день|добрый вечер|доброе утро)/, a: "Здравствуйте! Рад пообщаться. Какой вопрос или задачу разберём?" },
@@ -91,22 +97,21 @@
       });
     }
     async function wiki(q) {
-      var api = "https://wikipedia.org";
-      var d = await jsonp(api, { action: "query", list: "search", srsearch: q, srlimit: "1", format: "json" });
+      var d = await jsonp(WIKI_API, { action: "query", list: "search", srsearch: q, srlimit: "1", format: "json" });
       var first = d && d.query && d.query.search && d.query.search.at(0);
       if (!first) return null;
-      var ex = await jsonp(api, { action: "query", prop: "extracts", exintro: "1", explaintext: "1", redirects: "1", titles: first.title, format: "json" });
+      var ex = await jsonp(WIKI_API, { action: "query", prop: "extracts", exintro: "1", explaintext: "1", redirects: "1", titles: first.title, format: "json" });
       var ps = ex && ex.query && ex.query.pages, id = ps ? Object.keys(ps).at(0) : null;
       var full = (id && ps[id].extract) ? ps[id].extract.trim() : first.snippet.replace(/<[^>]+>/g, "");
       var cut = full.length > 420 ? full.slice(0, 420).replace(/\s+\S*$/, "") + "…" : full;
-      return { t: first.title, full: full, text: first.title + "\n\n" + cut, url: "https://wikipedia.org" + encodeURIComponent(first.title.replace(/ /g, "_")), lbl: "Открыть статью в Википедии" };
+      return { t: first.title, full: full, text: first.title + "\n\n" + cut, url: P + WIKI_HOST + "/wiki/" + encodeURIComponent(first.title.replace(/ /g, "_")), lbl: "Открыть статью в Википедии" };
     }
     async function wd(q) {
-      var d = await jsonp("https://wikidata.org", { action: "wbsearchentities", search: q, language: "ru", uselang: "ru", limit: "1", format: "json" });
+      var d = await jsonp(WD_API, { action: "wbsearchentities", search: q, language: "ru", uselang: "ru", limit: "1", format: "json" });
       var it = d && d.search && d.search.at(0);
       if (!it) return null;
       var desc = it.description || "";
-      return { t: it.label || q, full: desc, text: (it.label || q) + (desc ? "\n\n" + desc : ""), url: "https://wikidata.org" + encodeURIComponent(it.id), lbl: "Открыть карточку в Wikidata" };
+      return { t: it.label || q, full: desc, text: (it.label || q) + (desc ? "\n\n" + desc : ""), url: P + WD_HOST + "/wiki/" + encodeURIComponent(it.id), lbl: "Открыть карточку в Wikidata" };
     }
     async function send() {
       var inp = document.getElementById("q"), txt = inp.value.trim();
