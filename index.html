@@ -27,8 +27,8 @@
 <body>
   <div class="shell">
     <header>
-      <div class="status"><span class="dot"></span><span>Koka Ai · онлайн</span></div>
-      <a id="back" href="#">На сайт</a>
+      <div class="status"><span class="dot"></span><span>Koka Ai · онлайн v4</span></div>
+      <a href="https://tilda.ws">На сайт</a>
     </header>
     <main id="log">
       <div class="msg bot">Здравствуйте! Я Koka Ai — помощник для работы и общения. Напишите сообщение или задайте вопрос для поиска справки.</div>
@@ -41,18 +41,11 @@
     </div>
   </div>
   <script>
-    var P = "https:" + "//";
-    var WIKI_HOST = "ru" + ".wikipedia.org";
-    var WD_HOST = "www" + ".wikidata.org";
-    var WIKI_API = P + WIKI_HOST + "/w/api.php";
-    var WIKI_REST = P + WIKI_HOST + "/api/rest_v1/page/summary/";
-    var WD_API = P + WD_HOST + "/w/api.php";
-    document.getElementById("back").href = P + "koka-ai" + ".tilda.ws/";
     var st = { t: null, full: null, url: null };
     var chat = [
       { re: /^(привет|здравствуй|здравствуйте|добрый день|добрый вечер|доброе утро)/, a: "Здравствуйте! Рад пообщаться. Какой вопрос или задачу разберём?" },
       { re: /\b(как дела|как настроение|что нового|чем занят)\b/, a: "Всё отлично, готов к работе. Чем могу помочь?" },
-      { re: /\b(кто ты|как тебя зовут|что ты такое)\b/, a: "Я Koka Ai — помощник для работы и общения. Отличаю беседу от поиска и беру справки из Википедии и Wikidata." },
+      { re: /\b(кто ты|как тебя зовут|что ты такое)\b/, a: "Я Koka Ai — помощник для работы и общения. Отличаю беседу от поиска и беру справки из открытых энциклопедий." },
       { re: /\b(что ты умеешь|чем поможешь|помощь|возможности)\b/, a: "Поддерживаю диалог и ищу факты. Для поиска напишите «найди …», «что такое …» или задайте вопрос со знаком «?»." },
       { re: /\b(спасибо|благодарю|выручил|помог)\b/, a: "Пожалуйста! Если понадобится ещё справка — пишите." },
       { re: /\b(круто|крутое|класс|отлично|супер|здорово|молодец|понятно|ясно|логично|точно|согласен)\b/, a: "Рад, что ответ оказался полезным. Напишите «подробнее» для продолжения темы или задайте новый вопрос." },
@@ -85,92 +78,59 @@
       }
       return { m: "chat", r: "Понял вас. Продолжайте мысль — обсудим спокойно, а для справки из сети начните со слов «найди» или «что такое»." };
     }
-    async function getJson(url) {
-      var ctrl = new AbortController();
-      var tm = setTimeout(function () { ctrl.abort(); }, 7000);
-      try {
-        var r = await fetch(url, { signal: ctrl.signal });
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return await r.json();
-      } finally { clearTimeout(tm); }
+    async function mediaWikiSearch(host, q, lbl) {
+      var api = "https://" + host + "/w/api.php";
+      var r1 = await fetch(api + "?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=" + encodeURIComponent(q));
+      if (!r1.ok) throw new Error(host + " HTTP " + r1.status);
+      var d1 = await r1.json();
+      var hit = d1 && d1.query && d1.query.search && d1.query.search.at(0);
+      if (!hit) return null;
+      var r2 = await fetch(api + "?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&format=json&origin=*&titles=" + encodeURIComponent(hit.title));
+      var d2 = r2.ok ? await r2.json() : null;
+      var ps = d2 && d2.query && d2.query.pages;
+      var id = ps ? Object.keys(ps).at(0) : null;
+      var full = (id && ps.at ? null : (id && ps[id] && ps[id].extract)) || hit.snippet.replace(/<[^>]+>/g, "");
+      full = full.trim();
+      var cut = full.length > 420 ? full.slice(0, 420).replace(/\s+\S*$/, "") + "…" : full;
+      return { t: hit.title, full: full, text: hit.title + "\n\n" + cut, url: "https://" + host + "/wiki/" + encodeURIComponent(hit.title.replace(/ /g, "_")), lbl: lbl };
     }
-    function formatHit(title, full, url, lbl) {
-      var clean = (full || "").trim();
-      var cut = clean.length > 420 ? clean.slice(0, 420).replace(/\s+\S*$/, "") + "…" : clean;
-      return { t: title, full: clean, text: title + (cut ? "\n\n" + cut : ""), url: url, lbl: lbl };
-    }
-    async function wikiApi(q) {
-      var u = new URL(WIKI_API);
-      u.search = new URLSearchParams({ action: "query", list: "search", srsearch: q, srlimit: "1", format: "json", origin: "*" }).toString();
-      var d = await getJson(u.toString());
-      var first = d && d.query && d.query.search && d.query.search.at(0);
-      if (!first) return null;
-      var u2 = new URL(WIKI_API);
-      u2.search = new URLSearchParams({ action: "query", prop: "extracts", exintro: "1", explaintext: "1", redirects: "1", titles: first.title, format: "json", origin: "*" }).toString();
-      var ex = await getJson(u2.toString());
-      var ps = ex && ex.query && ex.query.pages, id = ps ? Object.keys(ps).at(0) : null;
-      var full = (id && ps[id].extract) ? ps[id].extract : first.snippet.replace(/<[^>]+>/g, "");
-      return formatHit(first.title, full, P + WIKI_HOST + "/wiki/" + encodeURIComponent(first.title.replace(/ /g, "_")), "Открыть статью в Википедии");
-    }
-    async function wikiRest(q) {
-      var d = await getJson(WIKI_REST + encodeURIComponent(q.replace(/ /g, "_")));
-      if (!d || !d.extract) return null;
-      var pageUrl = (d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page) || (P + WIKI_HOST + "/wiki/" + encodeURIComponent(d.title.replace(/ /g, "_")));
-      return formatHit(d.title || q, d.extract, pageUrl, "Открыть статью в Википедии");
-    }
-    async function wdApi(q) {
-      var u = new URL(WD_API);
-      u.search = new URLSearchParams({ action: "wbsearchentities", search: q, language: "ru", uselang: "ru", limit: "1", format: "json", origin: "*" }).toString();
-      var d = await getJson(u.toString());
+    async function wdSearch(q) {
+      var r = await fetch("https://wikidata.org" + encodeURIComponent(q));
+      if (!r.ok) throw new Error("wikidata HTTP " + r.status);
+      var d = await r.json();
       var it = d && d.search && d.search.at(0);
       if (!it) return null;
-      return formatHit(it.label || q, it.description || "", P + WD_HOST + "/wiki/" + encodeURIComponent(it.id), "Открыть карточку в Wikidata");
+      var desc = it.description || "";
+      return { t: it.label || q, full: desc, text: (it.label || q) + (desc ? "\n\n" + desc : ""), url: "https://wikidata.org" + encodeURIComponent(it.id), lbl: "Открыть карточку в Wikidata" };
     }
     async function searchAll(q) {
       var errs = [];
-      var sources = [wikiApi, wikiRest, wdApi];
-      for (var i = 0; i < sources.length; i++) {
-        try {
-          var res = await sources.at(i)(q);
-          if (res) return res;
-        } catch (e) { errs.push(e && e.message ? e.message : "сбой"); }
+      var tasks = [
+        function () { return mediaWikiSearch("ru.wikipedia.org", q, "Открыть статью в Википедии"); },
+        function () { return mediaWikiSearch("ru.ruwiki.ru", q, "Открыть статью в Рувики"); },
+        function () { return wdSearch(q); }
+      ];
+      for (var i = 0; i < tasks.length; i++) {
+        try { var res = await tasks.at(i)(); if (res) return res; }
+        catch (e) { errs.push(e && e.message ? e.message : "сбой"); }
       }
-      if (errs.length === sources.length) throw new Error(errs.join(", "));
+      if (errs.length === tasks.length) throw new Error(errs.join(" | "));
       return null;
     }
     async function send() {
       var inp = document.getElementById("q"), txt = inp.value.trim();
       if (!txt) return; inp.value = "";
-      if (/^(очистить|очисти чат|сброс)$/i.test(txt)) {
-        st = { t: null, full: null, url: null };
-        document.getElementById("log").innerHTML = "";
-        add("Чат очищен. Напишите сообщение или вопрос.", "bot");
-        return;
-      }
+      if (/^(очистить|очисти чат|сброс)$/i.test(txt)) { st = { t: null, full: null, url: null }; document.getElementById("log").innerHTML = ""; add("Чат очищен. Напишите сообщение или вопрос.", "bot"); return; }
       add(txt, "user");
       var r = route(txt);
-      if (r.m === "more") {
-        var more = st.full.length > 1100 ? st.full.slice(0, 1100).replace(/\s+\S*$/, "") + "…" : st.full;
-        add(st.t + " (подробнее)\n\n" + more, "bot", st.url, "Открыть полный источник");
-        return;
-      }
-      if (r.m === "chat") {
-        add(r.r, "bot");
-        return;
-      }
+      if (r.m === "more") { var more = st.full.length > 1100 ? st.full.slice(0, 1100).replace(/\s+\S*$/, "") + "…" : st.full; add(st.t + " (подробнее)\n\n" + more, "bot", st.url, "Открыть полный источник"); return; }
+      if (r.m === "chat") { add(r.r, "bot"); return; }
       var wait = add("Выполняется поиск…", "bot");
       try {
-        var f = await searchAll(r.q);
-        wait.remove();
-        if (f) {
-          st = { t: f.t, full: f.full, url: f.url };
-          add(f.text, "bot", f.url, f.lbl);
-        } else {
-          add("По запросу «" + r.q + "» ничего не найдено.", "bot");
-        }
-      } catch (e) {
-        wait.textContent = "Не удалось подключиться (" + (e && e.message ? e.message : "нет ответа") + ").";
-      }
+        var f = await searchAll(r.q); wait.remove();
+        if (f) { st = { t: f.t, full: f.full, url: f.url }; add(f.text, "bot", f.url, f.lbl); }
+        else add("По запросу «" + r.q + "» ничего не найдено.", "bot");
+      } catch (e) { wait.textContent = "Сбой загрузки: " + (e && e.message ? e.message : "нет ответа"); }
     }
   </script>
 </body>
