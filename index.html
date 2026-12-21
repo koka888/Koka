@@ -1,137 +1,117 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Koka Ai · онлайн</title>
-  <style>
-    :root{--outer:#1c140e;--box:#16100b;--line:#36281d;--bot:#241b14;--fg:#f2eae0;--mut:#9e8e7e;--acc:#e59a45;--dark:#1b120a}
-    *{box-sizing:border-box}
-    body{margin:0;height:100dvh;padding:12px;background:var(--outer);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;justify-content:center}
-    .shell{width:100%;max-width:460px;height:100%;background:var(--box);border:1px solid var(--line);border-radius:26px;display:flex;flex-direction:column;overflow:hidden}
-    header{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
-    .status{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700}
-    .dot{width:10px;height:10px;border-radius:50%;background:var(--acc)}
-    header a{color:var(--mut);text-decoration:none;font-size:13px}
-    #log{flex:1;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
-    .msg{padding:14px 16px;max-width:84%;font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
-    .msg.user{align-self:flex-end;background:var(--acc);color:var(--dark);border-radius:18px 18px 4px 18px;font-weight:500}
-    .msg.bot{align-self:flex-start;background:var(--bot);color:var(--fg);border-radius:18px 18px 18px 4px}
-    .msg a{display:inline-block;margin-top:8px;color:var(--acc);text-decoration:underline;font-size:14px}
-    .bar{padding:14px 16px 16px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px}
-    input{flex:1;min-width:0;height:46px;padding:0 18px;font-size:15px;color:var(--fg);background:var(--bot);border:1px solid var(--line);border-radius:999px;outline:none}
-    input::placeholder{color:var(--mut)}
-    .send{width:46px;height:46px;flex-shrink:0;border:0;border-radius:50%;background:var(--acc);display:grid;place-items:center;cursor:pointer;padding:0}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Koka Ai · онлайн</title>
+<style>
+:root{--o:#1c140e;--b:#16100b;--l:#36281d;--c:#241b14;--f:#f2eae0;--m:#9e8e7e;--a:#e59a45;--d:#1b120a}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;padding:12px;background:var(--o);color:var(--f);font-family:system-ui,sans-serif;display:flex;justify-content:center}
+.s{width:100%;max-width:460px;height:100%;background:var(--b);border:1px solid var(--l);border-radius:26px;display:flex;flex-direction:column;overflow:hidden}
+header{padding:18px 20px;border-bottom:1px solid var(--l);display:flex;align-items:center;justify-content:space-between}
+.st{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700}
+.dt{width:10px;height:10px;border-radius:50%;background:var(--a)}
+header a{color:var(--m);text-decoration:none;font-size:13px}
+#log{flex:1;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+.msg{padding:14px 16px;max-width:84%;font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.user{align-self:flex-end;background:var(--a);color:var(--d);border-radius:18px 18px 4px 18px;font-weight:500}
+.bot{align-self:flex-start;background:var(--c);color:var(--f);border-radius:18px 18px 18px 4px}
+.msg a{display:inline-block;margin-top:8px;color:var(--a);text-decoration:underline;font-size:14px}
+.bar{padding:14px 16px 16px;border-top:1px solid var(--l);display:flex;align-items:center;gap:10px}
+input{flex:1;min-width:0;height:46px;padding:0 18px;font-size:15px;color:var(--f);background:var(--c);border:1px solid var(--l);border-radius:999px;outline:none}
+input::placeholder{color:var(--m)}
+.go{width:46px;height:46px;flex-shrink:0;border:0;border-radius:50%;background:var(--a);display:grid;place-items:center;cursor:pointer;padding:0}
+</style>
 </head>
 <body>
-  <div class="shell">
-    <header>
-      <div class="status"><span class="dot"></span><span>Koka Ai · онлайн v4</span></div>
-      <a href="https://tilda.ws">На сайт</a>
-    </header>
-    <main id="log">
-      <div class="msg bot">Здравствуйте! Я Koka Ai — помощник для работы и общения. Напишите сообщение или задайте вопрос для поиска справки.</div>
-    </main>
-    <div class="bar">
-      <input id="q" type="text" placeholder="Спросите что угодно..." onkeydown="if(event.key==='Enter'){send();}">
-      <button type="button" class="send" aria-label="Отправить" onclick="send()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b120a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>
-      </button>
-    </div>
-  </div>
-  <script>
-    var st = { t: null, full: null, url: null };
-    var chat = [
-      { re: /^(привет|здравствуй|здравствуйте|добрый день|добрый вечер|доброе утро)/, a: "Здравствуйте! Рад пообщаться. Какой вопрос или задачу разберём?" },
-      { re: /\b(как дела|как настроение|что нового|чем занят)\b/, a: "Всё отлично, готов к работе. Чем могу помочь?" },
-      { re: /\b(кто ты|как тебя зовут|что ты такое)\b/, a: "Я Koka Ai — помощник для работы и общения. Отличаю беседу от поиска и беру справки из открытых энциклопедий." },
-      { re: /\b(что ты умеешь|чем поможешь|помощь|возможности)\b/, a: "Поддерживаю диалог и ищу факты. Для поиска напишите «найди …», «что такое …» или задайте вопрос со знаком «?»." },
-      { re: /\b(спасибо|благодарю|выручил|помог)\b/, a: "Пожалуйста! Если понадобится ещё справка — пишите." },
-      { re: /\b(круто|крутое|класс|отлично|супер|здорово|молодец|понятно|ясно|логично|точно|согласен)\b/, a: "Рад, что ответ оказался полезным. Напишите «подробнее» для продолжения темы или задайте новый вопрос." },
-      { re: /\b(пока|до свидания|до встречи|хорошего дня|хорошего вечера)\b/, a: "Всего доброго! Удачи с делами." }
-    ];
-    function add(txt, who, url, lbl) {
-      var log = document.getElementById("log"), el = document.createElement("div");
-      el.className = "msg " + who; el.textContent = txt;
-      if (url) { el.appendChild(document.createElement("br")); var a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = lbl || "Источник"; el.appendChild(a); }
-      log.appendChild(el); log.scrollTop = log.scrollHeight; return el;
-    }
-    function route(raw) {
-      var c = raw.toLowerCase().replace(/ё/g, "е").replace(/[«»"'(),;:!?]+/g, " ").replace(/\s+/g, " ").trim();
-      if (/^(подробнее|расскажи подробнее|еще|дальше|детальнее)$/.test(c) && st.t) return { m: "more" };
-      for (var i = 0; i < chat.length; i++) {
-        if (chat.at(i).re.test(c) && !/\b(найди|поищи|загугли)\b/.test(c)) return { m: "chat", r: chat.at(i).a };
-      }
-      var s = 0, d = 0, w = c ? c.split(" ") : [];
-      if (/\b(найди|поищи|ищи|проверь|загугли|определение|биография|история|формула|столица|население|дата)\b/.test(c)) s += 5;
-      if (/^(что такое|кто такой|кто такая|кто такие|где находится|в каком году|когда появился|когда родился|сколько|почему|зачем|как работает|расскажи про|объясни)\b/.test(c)) s += 4;
-      if (raw.indexOf("?") !== -1) s += 2;
-      if (/\b\d{3,4}\b/.test(c) || /[a-z]{2,}/i.test(raw)) s += 2;
-      if (raw.trim().split(/\s+/).slice(1).some(function (x) { return /^[А-ЯЁA-Z][а-яёa-z]{2,}/.test(x); })) s += 2;
-      if (/\b(я|мне|меня|мой|моя|мы|нам|ты|тебе|тебя|вы|вам|ваш|думаю|считаю|кажется|устал|хочу|сегодня|вчера|завтра)\b/.test(c)) d += 3;
-      if (/^(да|нет|ага|ладно|хорошо|окей|ок|конечно|наверное)\b/.test(c)) d += 3;
-      if (w.length <= 2 && d === 0) s += 2;
-      if (s >= d + 1 && s >= 2) {
-        var q = raw.replace(/^(найди|поищи|ищи|проверь|загугли|расскажи|объясни)(,?\s+пожалуйста)?\s*(в\s+интернете|в\s+сети)?\s*(про|о|об)?\s*/i, "").replace(/^(что такое|кто такой|кто такая|кто такие|где находится|в каком году|когда появился|когда родился|сколько|почему|зачем|как работает)\s+/i, "").replace(/[?!.]+$/g, "").trim() || raw.trim();
-        return { m: "search", q: q };
-      }
-      return { m: "chat", r: "Понял вас. Продолжайте мысль — обсудим спокойно, а для справки из сети начните со слов «найди» или «что такое»." };
-    }
-    async function mediaWikiSearch(host, q, lbl) {
-      var api = "https://" + host + "/w/api.php";
-      var r1 = await fetch(api + "?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=" + encodeURIComponent(q));
-      if (!r1.ok) throw new Error(host + " HTTP " + r1.status);
-      var d1 = await r1.json();
-      var hit = d1 && d1.query && d1.query.search && d1.query.search.at(0);
-      if (!hit) return null;
-      var r2 = await fetch(api + "?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&format=json&origin=*&titles=" + encodeURIComponent(hit.title));
-      var d2 = r2.ok ? await r2.json() : null;
-      var ps = d2 && d2.query && d2.query.pages;
-      var id = ps ? Object.keys(ps).at(0) : null;
-      var full = (id && ps.at ? null : (id && ps[id] && ps[id].extract)) || hit.snippet.replace(/<[^>]+>/g, "");
-      full = full.trim();
-      var cut = full.length > 420 ? full.slice(0, 420).replace(/\s+\S*$/, "") + "…" : full;
-      return { t: hit.title, full: full, text: hit.title + "\n\n" + cut, url: "https://" + host + "/wiki/" + encodeURIComponent(hit.title.replace(/ /g, "_")), lbl: lbl };
-    }
-    async function wdSearch(q) {
-      var r = await fetch("https://wikidata.org" + encodeURIComponent(q));
-      if (!r.ok) throw new Error("wikidata HTTP " + r.status);
-      var d = await r.json();
-      var it = d && d.search && d.search.at(0);
-      if (!it) return null;
-      var desc = it.description || "";
-      return { t: it.label || q, full: desc, text: (it.label || q) + (desc ? "\n\n" + desc : ""), url: "https://wikidata.org" + encodeURIComponent(it.id), lbl: "Открыть карточку в Wikidata" };
-    }
-    async function searchAll(q) {
-      var errs = [];
-      var tasks = [
-        function () { return mediaWikiSearch("ru.wikipedia.org", q, "Открыть статью в Википедии"); },
-        function () { return mediaWikiSearch("ru.ruwiki.ru", q, "Открыть статью в Рувики"); },
-        function () { return wdSearch(q); }
-      ];
-      for (var i = 0; i < tasks.length; i++) {
-        try { var res = await tasks.at(i)(); if (res) return res; }
-        catch (e) { errs.push(e && e.message ? e.message : "сбой"); }
-      }
-      if (errs.length === tasks.length) throw new Error(errs.join(" | "));
-      return null;
-    }
-    async function send() {
-      var inp = document.getElementById("q"), txt = inp.value.trim();
-      if (!txt) return; inp.value = "";
-      if (/^(очистить|очисти чат|сброс)$/i.test(txt)) { st = { t: null, full: null, url: null }; document.getElementById("log").innerHTML = ""; add("Чат очищен. Напишите сообщение или вопрос.", "bot"); return; }
-      add(txt, "user");
-      var r = route(txt);
-      if (r.m === "more") { var more = st.full.length > 1100 ? st.full.slice(0, 1100).replace(/\s+\S*$/, "") + "…" : st.full; add(st.t + " (подробнее)\n\n" + more, "bot", st.url, "Открыть полный источник"); return; }
-      if (r.m === "chat") { add(r.r, "bot"); return; }
-      var wait = add("Выполняется поиск…", "bot");
-      try {
-        var f = await searchAll(r.q); wait.remove();
-        if (f) { st = { t: f.t, full: f.full, url: f.url }; add(f.text, "bot", f.url, f.lbl); }
-        else add("По запросу «" + r.q + "» ничего не найдено.", "bot");
-      } catch (e) { wait.textContent = "Сбой загрузки: " + (e && e.message ? e.message : "нет ответа"); }
-    }
-  </script>
+<div class="s">
+<header>
+<div class="st"><span class="dt"></span><span>Koka Ai · онлайн v5</span></div>
+<a id="bk" href="#">На сайт</a>
+</header>
+<main id="log"><div class="msg bot">Здравствуйте! Я Koka Ai — помощник для работы и общения. Можем поговорить, а если нужен факт — спросите напрямую или напишите «найди …».</div></main>
+<div class="bar">
+<input id="q" type="text" placeholder="Спросите что угодно..." onkeydown="if(event.key==='Enter')send()">
+<button type="button" class="go" aria-label="Отправить" onclick="send()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b120a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg></button>
+</div>
+</div>
+<script>
+var P = "https:" + "//", st = { t: null, full: null, url: null };
+document.getElementById("bk").href = P + "koka-ai" + ".tilda.ws/";
+var chat = [
+  [/^(пр|прив|привет|здравствуй|здравствуйте|зравствуйте|добрый день|добрый вечер|доброе утро|ку|хай|салют|алло|ау)$/, "Здравствуйте! Я на связи. Чем могу помочь?"],
+  [/^(ты тут|вы тут|на связи|работаешь|живой)$/, "Да, я здесь и готов к работе. Пишите задачу или вопрос."],
+  [/\b(как дела|как сам|как настроение|что нового|чем занят)\b/, "Всё отлично, готов к работе. Как ваши дела?"],
+  [/\b(кто ты|как тебя зовут|что ты такое|расскажи о себе)\b/, "Я Koka Ai — помощник для работы и общения. Отвечаю в диалоге и ищу справки в открытых энциклопедиях."],
+  [/\b(что ты умеешь|чем поможешь|помощь|возможности)\b/, "Поддерживаю диалог и ищу факты по запросам вроде «Кто такой Юрий Гагарин?» или «найди тайм-менеджмент»."],
+  [/\b(спасибо|благодарю|выручил|помог)\b/, "Пожалуйста! Обращайтесь, если понадобится ещё что-нибудь."],
+  [/\b(круто|крутое|класс|отлично|супер|здорово|молодец|понятно|ясно|логично|точно|согласен|верно)\b/, "Рад, что получилось понятно. Напишите «подробнее» или задайте следующий вопрос."],
+  [/\b(пока|до свидания|до встречи|хорошего дня|хорошего вечера|спокойной ночи)\b/, "Всего доброго! Удачи с делами."]
+];
+function add(t, w, u, l) {
+  var g = document.getElementById("log"), e = document.createElement("div");
+  e.className = "msg " + w; e.textContent = t;
+  if (u) { e.appendChild(document.createElement("br")); var a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.textContent = l || "Источник"; e.appendChild(a); }
+  g.appendChild(e); g.scrollTop = g.scrollHeight; return e;
+}
+function route(raw) {
+  var c = raw.toLowerCase().replace(/ё/g, "е").replace(/[«»"'(),;:!?]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!c) return { m: "chat", r: "Напишите сообщение или вопрос — я отвечу." };
+  if (/^(подробнее|расскажи подробнее|еще|дальше|детальнее)$/.test(c) && st.t) return { m: "more" };
+  for (var i = 0; i < chat.length; i++) if (chat[i][0].test(c) && !/\b(найди|поищи|загугли)\b/.test(c)) return { m: "chat", r: chat[i][1] };
+  var w = c.split(" ");
+  var ex = /\b(найди|поищи|ищи|проверь|загугли|определение|значение слова|биография|история|формула|столица|население|дата)\b/.test(c) || /^(что такое|кто такой|кто такая|кто такие|где находится|где расположен|в каком году|когда появился|когда родился|сколько|почему|зачем|как работает|как устроен|расскажи про)\b/.test(c);
+  var tb = /\b(ты|тебе|тебя|твой|твоя|вы|вам|вас|ваш|я|мне|меня|мой|моя|мы|нам|нас|думаю|считаю|кажется|устал|хочу|буду|помоги|составь|напиши|придумай|посоветуй|исправь|перепиши)\b/.test(c) || /^(да|нет|ага|угу|ладно|хорошо|окей|ок|конечно|наверное|возможно|не знаю|хм|ой|ого|эх|ура)\b/.test(c);
+  if (tb && !ex) return { m: "chat", r: "Понял вас. Расскажите подробнее, что нужно сделать или обсудить — а для справки добавьте «найди …»." };
+  if (!ex && c.length < 3) return { m: "chat", r: "Кажется, сообщение оборвалось. Напишите слово целиком или задайте вопрос." };
+  var hf = ex || raw.indexOf("?") !== -1 || /\b\d{3,4}\b/.test(c) || /[a-z]{3,}/i.test(raw) || /«[^»]+»|"[^"]+"/.test(raw);
+  var sg = w.length <= 2 && c.length >= 4 && !/(и|а|но|или|же|ли|бы|уж|ну|вот|тут|там|как|так)$/.test(w[0]);
+  if (hf || sg) return { m: "search", q: raw.replace(/^(найди|поищи|ищи|проверь|загугли|расскажи|объясни)(,?\s+пожалуйста)?\s*(в\s+интернете|в\s+сети)?\s*(про|о|об)?\s*/i, "").replace(/^(что такое|кто такой|кто такая|кто такие|где находится|где расположен|в каком году|когда появился|когда родился|сколько|почему|зачем|как работает|как устроен)\s+/i, "").replace(/[?!.]+$/g, "").trim() || raw.trim() };
+  return { m: "chat", r: "Слушаю вас. Опишите задачу подробнее, а для поиска справки начните со слов «найди» или «что такое»." };
+}
+async function mw(h, q, l) {
+  var api = P + h + "/w/api.php", r1 = await fetch(api + "?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=" + encodeURIComponent(q));
+  if (!r1.ok) throw new Error(h + " " + r1.status);
+  var d1 = await r1.json(), hit = d1 && d1.query && d1.query.search && d1.query.search[0];
+  if (!hit) return null;
+  var r2 = await fetch(api + "?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&format=json&origin=*&titles=" + encodeURIComponent(hit.title));
+  var d2 = r2.ok ? await r2.json() : null, ps = d2 && d2.query && d2.query.pages, id = ps ? Object.keys(ps)[0] : null;
+  var full = ((id && ps[id] && ps[id].extract) || hit.snippet.replace(/<[^>]+>/g, "")).trim();
+  if (/:\s*$/.test(full.split("\n")[0] || "") && q.length <= 4) return { dis: true };
+  var cut = full.length > 420 ? full.slice(0, 420).replace(/\s+\S*$/, "") + "…" : full;
+  return { t: hit.title, full: full, text: hit.title + "\n\n" + cut, url: P + h + "/wiki/" + encodeURIComponent(hit.title.replace(/ /g, "_")), lbl: l };
+}
+async function wd(q) {
+  var h = "www" + ".wikidata.org", r = await fetch(P + h + "/w/api.php?action=wbsearchentities&language=ru&uselang=ru&limit=1&format=json&origin=*&search=" + encodeURIComponent(q));
+  if (!r.ok) throw new Error("wd " + r.status);
+  var d = await r.json(), it = d && d.search && d.search[0];
+  if (!it) return null;
+  var desc = it.description || "";
+  return { t: it.label || q, full: desc, text: (it.label || q) + (desc ? "\n\n" + desc : ""), url: P + h + "/wiki/" + encodeURIComponent(it.id), lbl: "Открыть в Wikidata" };
+}
+async function searchAll(q) {
+  var er = [], ts = [function () { return mw("ru.wikipedia.org", q, "Открыть в Википедии"); }, function () { return mw("ru.ruwiki.ru", q, "Открыть в Рувики"); }, function () { return wd(q); }];
+  for (var i = 0; i < ts.length; i++) { try { var res = await ts[i](); if (res) return res; } catch (e) { er.push(e.message || "сбой"); } }
+  if (er.length === ts.length) throw new Error(er.join(" | "));
+  return null;
+}
+async function send() {
+  var inp = document.getElementById("q"), txt = inp.value.trim();
+  if (!txt) return; inp.value = "";
+  if (/^(очистить|очисти чат|сброс)$/i.test(txt)) { st = { t: null, full: null, url: null }; document.getElementById("log").innerHTML = ""; add("Чат очищен.", "bot"); return; }
+  add(txt, "user");
+  var r = route(txt);
+  if (r.m === "more") { var m = st.full.length > 1100 ? st.full.slice(0, 1100).replace(/\s+\S*$/, "") + "…" : st.full; add(st.t + " (подробнее)\n\n" + m, "bot", st.url, "Открыть источник"); return; }
+  if (r.m === "chat") { add(r.r, "bot"); return; }
+  var wait = add("Выполняется поиск…", "bot");
+  try {
+    var f = await searchAll(r.q); wait.remove();
+    if (f && f.dis) add("«" + r.q + "» имеет несколько значений — уточните запрос.", "bot");
+    else if (f) { st = { t: f.t, full: f.full, url: f.url }; add(f.text, "bot", f.url, f.lbl); }
+    else add("По запросу «" + r.q + "» ничего не найдено.", "bot");
+  } catch (e) { wait.textContent = "Сбой загрузки: " + (e.message || "нет ответа"); }
+}
+</script>
 </body>
 </html>
