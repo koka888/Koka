@@ -107,7 +107,7 @@
         }
         const sumUrl =
           "https://wikipedia.org" +
-          encodeURIComponent(first.title);
+          encodeURIComponent(first.title.replace(/ /g, "_"));
         const sumRes = await fetch(sumUrl);
         const sumData = await sumRes.json();
         addMsg(sumData.extract || first.title, "bot");
