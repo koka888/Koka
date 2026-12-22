@@ -123,7 +123,7 @@
     </header>
 
     <main id="log">
-      <div class="msg bot">Koka Ai на связи. Спросите что угодно — найду ответ.</div>
+      <div class="msg bot">Koka Ai на связи. Спросите что угодно — отвечу или найду справку.</div>
     </main>
 
     <form id="form">
@@ -148,6 +148,50 @@
       div.textContent = text;
       log.appendChild(div);
       log.scrollTop = log.scrollHeight;
+      return div;
+    }
+
+    function quickReply(q) {
+      const t = q.toLowerCase().replace(/[!.,?]+/g, "").trim();
+      if (/^(привет|здравствуй|здравствуйте|хай|ку|даров|добрый день|добрый вечер|доброе утро)$/.test(t)) {
+        return "Привет! Я Koka Ai. Напиши тему, вопрос или слово — найду краткий ответ.";
+      }
+      if (/^(как дела|че как|что нового)$/.test(t)) {
+        return "Отлично, работаю в штатном режиме. Чем помочь?";
+      }
+      if (/^(кто ты|что ты умеешь|помощь)$/.test(t)) {
+        return "Я Koka Ai — ищу краткие справки и факты по русскоязычной Википедии и отвечаю на базовые вопросы.";
+      }
+      if (/^(спасибо|благодарю|спс)$/.test(t)) {
+        return "Пожалуйста! Если нужно ещё что-то найти — пиши.";
+      }
+      if (t.length < 3) {
+        return "Напиши запрос чуть подробнее (хотя бы одно слово), чтобы я нашёл точный ответ.";
+      }
+      return null;
+    }
+
+    async function askWiki(q) {
+      const host = ["ru", "wikipedia", "org"].join(".");
+      const searchUrl =
+        "https://" + host + "/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=" +
+        encodeURIComponent(q);
+      const searchRes = await fetch(searchUrl);
+      if (!searchRes.ok) throw new Error("search");
+      const searchData = await searchRes.json();
+      const first = searchData?.query?.search?.[0];
+      if (!first) {
+        return "По запросу «" + q + "» ничего не нашлось. Попробуй сформулировать иначе.";
+      }
+      const sumUrl =
+        "https://" + host + "/api/rest_v1/page/summary/" +
+        encodeURIComponent(first.title.replace(/ /g, "_"));
+      const sumRes = await fetch(sumUrl);
+      if (sumRes.ok) {
+        const sumData = await sumRes.json();
+        if (sumData.extract) return sumData.extract;
+      }
+      return first.title + ": " + first.snippet.replace(/<[^>]+>/g, "");
     }
 
     form.addEventListener("submit", async (e) => {
@@ -156,31 +200,25 @@
       if (!q) return;
       input.value = "";
       addMsg(q, "user");
-      try {
-        const searchUrl =
-          "https://wikipedia.org" +
-          encodeURIComponent(q);
-        const searchRes = await fetch(searchUrl);
-        const searchData = await searchRes.json();
-        const first = searchData?.query?.search?.[0];
-        if (!first) {
-          addMsg("По этому запросу ничего не найдено.", "bot");
-          return;
-        }
-        const sumUrl =
-          "https://wikipedia.org" +
-          encodeURIComponent(first.title.replace(/ /g, "_"));
-        const sumRes = await fetch(sumUrl);
-        const sumData = await sumRes.json();
-        addMsg(sumData.extract || first.title, "bot");
-      } catch {
-        addMsg("Ошибка сети. Проверьте подключение к интернету.", "bot");
+
+      const instant = quickReply(q);
+      if (instant) {
+        addMsg(instant, "bot");
+        return;
       }
+
+      const pending = addMsg("Ищу ответ...", "bot");
+      try {
+        pending.textContent = await askWiki(q);
+      } catch {
+        pending.textContent = "Не удалось загрузить ответ от Википедии. Проверь связь и попробуй ещё раз.";
+      }
+      log.scrollTop = log.scrollHeight;
     });
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(console.error);
+        navigator.serviceWorker.register("./sw.js").then((reg) => reg.update()).catch(console.error);
       });
     }
   </script>
