@@ -2,86 +2,140 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Koka AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Koka Ai</title>
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#111318">
+  <meta name="theme-color" content="#221912">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #111318;
-      color: #f3f4f6;
-      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #221912;
+      color: #ede6de;
+      height: 100dvh;
       display: flex;
-      flex-direction: column;
+      justify-content: center;
       padding: 16px;
     }
+    .card {
+      width: 100%;
+      max-width: 480px;
+      height: 100%;
+      background: #17120e;
+      border: 1px solid #352b22;
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
     header {
-      font-size: 20px;
-      font-weight: 700;
-      color: #f9fafb;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #262b36;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 18px 22px;
+      border-bottom: 1px solid #2b221a;
+      font-size: 16px;
+      font-weight: 600;
+      color: #f4eee7;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #e58a35;
+      flex-shrink: 0;
     }
     #log {
       flex: 1;
       overflow-y: auto;
-      padding: 16px 0;
+      padding: 20px 18px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 16px;
     }
     .msg {
-      padding: 12px 14px;
-      border-radius: 12px;
-      max-width: 85%;
-      line-height: 1.45;
+      padding: 15px 18px;
       font-size: 15px;
+      line-height: 1.5;
+      max-width: 82%;
+      word-wrap: break-word;
     }
     .user {
       align-self: flex-end;
-      background: #2f3542;
-      color: #ffffff;
+      background: #dd8b39;
+      color: #1c130b;
+      border-radius: 18px 18px 4px 18px;
     }
     .bot {
       align-self: flex-start;
-      background: #1c2029;
-      color: #e5e7eb;
+      background: #292119;
+      color: #ece4db;
+      border-radius: 18px 18px 18px 4px;
     }
-    form { display: flex; gap: 8px; padding-top: 8px; }
+    form {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px 18px;
+      border-top: 1px solid #241c15;
+    }
     input {
       flex: 1;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid #2f3542;
-      background: #1c2029;
-      color: #f9fafb;
-      font-size: 16px;
+      min-width: 0;
+      height: 48px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: none;
+      outline: none;
+      background: #2d251e;
+      color: #f4eee7;
+      font-size: 15px;
+    }
+    input::placeholder {
+      color: #9e9185;
     }
     button {
-      padding: 12px 18px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
       border: none;
-      border-radius: 10px;
-      background: #e5e7eb;
-      color: #111318;
-      font-weight: 700;
-      font-size: 15px;
+      background: #dd8b39;
+      color: #17120e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    button:active {
+      transform: scale(0.95);
     }
   </style>
 </head>
 <body>
-  <header>Koka AI</header>
-  <main id="log">
-    <div class="msg bot">Koka AI готов к работе. Введите запрос для поиска в Википедии.</div>
-  </main>
-  <form id="form">
-    <input id="query" type="text" placeholder="Спросите что-нибудь..." autocomplete="off" required>
-    <button type="submit">Поиск</button>
-  </form>
+  <div class="card">
+    <header>
+      <span class="dot"></span>
+      <span>Koka Ai · онлайн</span>
+    </header>
+
+    <main id="log">
+      <div class="msg bot">Koka Ai на связи. Спросите что угодно — найду ответ.</div>
+    </main>
+
+    <form id="form">
+      <input id="query" type="text" placeholder="Спросите что угодно..." autocomplete="off" required>
+      <button type="submit" aria-label="Отправить">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </form>
+  </div>
 
   <script>
     const log = document.getElementById("log");
