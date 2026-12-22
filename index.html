@@ -3,43 +3,84 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
   <title>Koka Ai</title>
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#281d14">
+  <meta name="theme-color" content="#fbf8f4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      background: #281d14 !important;
-      color: #f2ebe3 !important;
-      font-family: system-ui, -apple-system, sans-serif;
-      height: 100dvh;
+      height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #fbf8f4;
+      color: #1c140e;
     }
     body {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      height: 58px;
+      padding: 0 18px;
+      background: #fbf8f4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: #1c140e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .topbar-title {
+      font-size: 20px;
+      font-weight: 500;
+      color: #1c140e;
+    }
+    .stage {
+      flex: 1;
+      min-height: 0;
+      background: #231912;
+      padding: 28px 18px;
       display: flex;
       justify-content: center;
-      padding: 16px;
+      align-items: stretch;
     }
     .card {
       width: 100%;
-      max-width: 480px;
+      max-width: 460px;
       height: 100%;
-      background: #1b140e;
-      border: 1px solid #3d3025;
+      background: #17110c;
+      border: 1px solid #352a21;
       border-radius: 26px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
-    header {
+    .card-head {
       display: flex;
       align-items: center;
       gap: 10px;
       padding: 18px 22px;
-      border-bottom: 1px solid #30251c;
+      border-bottom: 1px solid #2b2119;
       font-size: 16px;
       font-weight: 600;
-      color: #f6f0e9;
+      color: #f4eee7;
     }
     .dot {
       width: 10px;
@@ -65,14 +106,14 @@
     }
     .user {
       align-self: flex-end;
-      background: #e08c38;
+      background: #dd8b39;
       color: #1c120a;
       border-radius: 18px 18px 4px 18px;
     }
     .bot {
       align-self: flex-start;
-      background: #2e241b;
-      color: #efe7de;
+      background: #2b221a;
+      color: #eee6dd;
       border-radius: 18px 18px 18px 4px;
     }
     form {
@@ -80,7 +121,7 @@
       align-items: center;
       gap: 12px;
       padding: 14px 18px 18px;
-      border-top: 1px solid #2b2118;
+      border-top: 1px solid #241b14;
     }
     input {
       flex: 1;
@@ -90,52 +131,86 @@
       border-radius: 999px;
       border: none;
       outline: none;
-      background: #332920;
-      color: #f6f0e9;
+      background: #2e251d;
+      color: #f4eee7;
       font-size: 15px;
     }
     input::placeholder {
-      color: #a8998b;
+      color: #9e9185;
     }
-    button {
+    .send-btn {
       width: 48px;
       height: 48px;
       border-radius: 50%;
       border: none;
-      background: #e08c38;
-      color: #1b140e;
+      background: #dd8b39;
+      color: #17110c;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
     }
+    .send-btn:active, .icon-btn:active {
+      transform: scale(0.95);
+    }
+    .bottombar {
+      height: 56px;
+      background: #fbf8f4;
+      flex-shrink: 0;
+    }
   </style>
 </head>
-<body style="background:#281d14;">
-  <div class="card">
-    <header>
-      <span class="dot"></span>
-      <span>Koka Ai · онлайн</span>
-    </header>
-    <main id="log">
-      <div class="msg bot">Koka Ai на связи. Спросите что угодно — отвечу или найду справку.</div>
-    </main>
-    <form id="form">
-      <input id="query" type="text" placeholder="Спросите что угодно..." autocomplete="off" required>
-      <button type="submit" aria-label="Отправить">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="22" y1="2" x2="11" y2="13"></line>
-          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+<body>
+  <div class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="icon-btn" id="resetBtn" aria-label="Очистить чат">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
         </svg>
       </button>
-    </form>
+      <span class="topbar-title">Koka Ai</span>
+    </div>
+    <button type="button" class="icon-btn" id="shareBtn" aria-label="Поделиться">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 5l7 7-7 7"></path>
+        <path d="M21 12H10a7 7 0 0 0-7 7v0"></path>
+      </svg>
+    </button>
   </div>
+
+  <div class="stage">
+    <div class="card">
+      <div class="card-head">
+        <span class="dot"></span>
+        <span>Koka Ai · онлайн</span>
+      </div>
+
+      <main id="log">
+        <div class="msg bot">Koka Ai на связи. Спросите что угодно — отвечу или найду справку.</div>
+      </main>
+
+      <form id="form">
+        <input id="query" type="text" placeholder="Спросите что угодно..." autocomplete="off" required>
+        <button type="submit" class="send-btn" aria-label="Отправить">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="bottombar"></div>
 
   <script>
     const log = document.getElementById("log");
     const form = document.getElementById("form");
     const input = document.getElementById("query");
+    const resetBtn = document.getElementById("resetBtn");
+    const shareBtn = document.getElementById("shareBtn");
 
     function addMsg(text, cls) {
       const div = document.createElement("div");
@@ -145,6 +220,23 @@
       log.scrollTop = log.scrollHeight;
       return div;
     }
+
+    resetBtn.addEventListener("click", () => {
+      log.innerHTML = "";
+      addMsg("Новый чат открыт. Спросите что угодно.", "bot");
+    });
+
+    shareBtn.addEventListener("click", async () => {
+      const shareData = { title: "Koka Ai", url: location.href };
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+        } else if (navigator.clipboard) {
+          await navigator.clipboard.writeText(location.href);
+          addMsg("Ссылка на Koka Ai скопирована.", "bot");
+        }
+      } catch {}
+    });
 
     function quickReply(q) {
       const t = q.toLowerCase().replace(/[!.,?]+/g, "").trim();
@@ -212,12 +304,9 @@
     });
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.getRegistrations().then((regs) => {
-        regs.forEach((r) => r.unregister());
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").then((reg) => reg.update()).catch(console.error);
       });
-    }
-    if ("caches" in window) {
-      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
     }
   </script>
 </body>
