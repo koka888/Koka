@@ -147,7 +147,7 @@
     }
     .msg-actions {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       padding-left: 4px;
     }
     .mini-btn {
@@ -238,7 +238,7 @@
           <span class="dot"></span>
           <span id="statusText">Koka Ai · онлайн</span>
         </div>
-        <button type="button" class="mode-btn ai-on" id="modeBtn">Qwen 0.5B</button>
+        <button type="button" class="mode-btn" id="modeBtn">Вики</button>
       </div>
 
       <main id="log"></main>
@@ -266,7 +266,7 @@
 
   <script type="module">
     const STORAGE_KEY = "koka_ai_history_v1";
-    const WELCOME = "Koka Ai на связи. История сохраняется, работают голос и локальная модель Qwen2.5-0.5B.";
+    const WELCOME = "Koka Ai на связи. По умолчанию включён быстрый режим «Вики»; для локальной нейросети нажми кнопку режима в шапке.";
 
     const log = document.getElementById("log");
     const form = document.getElementById("form");
@@ -277,8 +277,10 @@
     const modeBtn = document.getElementById("modeBtn");
     const statusText = document.getElementById("statusText");
 
-    let useLocalAI = true;
+    let useLocalAI = false;
     let generator = null;
+    let isListening = false;
+    let activeRec = null;
     let history = loadHistory();
 
     function loadHistory() {
@@ -346,163 +348,56 @@
         speakBtn.type = "button";
         speakBtn.className = "mini-btn";
         speakBtn.textContent = "Озвучить";
-        speakBtn.addEventListener("click", () => speakText(bubble.textContent));
-
-        actions.appendChild(copyBtn);
-  
-        wrap.appendChild(actions);
-      }
-
-      log.appendChild(wrap);
-      log.scrollTop = log.scrollHeight;
-      return bubble;
-    }
-
-    function renderAll() {
-      log.innerHTML = "";
-      history.forEach((m) => renderMessage(m.role, m.content));
-    }
-
-    renderAll();
-
-    modeBtn.addEventListener("click", () => {
-      useLocalAI = !useLocalAI;
-      modeBtn.textContent = useLocalAI ? "Qwen 0.5B" : "Вики";
-      modeBtn.classList.toggle("ai-on", useLocalAI);
-    });
-
-    resetBtn.addEventListener("click", () => {
-      if ("speechSynthesis" in window) speechSynthesis.cancel();
-      history = Array.of({ role: "assistant", content: "Новый чат открыт. Спросите что угодно." });
-      saveHistory();
-      renderAll();
-    });
-
-    shareBtn.addEventListener("click", async () => {
-      try {
-        if (navigator.share) {
-          await navigator.share({ title: "Koka Ai", url: location.href });
-        } else if (navigator.clipboard) {
-          await navigator.clipboard.writeText(location.href);
-        }
-      } catch {}
-    });
-
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRec) {
-      const rec = new SpeechRec();
-      rec.lang = "ru-RU";
-      rec.interimResults = false;
-      rec.onstart = () => micBtn.classList.add("listening");
-      rec.onend = () => micBtn.classList.remove("listening");
-      rec.onerror = () => micBtn.classList.remove("listening");
-      rec.onresult = (e) => {
-        const resList = e.results ? Array.from(e.results) : new Array();
-        const firstRes = resList.at(0);
-        const alt = firstRes ? Array.from(firstRes).at(0) : null;
-        const spoken = alt && alt.transcript ? alt.transcript : "";
-        if (spoken) input.value = (input.value ? input.value + " " : "") + spoken;
-      };
-      micBtn.addEventListener("click", () => {
-        try { rec.start(); } catch {}
-      });
-    } else {
-      micBtn.style.opacity = "0.45";
-      micBtn.addEventListener("click", () => {
-        const b = renderMessage("assistant", "Голосовой ввод не поддерживается в этом окне WebView.");
-        history.push({ role: "assistant", content: b.textContent });
-        saveHistory();
-      });
-    }
-
-    async function askLocalQwen(messages) {
-      if (!generator) {
-        statusText.textContent = "Загрузка Qwen 0.5B...";
-        const cdnHost = Array.of("cdn", "jsdelivr", "net").join(".");
-        const modUrl = "https://" + cdnHost + "/npm/@huggingface/transformers@4.3.2";
-        const { pipeline, env } = await import(modUrl);
-        env.allowLocalModels = false;
-        generator = await pipeline(
-          "text-generation",
-          "onnx-community/Qwen2.5-0.5B-Instruct",
-          { dtype: "q4" }
-        );
-        statusText.textContent = "Koka Ai · онлайн";
-      }
-      const sysMsg = {
-        role: "system",
-        content: "Ты Koka Ai — дружелюбный помощник. Отвечай кратко и по делу на русском языке."
-      };
-      const promptMsgs = Array.of(sysMsg).concat(messages.slice(-6));
-      const out = await generator(promptMsgs, { max_new_tokens: 180, do_sample: false });
-      const firstOut = Array.isArray(out) ? out.at(0) : null;
-      const generated = firstOut ? firstOut.generated_text : "";
-      if (Array.isArray(generated)) {
-        const last = generated.at(-1);
-        if (last && last.content) return last.content.trim();
-      }
-      return String(generated || "").trim();
-    }
-
-    async function askWiki(q) {
-      const host = Array.of("ru", "wikipedia", "org").join(".");
-      const searchUrl =
-        "https://" + host + "/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=" +
-        encodeURIComponent(q);
-      const searchRes = await fetch(searchUrl);
-      if (!searchRes.ok) throw new Error("search");
-      const searchData = await searchRes.json();
-      const items = searchData && searchData.query && Array.isArray(searchData.query.search)
-        ? searchData.query.search
-        : new Array();
-      const first = items.at(0);
-      if (!first) return "По запросу «" + q + "» ничего не нашлось.";
-      const sumUrl =
-        "https://" + host + "/api/rest_v1/page/summary/" +
-        encodeURIComponent(first.title.replace(/ /g, "_"));
-      const sumRes = await fetch(sumUrl);
-      if (sumRes.ok) {
-        const sumData = await sumRes.json();
-        if (sumData.extract) return sumData.extract;
-      }
-      return first.title + ": " + first.snippet.replace(/<[^>]+>/g, "");
-    }
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const q = input.value.trim();
-      if (!q) return;
-      input.value = "";
-
-      history.push({ role: "user", content: q });
-      saveHistory();
-      renderMessage("user", q);
-
-      const pending = renderMessage("assistant", useLocalAI ? "Думаю..." : "Ищу ответ...");
-      let answer = "";
-      try {
-        answer = useLocalAI
-          ? await askLocalQwen(history)
-          : await askWiki(q);
-      } catch {
-        statusText.textContent = "Koka Ai · онлайн";
-        try {
-          answer = await askWiki(q);
-        } catch {
-          answer = "Не удалось получить ответ. Проверь связь или переключи режим в шапке.";
-        }
-      }
-      pending.textContent = answer || "Пустой ответ. Попробуй переформулировать вопрос.";
-      history.push({ role: "assistant", content: pending.textContent });
-      saveHistory();
-      log.scrollTop = log.scrollHeight;
-    });
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").then((reg) => reg.update()).catch(console.error);
-      });
-    }
+if (!first) return "По запросу «" + q + "» ничего не нашлось.";
+const sumUrl =
+"https://" + host + "/api/rest_v1/page/summary/" +
+encodeURIComponent(first.title.replace(/ /g, "_"));
+const sumRes = await fetch(sumUrl);
+if (sumRes.ok) {
+const sumData = await sumRes.json();
+if (sumData.extract) return sumData.extract;
+}
+return first.title + ": " + first.snippet.replace(/<[^>]+>/g, "");
+}
+form.addEventListener("submit", async (e) => {
+e.preventDefault();
+const q = input.value.trim();
+if (!q) return;
+input.value = "";
+history.push({ role: "user", content: q });
+saveHistory();
+renderMessage("user", q);
+const instant = quickReply(q);
+if (instant) {
+renderMessage("assistant", instant);
+history.push({ role: "assistant", content: instant });
+saveHistory();
+return;
+}
+const pending = renderMessage("assistant", useLocalAI ? "Готовлю Qwen 0.5B..." : "Ищу ответ...");
+let answer = "";
+try {
+answer = useLocalAI
+? await askLocalQwen(history, pending)
+: await askWiki(q);
+} catch {
+statusText.textContent = "Koka Ai · онлайн";
+try {
+answer = await askWiki(q);
+} catch {
+answer = "Не удалось загрузить ответ. Проверь связь и попробуй ещё раз.";
+}
+}
+pending.textContent = answer || "Пустой ответ. Попробуй переформулировать вопрос.";
+history.push({ role: "assistant", content: pending.textContent });
+saveHistory();
+log.scrollTop = log.scrollHeight;
+});
+if ("serviceWorker" in navigator) {
+window.addEventListener("load", () => {
+navigator.serviceWorker.register("./sw.js").then((reg) => reg.update()).catch(console.error);
+});
+}
   </script>
 </body>
 </html>
