@@ -1,95 +1,319 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KokaAi</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:sans-serif;background:#231812;color:#f5ebe0;height:100dvh;display:flex;flex-direction:column}
-header{padding:12px 16px;background:#33231a;border-bottom:1px solid #52392b;display:flex;align-items:center;justify-content:space-between}
-h1{font-size:18px;color:#d4a373}
-.sub{font-size:12px;color:#c8b29d}
-#tts{padding:7px 12px;border-radius:10px;border:1px solid #6f4e37;background:#231812;color:#c8b29d;font-size:13px;cursor:pointer}
-#tts.on{border-color:#d4a373;color:#f5ebe0;background:#4a3224}
-#chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:85%;padding:10px 14px;border-radius:14px;line-height:1.45;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
-.user{align-self:flex-end;background:#8c5a3c;color:#fffaf5}
-.bot{align-self:flex-start;background:#36251c;color:#f5ebe0;border:1px solid #593e2e}
-form{display:flex;gap:8px;padding:12px;background:#33231a;border-top:1px solid #52392b}
-input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid #6f4e37;background:#231812;color:#f5ebe0;font-size:15px;outline:none}
-#mic{padding:0 13px;border:1px solid #6f4e37;border-radius:12px;background:#432d21;color:#f5ebe0;font-size:18px;cursor:pointer}
-#mic.rec{background:#9e2a2b;border-color:#e07a5f}
-#send{padding:0 16px;border:none;border-radius:12px;background:#c68b59;color:#231812;font-weight:600;font-size:15px;cursor:pointer}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Koka Ai</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #140e09;
+      color: #f3e7d8;
+      height: 100dvh;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: #1d140d;
+      border: 1px solid #3c2b1e;
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .top {
+      padding: 16px 20px;
+      border-bottom: 1px solid #35251a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #f3e7d8;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #e5984b;
+      flex-shrink: 0;
+    }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 15px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .user {
+      align-self: flex-end;
+      background: #de9449;
+      color: #211408;
+      border-bottom-right-radius: 6px;
+    }
+    .bot {
+      align-self: flex-start;
+      background: #2b1e14;
+      color: #efe2d1;
+      border: 1px solid #3f2d1f;
+      border-bottom-left-radius: 6px;
+    }
+    .bar {
+      padding: 12px 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #1d140d;
+    }
+    #inp {
+      flex: 1;
+      min-width: 0;
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 24px;
+      border: 1px solid #493526;
+      background: #281c13;
+      color: #f3e7d8;
+      font-size: 15px;
+      outline: none;
+    }
+    #inp::placeholder { color: #a7927e; }
+    #send {
+      width: 48px;
+      height: 48px;
+      border: none;
+      border-radius: 50%;
+      background: #de9449;
+      color: #211408;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    #send:disabled { opacity: 0.6; }
+  </style>
 </head>
 <body>
-<header>
-<div><h1>KokaAi</h1><div class="sub">Поиск · Счёт · Голос</div></div>
-<button id="tts" type="button" class="on">Озвучка: вкл</button>
-</header>
-<main id="chat"></main>
-<form id="form">
-<input id="inp" type="text" placeholder="Спроси, посчитай или скажи..." autocomplete="off">
-<button id="mic" type="button">🎤</button>
-<button id="send" type="submit">Найти</button>
-</form>
-<script>
-var chat=document.getElementById("chat"),form=document.getElementById("form"),inp=document.getElementById("inp"),mic=document.getElementById("mic"),sendBtn=document.getElementById("send"),tts=document.getElementById("tts");
-var WIKI="https://wikipedia.org",WDATA="https://wikidata.org",ttsOn=true;
-function add(t,c){var d=document.createElement("div");d.className="msg "+c;d.textContent=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
-tts.onclick=function(){ttsOn=!ttsOn;tts.className=ttsOn?"on":"";tts.textContent=ttsOn?"Озвучка: вкл":"Озвучка: выкл";if(!ttsOn&&window.speechSynthesis)speechSynthesis.cancel()};
-function speak(t){if(!ttsOn||!window.speechSynthesis)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t.slice(0,450));u.lang="ru-RU";speechSynthesis.speak(u)}catch(e){}}
-function calc(raw){
-var s=raw.toLowerCase().replace(/^(сколько будет|посчитай|вычисли|реши|чему равно)\s+/i,"").replace(/,/g,".").replace(/×|⋅/g,"*").replace(/÷|:/g,"/").replace(/−|—|–/g,"-").replace(/\bумножить на\b|\bна\b/g,"*").replace(/\bразделить на\b|\bделить на\b/g,"/").replace(/\bплюс\b|\bприбавить\b/g,"+").replace(/\bминус\b|\bотнять\b/g,"-").replace(/\bв степени\b/g,"^").replace(/[=?]+$/g,"").trim();
-if(!s||!/\d/.test(s)||!/[+\-*/^%]/.test(s)||!/^[0-9+\-*/^().\s%]+$/.test(s))return null;
-var tok=s.replace(/(\d+(?:\.\d+)?)\s*%/g,"($1/100)").match(/\d+(?:\.\d+)?|[+\-*/^()]/g),i=0;
-if(!tok)return null;
-function E(){var v=T();while(tok[i]==="+"||tok[i]==="-"){var o=tok[i++];v=o==="+"?v+T():v-T()}return v}
-function T(){var v=P();while(tok[i]==="*"||tok[i]==="/"){var o=tok[i++],r=P();if(o==="/"&&r===0)throw new Error("На ноль делить нельзя.");v=o==="*"?v*r:v/r}return v}
-function P(){var v=A();if(tok[i]==="^"){i++;v=Math.pow(v,P())}return v}
-function A(){if(tok[i]==="+"){i++;return A()}if(tok[i]==="-"){i++;return -A()}if(tok[i]==="("){i++;var v=E();if(tok[i]!==")")throw new Error("Не закрыта скобка.");i++;return v}var n=Number(tok[i++]);if(!isFinite(n))throw new Error("Ошибка в примере.");return n}
-try{var r=E();if(i!==tok.length||!isFinite(r))return null;return s+" = "+(Math.floor(r)===r?r:Number(r.toFixed(8)))}catch(e){return e.message}
-}
-function getJson(u){return new Promise(function(ok,no){var x=new XMLHttpRequest();x.open("GET",u,true);x.timeout=8000;x.onload=function(){if(x.status>=200&&x.status<300){try{ok(JSON.parse(x.responseText))}catch(e){no(new Error("JSON"))}}else no(new Error("HTTP "+x.status))};x.onerror=function(){no(new Error("Нет связи"))};x.ontimeout=function(){no(new Error("Тайм-аут"))};x.send()})}
-function wiki(q){
-return getJson(WIKI+"?action=query&list=search&srlimit=1&format=json&origin=*&srsearch="+encodeURIComponent(q)).then(function(d){
-var h=d&&d.query&&d.query.search&&d.query.search[0];if(!h)return null;
-return getJson(WIKI+"?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&format=json&origin=*&titles="+encodeURIComponent(h.title)).then(function(d2){
-var p=d2&&d2.query&&d2.query.pages||{},k=Object.keys(p),t=k.length&&p[k[0]].extract?p[k[0]].extract.trim():"";
-return t?h.title+"\n\n"+(t.length>750?t.slice(0,750).trim()+"...":t):null;
+  <div class="card">
+    <div class="top">
+      <span class="dot"></span>
+      <span>Koka Ai · онлайн</span>
+    </div>
+    <main id="chat"></main>
+    <form class="bar" id="form">
+      <input id="inp" type="text" placeholder="Спросите что угодно..." autocomplete="off">
+      <button id="send" type="submit" aria-label="Отправить">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </form>
+  </div>
+  <script>
+    var chat = document.getElementById("chat");
+    var form = document.getElementById("form");
+    var inp = document.getElementById("inp");
+    var sendBtn = document.getElementById("send");
+    var WIKI = "https://" + "ru." + "wikipedia.org" + "/w/api.php";
+    var WDATA = "https://" + "www." + "wikidata.org" + "/w/api.php";
+
+    var QUICK_FACTS = [
+      { re: /сколько лет земл|возраст земл/i, ans: "Земле около 4,54 миллиарда лет (примерно 4,5–4,6 млрд лет)." },
+      { re: /сколько лет солнц|возраст солнц/i, ans: "Солнцу около 4,6 миллиарда лет." },
+      { re: /сколько лет лун|возраст лун/i, ans: "Луне около 4,51 миллиарда лет." },
+      { re: /сколько лет вселен|возраст вселен/i, ans: "Возраст Вселенной оценивается примерно в 13,8 миллиарда лет." },
+      { re: /скорость света/i, ans: "Скорость света в вакууме — 299 792 458 м/с (около 300 000 км/с)." },
+      { re: /расстояние до солнц/i, ans: "Среднее расстояние от Земли до Солнца — около 149,6 миллиона километров (1 астрономическая единица)." },
+      { re: /расстояние до лун/i, ans: "Среднее расстояние от Земли до Луны — около 384 400 километров." }
+    ];
+
+    function addMsg(text, role) {
+      var d = document.createElement("div");
+      d.className = "msg " + role;
+      d.textContent = text;
+      chat.appendChild(d);
+      chat.scrollTop = chat.scrollHeight;
+      return d;
+    }
+
+    function normalizeTopic(raw) {
+      var s = raw.toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
+      s = s.replace(/^сколько лет\s+/i, "возраст ");
+      s = s.replace(/^(что такое|кто такой|кто такая|кто такие|расскажи про|расскажи о|найди|поищи|что значит|где находится)\s+/i, "");
+      return s.trim();
+    }
+
+    function calc(raw) {
+      var s = raw.toLowerCase()
+        .replace(/^(сколько будет|посчитай|вычисли|реши|чему равно)\s+/i, "")
+        .replace(/,/g, ".").replace(/×|⋅/g, "*").replace(/÷|:/g, "/").replace(/−|—|–/g, "-")
+        .replace(/\bумножить на\b|\bна\b/g, "*")
+        .replace(/\bразделить на\b|\bделить на\b/g, "/")
+        .replace(/\bплюс\b|\bприбавить\b/g, "+")
+        .replace(/\bминус\b|\bотнять\b/g, "-")
+        .replace(/\bв степени\b/g, "^")
+        .replace(/[=?]+$/g, "").trim();
+      if (!s || !/\d/.test(s) || !/[+\-*/^%]/.test(s) || !/^[0-9+\-*/^().\s%]+$/.test(s)) return null;
+      var tok = s.replace(/(\d+(?:\.\d+)?)\s*%/g, "($1/100)").match(/\d+(?:\.\d+)?|[+\-*/^()]/g);
+      if (!tok) return null;
+      var i = 0;
+      function E() {
+        var v = T();
+        while (tok[i] === "+" || tok[i] === "-") {
+          var o = tok[i++];
+          v = o === "+" ? v + T() : v - T();
+        }
+        return v;
+      }
+      function T() {
+        var v = P();
+        while (tok[i] === "*" || tok[i] === "/") {
+          var o = tok[i++], r = P();
+          if (o === "/" && r === 0) throw new Error("На ноль делить нельзя.");
+          v = o === "*" ? v * r : v / r;
+        }
+        return v;
+      }
+      function P() {
+        var v = A();
+        if (tok[i] === "^") { i++; v = Math.pow(v, P()); }
+        return v;
+      }
+      function A() {
+        if (tok[i] === "+") { i++; return A(); }
+        if (tok[i] === "-") { i++; return -A(); }
+        if (tok[i] === "(") {
+          i++;
+          var v = E();
+          if (tok[i] !== ")") throw new Error("Не закрыта скобка.");
+          i++;
+          return v;
+        }
+        var n = Number(tok[i++]);
+        if (!isFinite(n)) throw new Error("Ошибка в примере.");
+        return n;
+      }
+      try {
+        var r = E();
+        if (i !== tok.length || !isFinite(r)) return null;
+        return s + " = " + (Math.floor(r) === r ? r : Number(r.toFixed(8)));
+      } catch (e) {
+        return e.message;
+      }
+    }
+
+    function getJson(url) {
+      return new Promise(function (resolve, reject) {
+        var x = new XMLHttpRequest();
+        x.open("GET", url, true);
+        x.timeout = 8000;
+        x.onload = function () {
+          if (x.status >= 200 && x.status < 300) {
+            try { resolve(JSON.parse(x.responseText)); } catch (e) { reject(e); }
+          } else {
+            reject(new Error("HTTP " + x.status));
+          }
+        };
+        x.onerror = function () { reject(new Error("net")); };
+        x.ontimeout = function () { reject(new Error("timeout")); };
+        x.send();
+      });
+    }
+
+    function searchWiki(topic) {
+      var u1 = WIKI + "?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=" + encodeURIComponent(topic);
+      return getJson(u1).then(function (d1) {
+        var list = d1 && d1.query && d1.query.search ? d1.query.search : [];
+        if (!list.length) return null;
+        var title = list[0].title;
+        var u2 = WIKI + "?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&format=json&origin=*&titles=" + encodeURIComponent(title);
+        return getJson(u2).then(function (d2) {
+          var pages = d2 && d2.query && d2.query.pages ? d2.query.pages : {};
+          var keys = Object.keys(pages);
+          var text = keys.length && pages[keys[0]].extract ? pages[keys[0]].extract.trim() : "";
+          if (!text) return null;
+          return title + "\n\n" + (text.length > 500 ? text.slice(0, 500).trim() + "..." : text);
+        });
+      });
+    }
+
+    function searchWData(topic) {
+      var u = WDATA + "?action=wbsearchentities&language=ru&uselang=ru&limit=2&format=json&origin=*&search=" + encodeURIComponent(topic);
+      return getJson(u).then(function (d) {
+        var list = d && d.search ? d.search : [];
+        if (!list.length) return null;
+        return list.map(function (it) {
+          return (it.label || topic) + (it.description ? " — " + it.description : "");
+        }).join("\n");
+      });
+    }
+
+    function getReply(raw) {
+      var t = raw.toLowerCase().trim();
+      if (/^(привет|здравствуй|здравствуйте|хай|салют)[!. ]*$/.test(t)) {
+        return Promise.resolve("Привет! Напиши вопрос, и я найду краткий ответ.");
+      }
+      if (/^(как дела|как ты)[?.! ]*$/.test(t)) {
+        return Promise.resolve("Отлично, работаю в штатном режиме. Чем помочь?");
+      }
+      for (var k = 0; k < QUICK_FACTS.length; k++) {
+        if (QUICK_FACTS[k].re.test(t)) {
+          return Promise.resolve(QUICK_FACTS[k].ans);
+        }
+      }
+      var m = calc(raw);
+      if (m !== null) return Promise.resolve(m);
+
+      var topic = normalizeTopic(raw);
+      if (!topic) return Promise.resolve("Напиши вопрос или тему.");
+
+      return searchWiki(topic)
+        .catch(function () { return null; })
+        .then(function (w) {
+          if (w) return w;
+          return searchWData(topic)
+            .catch(function () { return null; })
+            .then(function (wd) {
+              if (wd) return wd;
+return "По запросу «" + topic + "» сейчас нет ответа из сети. Попробуй написать короче (1–2 слова) или задать пример.";
 });
 });
 }
-function wdata(q){
-return getJson(WDATA+"?action=wbsearchentities&language=ru&uselang=ru&limit=3&format=json&origin=*&search="+encodeURIComponent(q)).then(function(d){
-var l=d&&d.search||[];if(!l.length)return null;
-return "Wikidata:\n\n"+l.map(function(x){return (x.label||q)+(x.description?" — "+x.description:"")}).join("\n");
+function handleSend(text) {
+var clean = String(text || "").trim();
+if (!clean) return;
+addMsg(clean, "user");
+inp.value = "";
+sendBtn.disabled = true;
+var wait = addMsg("Ищу краткий ответ...", "bot");
+getReply(clean).then(function (ans) {
+wait.textContent = ans;
+sendBtn.disabled = false;
 });
 }
-function reply(raw){
-if(/^(привет|здравствуй|здравствуйте|хай|салют)[!. ]*$/i.test(raw.trim()))return Promise.resolve("Привет! Пиши тему, пример или жми микрофон.");
-var m=calc(raw);if(m!==null)return Promise.resolve(m);
-var q=raw.replace(/^(что такое|кто такой|кто такая|кто такие|расскажи про|расскажи о|найди|поищи|что значит|где находится)\s+/i,"").replace(/[?!.,]+$/g,"").trim();
-if(!q)return Promise.resolve("Напиши тему или пример.");
-var we="";
-return wiki(q).catch(function(e){we=e.message;return null}).then(function(w){
-if(w)return w;
-return wdata(q).then(function(wd){return wd||(we?"Википедия: "+we+". В Wikidata пусто: "+q:"Ничего не нашлось: "+q)},function(e){return "Ошибка сети (Википедия: "+(we||"пусто")+", Wikidata: "+e.message+")"});
-});
-}
-function go(txt){var c=String(txt||"").trim();if(!c)return;add(c,"user");inp.value="";sendBtn.disabled=true;var w=add("Думаю...","bot");reply(c).then(function(r){w.textContent=r;speak(r);sendBtn.disabled=false})}
-form.onsubmit=function(e){e.preventDefault();go(inp.value)};
-var SR=window.SpeechRecognition||window.webkitSpeechRecognition,act=false;
-if(!SR){mic.onclick=function(){add("Голос не поддерживается в этом браузере.","bot")}}else{
-var rec=new SR();rec.lang="ru-RU";
-mic.onclick=function(){try{act?rec.stop():rec.start()}catch(e){add("Ошибка микрофона: "+e.message,"bot")}};
-rec.onstart=function(){act=true;mic.className="rec"};
-rec.onend=function(){act=false;mic.className=""};
-rec.onresult=function(e){if(e.results&&e.results[0]&&e.results[0][0])go(e.results[0][0].transcript)};
-rec.onerror=function(e){if(e.error==="not-allowed")add("Разреши доступ к микрофону.","bot")};
-}
-add("Привет! Я KokaAi. Ищу в Википедии и Wikidata, считаю и понимаю голос.","bot");
-</script>
+form.onsubmit = function (e) {
+e.preventDefault();
+handleSend(inp.value);
+};
+addMsg("Привет! Напиши вопрос, и я найду краткий ответ.", "bot");
+  </script>
+</div>
 </body>
 </html>
