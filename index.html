@@ -100,19 +100,19 @@ var histList = document.getElementById("histList");
 
 var WIKI = "https://" + "ru." + "wikipedia.org" + "/w/api.php";
 var WDATA = "https://" + "www." + "wikidata.org" + "/w/api.php";
-var STORE_KEY = "koka_ai_state_v1";
+var STORE_KEY = "koka_ai_state_v2";
 var state = { theme: "dark", tone: "polite", history: new Array(), current: new Array(), currentId: null };
 
 function loadState() {
   try {
-    var s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-    if (s) {
-      if (s.theme === "light" || s.theme === "dark") state.theme = s.theme;
-      if (s.tone === "polite" || s.tone === "rude") state.tone = s.tone;
-      if (Array.isArray(s.history)) state.history = s.history.slice(0, 20);
-      if (Array.isArray(s.current)) state.current = s.current;
-      if (s.currentId) state.currentId = s.currentId;
-    }
+    var raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    var s = JSON.parse(raw);
+    if (s.theme === "light" || s.theme === "dark") state.theme = s.theme;
+    if (s.tone === "polite" || s.tone === "rude") state.tone = s.tone;
+    if (Array.isArray(s.history)) state.history = s.history.slice(0, 20);
+    if (Array.isArray(s.current)) state.current = s.current;
+    if (s.currentId) state.currentId = s.currentId;
   } catch (e) {}
 }
 
@@ -125,17 +125,20 @@ function pick(p, r) {
 }
 
 function greetingText() {
-  return pick("Привет! Напиши вопрос, и я найду краткий ответ.", "Ну чё, пиши уже свой вопрос, раз пришёл.");
+  return pick(
+    "Привет! Напиши вопрос, и я найду краткий ответ.",
+    "Ну чё, пиши уже свой вопрос, раз пришёл."
+  );
 }
 
 function applyPrefs() {
   document.body.className = state.theme === "light" ? "light" : "";
   thDark.className = "chip" + (state.theme === "dark" ? " active" : "");
   thLight.className = "chip" + (state.theme === "light" ? " active" : "");
-  var p = state.tone === "polite";
-  talkLabel.textContent = p ? "Вежливо" : "Не вежливо";
-  tonePolite.className = "chip" + (p ? " active" : "");
-  toneRude.className = "chip" + (!p ? " active" : "");
+  var polite = state.tone === "polite";
+  talkLabel.textContent = polite ? "Вежливо" : "Не вежливо";
+  tonePolite.className = "chip" + (polite ? " active" : "");
+  toneRude.className = "chip" + (!polite ? " active" : "");
 }
 
 function openMenu(show) {
@@ -157,7 +160,9 @@ function renderHistory() {
     var b = document.createElement("button");
     b.type = "button";
     b.className = "h-item";
-    b.textContent = item.title;
+var pages = d2 && d2.query && d2.query.pages ? Object.values(d2.query.pages) : new Array();
+var first = pages.at(0);
+var t = first && first.extract ? first.extract.trim() : "";
 return t ? h.title + "\n\n" + (t.length > 500 ? t.slice(0, 500).trim() + "..." : t) : null;
 });
 }).catch(function () { return null; }).then(function (w) {
@@ -236,7 +241,7 @@ btn.disabled = false;
 loadState();
 applyPrefs();
 renderChat();
-</script>
+  </script>
 </div>
 </body>
 </html>
