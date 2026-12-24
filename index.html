@@ -1,247 +1,279 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Koka Ai</title>
 <style>
-:root{--bg:#140e09;--card:#1d140d;--border:#3c2b1e;--line:#35251a;--text:#f3e7d8;--muted:#b9a490;--bot:#2b1e14;--bot-b:#3f2d1f;--accent:#de9449;--accent-t:#211408;--inp:#281c13;--inp-b:#493526;--drawer:#21170f;--item:#2d2016;--overlay:rgba(8,5,3,.62)}
-body.light{--bg:#efe4d6;--card:#fbf5ed;--border:#dac7b2;--line:#e6d5c2;--text:#2b1c12;--muted:#7a624d;--bot:#efe3d3;--bot-b:#dcc8b1;--accent:#c97b32;--accent-t:#fff9f2;--inp:#f2e7d9;--inp-b:#d4bea6;--drawer:#f7efe4;--item:#ecdecb;--overlay:rgba(43,28,18,.35)}
+:root{--bg:#f1e6da;--card:#fbf6f0;--bub:#fff;--line:#dcc6ae;--text:#2b1a10;--acc:#e0944a}
+.dark{--bg:#130d08;--card:#1e150f;--bub:#2a1e15;--line:#3d2b1d;--text:#f3e6d8}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:sans-serif;background:var(--bg);color:var(--text);height:100dvh;padding:12px;display:flex;justify-content:center;transition:background .2s,color .2s}
-.card{position:relative;width:100%;max-width:460px;background:var(--card);border:1px solid var(--border);border-radius:24px;display:flex;flex-direction:column;overflow:hidden}
-.top{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
-#menuBtn{width:36px;height:36px;border:none;border-radius:10px;background:transparent;color:var(--text);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;cursor:pointer;flex-shrink:0}
-#menuBtn span{width:18px;height:2px;background:currentColor;border-radius:2px;display:block}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite;flex-shrink:0}
-#chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
-.msg{max-width:82%;padding:12px 16px;border-radius:18px;font-size:15px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;animation:msgIn .25s ease-out}
-.user{align-self:flex-end;background:var(--accent);color:var(--accent-t);border-bottom-right-radius:6px}
-.bot{align-self:flex-start;background:var(--bot);color:var(--text);border:1px solid var(--bot-b);border-bottom-left-radius:6px}
-.typing{display:inline-flex;gap:5px;padding:4px 2px}
-.typing i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:bounce 1.2s infinite}
-.typing i:nth-child(2){animation-delay:.16s}
-.typing i:nth-child(3){animation-delay:.32s}
-.bar{padding:12px 14px 16px;display:flex;align-items:center;gap:10px}
-#inp{flex:1;min-width:0;height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--inp-b);background:var(--inp);color:var(--text);font-size:15px;outline:none}
-#inp:focus{border-color:var(--accent)}
-#send{width:48px;height:48px;border:none;border-radius:50%;background:var(--accent);color:var(--accent-t);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:transform .15s}
-#send:active{transform:scale(.9)}
-#overlay{position:absolute;inset:0;background:var(--overlay);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
-#overlay.open{opacity:1;pointer-events:auto}
-#drawer{position:absolute;top:0;left:0;bottom:0;width:82%;max-width:300px;background:var(--drawer);border-right:1px solid var(--border);transform:translateX(-100%);transition:transform .24s ease;z-index:11;display:flex;flex-direction:column;padding:16px;gap:10px;overflow-y:auto}
-#drawer.open{transform:translateX(0)}
-.d-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
-.d-close{border:none;background:transparent;color:var(--muted);font-size:20px;cursor:pointer;padding:2px 6px}
-.d-btn{width:100%;text-align:left;padding:11px 12px;border-radius:12px;border:1px solid var(--bot-b);background:var(--item);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
-.panel{display:none;flex-direction:column;gap:8px;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
-.panel.open{display:flex}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
-.seg{display:flex;gap:4px}
-.chip{padding:6px 10px;border-radius:8px;border:1px solid var(--bot-b);background:var(--item);color:var(--text);font-size:12px;cursor:pointer}
-.chip.active{background:var(--accent);color:var(--accent-t);border-color:var(--accent);font-weight:600}
-.h-title{font-size:12px;color:var(--muted);margin-top:4px}
-#histList{display:flex;flex-direction:column;gap:6px;overflow-y:auto}
-.h-item{width:100%;text-align:left;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.h-empty{font-size:12px;color:var(--muted);padding:4px 2px}
-@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,152,75,.55)}50%{box-shadow:0 0 0 6px rgba(229,152,75,0)}}
-@keyframes bounce{0%,80%,100%{transform:none;opacity:.45}40%{transform:translateY(-5px);opacity:1}}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif;padding:12px}
+button,input,select{font:inherit;color:inherit;background:var(--bub);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+button{cursor:pointer}
+.app{height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:26px;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600}
+#menu{background:none;border:0;font-size:22px;padding:2px 8px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}
+#chat{flex:1;overflow-y:auto;padding:16px}
+.msg{display:table;max-width:85%;margin-bottom:10px;padding:12px 16px;background:var(--bub);border:1px solid var(--line);border-radius:18px 18px 18px 4px;white-space:pre-wrap;word-break:break-word;animation:pop .25s}
+.msg.user{margin-left:auto;background:var(--acc);color:#1e150f;border-radius:18px 18px 4px 18px}
+.msg a{display:block;color:var(--acc);font-size:14px}
+.typing:after{content:"▍";color:var(--acc);animation:blink .8s steps(1) infinite}
+.dots i{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:var(--acc);animation:jump 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes jump{30%{transform:translateY(-6px)}}
+.bar{display:flex;align-items:center;padding:12px 14px 30px}
+#q{flex:1;min-width:0;border-radius:30px;padding:14px 18px;margin-right:10px}
+#send{width:50px;height:50px;border-radius:50%;background:var(--acc);border:0;color:#1e150f;padding:13px}
+#send:disabled{opacity:.5}
+#shade{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.5);display:none;z-index:1}
+aside{position:fixed;top:0;bottom:0;left:0;z-index:2;width:50%;min-width:250px;background:var(--card);border-right:1px solid var(--line);padding:14px;overflow-y:auto;transform:translateX(-105%);transition:transform .3s}
+aside>*{display:block;width:100%;margin-bottom:10px}
+.open aside{transform:none}.open #shade{display:block}
+label{font-size:14px}label select,label input[type=password]{display:block;width:100%;margin-top:4px}
+.item{display:flex;margin-bottom:6px}
+.item button:first-child{flex:1;min-width:0;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:6px}
+.item.active button:first-child{border:2px solid var(--acc)}
 </style>
 </head>
-<body>
-<div class="card">
-  <div class="top">
-    <button id="menuBtn" type="button" aria-label="Меню"><span></span><span></span><span></span></button>
-    <span class="dot"></span>
-    <span>Koka Ai · онлайн</span>
+<body class="dark">
+<div class="app">
+  <header><button type="button" id="menu" aria-label="Меню">☰</button><span class="dot"></span>Koka Ai · онлайн</header>
+  <div id="chat"></div>
+  <div class="bar">
+    <input id="q" placeholder="Спросите что угодно..." autocomplete="off">
+    <button type="button" id="send" aria-label="Отправить"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 3 3 10l7 4 4 7z M10 14 21 3"/></svg></button>
   </div>
-  <main id="chat"></main>
-  <form class="bar" id="form">
-    <input id="inp" type="text" placeholder="Спросите что угодно..." autocomplete="off">
-    <button id="send" type="submit" aria-label="Отправить">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-    </button>
-  </form>
-  <div id="overlay"></div>
-  <aside id="drawer">
-    <div class="d-head"><span>Меню</span><button id="closeDrawer" class="d-close" type="button" aria-label="Закрыть">×</button></div>
-    <button id="setToggle" class="d-btn" type="button"><span>Настройки</span><span>▾</span></button>
-    <div id="setPanel" class="panel">
-      <div class="row"><span>Тема</span><div class="seg"><button id="thDark" class="chip" type="button">Тёмная</button><button id="thLight" class="chip" type="button">Светлая</button></div></div>
-      <button id="talkToggle" class="d-btn" type="button"><span>Разговор</span><span id="talkLabel">Вежливо</span></button>
-      <div id="talkPanel" class="panel"><div class="seg"><button id="tonePolite" class="chip" type="button">Вежливо</button><button id="toneRude" class="chip" type="button">Не вежливо</button></div></div>
-    </div>
-    <button id="clearBtn" class="d-btn" type="button"><span>Очистить чат</span></button>
-    <div class="h-title">История чата</div>
-    <div id="histList"></div>
-  </aside>
 </div>
+<div id="shade"></div>
+<aside>
+  <button type="button" id="close">✕ Закрыть</button>
+  <button type="button" id="new">＋ Новый чат</button>
+  <b>История чатов</b>
+  <div id="list"></div>
+  <b>Настройки</b>
+  <label>Тема<select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
+  <label>Скорость печати<select id="speed"><option value="40">Медленно</option><option value="18">Обычно</option><option value="0">Мгновенно</option></select></label>
+  <label>Разговор<select id="tone"><option value="polite">Вежливо</option><option value="rude">Не вежливо</option></select></label>
+  <button type="button" id="clear">Удалить всю историю</button>
+</aside>
 <script>
-var chat = document.getElementById("chat");
-var form = document.getElementById("form");
-var inp = document.getElementById("inp");
-var btn = document.getElementById("send");
-var menuBtn = document.getElementById("menuBtn");
-var closeDrawer = document.getElementById("closeDrawer");
-var overlay = document.getElementById("overlay");
-var drawer = document.getElementById("drawer");
-var setToggle = document.getElementById("setToggle");
-var setPanel = document.getElementById("setPanel");
-var thDark = document.getElementById("thDark");
-var thLight = document.getElementById("thLight");
-var talkToggle = document.getElementById("talkToggle");
-var talkPanel = document.getElementById("talkPanel");
-var talkLabel = document.getElementById("talkLabel");
-var tonePolite = document.getElementById("tonePolite");
-var toneRude = document.getElementById("toneRude");
-var clearBtn = document.getElementById("clearBtn");
-var histList = document.getElementById("histList");
+// Бесплатный адрес для разговора, без ключа
+var CHAT_URL = "https://text.pollinations.ai/openai";
+// Бесплатные адреса поиска. Ключи для них не нужны
+var WIKI_URL = "https://ru.wikipedia.org/w/api.php";
+var DDG_URL = "https://api.duckduckgo.com/";
+function $(id) { return document.getElementById(id); }
+function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-var WIKI = "https://" + "ru." + "wikipedia.org" + "/w/api.php";
-var WDATA = "https://" + "www." + "wikidata.org" + "/w/api.php";
-var STORE_KEY = "koka_ai_state_v2";
-var state = { theme: "dark", tone: "polite", history: new Array(), current: new Array(), currentId: null };
+var chats = load("koka_chats", []);
+var cfg = Object.assign({ theme: "dark", speed: "18", tone: "polite" }, load("koka_cfg", {}));
+var current = chats[0] || null;
+var busy = false, sure = false;
 
-function loadState() {
-  try {
-    var raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return;
-    var s = JSON.parse(raw);
-    if (s.theme === "light" || s.theme === "dark") state.theme = s.theme;
-    if (s.tone === "polite" || s.tone === "rude") state.tone = s.tone;
-    if (Array.isArray(s.history)) state.history = s.history.slice(0, 20);
-    if (Array.isArray(s.current)) state.current = s.current;
-    if (s.currentId) state.currentId = s.currentId;
-  } catch (e) {}
+["theme", "speed", "tone"].forEach(function (id) {
+  var el = $(id), prop = el.type === "checkbox" ? "checked" : "value";
+  el[prop] = cfg[id];
+  el.onchange = el.oninput = function () { cfg[id] = el[prop]; save("koka_cfg", cfg); theme(); };
+});
+function theme() { document.body.classList.toggle("dark", cfg.theme === "dark"); }
+function drawer(open) { document.body.classList.toggle("open", open); }
+
+$("menu").onclick = function () { drawer(true); };
+$("close").onclick = $("shade").onclick = function () { drawer(false); };
+$("new").onclick = function () { current = null; render(); drawer(false); };
+$("clear").onclick = function () {
+  if (sure) { chats = []; current = null; save("koka_chats", chats); render(); }
+  sure = !sure;
+  this.textContent = sure ? "Нажми ещё раз, чтобы удалить" : "Удалить всю историю";
+};
+
+function down() { $("chat").scrollTop = $("chat").scrollHeight; }
+function addLinks(el, links) {
+  (links || []).forEach(function (l) {
+    var a = document.createElement("a");
+    a.href = l.url; a.textContent = "🔗 " + l.title; a.target = "_blank"; a.rel = "noopener";
+    el.appendChild(a);
+  });
+}
+function bubble(role, text, links) {
+  var el = document.createElement("div");
+  el.className = "msg " + role;
+  el.textContent = text;
+  addLinks(el, links);
+  $("chat").appendChild(el);
+  down();
+  return el;
+}
+function button(text, action) {
+  var b = document.createElement("button");
+  b.type = "button"; b.textContent = text; b.onclick = action;
+  return b;
+}
+function render() {
+  $("chat").innerHTML = "";
+  if (!current) bubble("bot", pick("Привет! Напиши вопрос, и я найду краткий ответ.", "Ну чё, пиши уже свой вопрос, раз пришёл."));
+  else current.messages.forEach(function (m) { bubble(m.role, m.text, m.links); });
+  $("list").innerHTML = "";
+  chats.forEach(function (c) {
+    var row = document.createElement("div");
+    row.className = "item" + (c === current ? " active" : "");
+    row.appendChild(button(c.title, function () { current = c; render(); drawer(false); }));
+    row.appendChild(button("🗑", function () {
+      chats = chats.filter(function (x) { return x !== c; });
+      if (current === c) current = null;
+      save("koka_chats", chats); render();
+    }));
+    $("list").appendChild(row);
+  });
 }
 
-function saveState() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+async function wiki(query) {
+  var p = new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrsearch: query, gsrlimit: 3, prop: "extracts|info", exintro: 1, explaintext: 1, exlimit: 3, inprop: "url" });
+  var data = await (await fetch(WIKI_URL + "?" + p)).json();
+  var pages = data.query ? Object.values(data.query.pages) : [];
+  return pages.sort(function (a, b) { return a.index - b.index; })
+    .map(function (x) { return { title: x.title, url: x.fullurl, text: (x.extract || "").slice(0, 1500) }; });
 }
 
-function pick(p, r) {
-  return state.tone === "polite" ? p : r;
+// DuckDuckGo: ключ не нужен
+async function duck(query) {
+  var p = new URLSearchParams({ q: query, format: "json", no_html: 1, skip_disambig: 1, kl: "ru-ru" });
+  var d = await (await fetch(DDG_URL + "?" + p)).json();
+  var text = d.AbstractText || d.Answer || d.Definition || "";
+  if (typeof text !== "string" || !text) return [];
+  var url = d.AbstractURL || d.DefinitionURL || "https://duckduckgo.com/?q=" + encodeURIComponent(query);
+  return [{ title: "DuckDuckGo: " + (d.Heading || query), url: url, text: text.slice(0, 1500) }];
 }
 
-function greetingText() {
-  return pick(
-    "Привет! Напиши вопрос, и я найду краткий ответ.",
-    "Ну чё, пиши уже свой вопрос, раз пришёл."
-  );
-}
+// Как отвечал прежний KokaAi: готовые факты, калькулятор, энциклопедии. Остальное — болтовня
+var WDATA_URL = "https://www.wikidata.org/w/api.php";
+var FACTS = [
+  [/сколько лет земл|возраст земл/, "Земле около 4,54 миллиарда лет."],
+  [/сколько лет солнц|возраст солнц/, "Солнцу около 4,6 миллиарда лет."],
+  [/сколько лет лун|возраст лун/, "Луне около 4,51 миллиарда лет."],
+  [/сколько лет вселен|возраст вселен/, "Возраст Вселенной — около 13,8 миллиарда лет."],
+  [/скорость света/, "Скорость света в вакууме — 299 792 458 м/с."],
+  [/расстояние до солнц/, "До Солнца около 149,6 миллиона километров."],
+  [/расстояние до лун/, "До Луны около 384 400 километров."]
+];
+var SEARCH = /(найди|поищи|загугли|кто так|кто тако|что такое|что значит|кто (написал|придумал|изобр|открыл|основал)|когда |где наход|сколько (лет|жител|стоит)|столиц|расскажи (про|об|о ))/;
+var SMALL = /(^| )(я|ты|тебя|тебе|мне|меня|мы|как|спасибо|спс|пока|привет|эх|ах|ок|окей|да|нет|ага|норм|ладно|круто|хаха|лол|хочу|давай)( |$)/;
 
-function applyPrefs() {
-  document.body.className = state.theme === "light" ? "light" : "";
-  thDark.className = "chip" + (state.theme === "dark" ? " active" : "");
-  thLight.className = "chip" + (state.theme === "light" ? " active" : "");
-  var polite = state.tone === "polite";
-  talkLabel.textContent = polite ? "Вежливо" : "Не вежливо";
-  tonePolite.className = "chip" + (polite ? " active" : "");
-  toneRude.className = "chip" + (!polite ? " active" : "");
-}
+function pick(polite, rude) { return cfg.tone === "rude" ? rude : polite; }
+function cut(text) { return text.length > 500 ? text.slice(0, 500).trim() + "..." : text; }
 
-function openMenu(show) {
-  drawer.className = show ? "open" : "";
-  overlay.className = show ? "open" : "";
-  if (show) renderHistory();
-}
-
-function renderHistory() {
-  histList.innerHTML = "";
-  if (!state.history.length) {
-    var emp = document.createElement("div");
-    emp.className = "h-empty";
-    emp.textContent = "Пока пусто";
-    histList.appendChild(emp);
-    return;
+function calc(raw) {
+  var s = raw.toLowerCase().replace(/^(сколько будет|посчитай|вычисли|реши|чему равно)\s+/, "")
+    .replace(/,/g, ".").replace(/(\d)\s*[xх×⋅]\s*(\d)/g, "$1*$2").replace(/÷|:/g, "/").replace(/−|—|–/g, "-")
+    .replace(/%\s*от\s*/g, "% * ").replace(/(\d+(?:\.\d+)?)\s*%/g, "($1/100)")
+    .replace(/разделить на|поделить на|делить на/g, "/").replace(/умножить на|на/g, "*")
+    .replace(/плюс|прибавить/g, "+").replace(/минус|отнять/g, "-").replace(/в степени/g, "^").replace(/[=?\s]+$/, "").trim();
+  if (!/\d/.test(s) || !/[+\-*\/^]/.test(s) || !/^[0-9+\-*\/^().\s]+$/.test(s)) return null;
+  var tok = s.match(/\d+(\.\d+)?|[+\-*\/^()]/g), i = 0;
+  function E() { var v = T(); while (tok[i] === "+" || tok[i] === "-") v = tok[i++] === "+" ? v + T() : v - T(); return v; }
+  function T() { var v = P(); while (tok[i] === "*" || tok[i] === "/") v = tok[i++] === "*" ? v * P() : v / P(); return v; }
+  function P() { var v = A(); if (tok[i] === "^") { i++; v = Math.pow(v, P()); } return v; }
+  function A() {
+    if (tok[i] === "-") { i++; return -A(); }
+    if (tok[i] === "(") { i++; var v = E(); return tok[i++] === ")" ? v : NaN; }
+    return Number(tok[i++]);
   }
-  state.history.forEach(function (item) {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "h-item";
-var pages = d2 && d2.query && d2.query.pages ? Object.values(d2.query.pages) : new Array();
-var first = pages.at(0);
-var t = first && first.extract ? first.extract.trim() : "";
-return t ? h.title + "\n\n" + (t.length > 500 ? t.slice(0, 500).trim() + "..." : t) : null;
-});
-}).catch(function () { return null; }).then(function (w) {
-if (w) return w;
-var p3 = new URLSearchParams({ action: "wbsearchentities", language: "ru", uselang: "ru", limit: "2", format: "json", origin: "*", search: topic });
-return getJson(WDATA + "?" + p3.toString()).then(function (d) {
-var l = d && Array.isArray(d.search) ? d.search : new Array();
-return l.length ? l.map(function (x) { return (x.label || topic) + (x.description ? " — " + x.description : ""); }).join("\n") : null;
-}).catch(function () { return null; });
-});
+  var r = E();
+  if (i !== tok.length || isNaN(r)) return null;
+  return isFinite(r) ? s + " = " + Number(r.toFixed(8)) : "На ноль делить нельзя.";
 }
-function reply(raw) {
-var t = raw.toLowerCase().trim();
-for (var i = 0; i < FACTS.length; i++) {
-var f = FACTS.at(i);
-if (f && f.re.test(t)) {
-return Promise.resolve(typeof f.ans === "function" ? f.ans() : f.ans);
+
+async function lookup(query) {
+  var none = function () { return []; };
+  var w = await wiki(query).catch(none);
+  if (w.length && w[0].text) return { text: w[0].title + "\n\n" + cut(w[0].text), links: [{ title: w[0].title, url: w[0].url }] };
+  var d = await duck(query).catch(none);
+  if (d.length) return { text: cut(d[0].text), links: [{ title: d[0].title, url: d[0].url }] };
+  try {
+    var p = new URLSearchParams({ action: "wbsearchentities", language: "ru", uselang: "ru", limit: 2, format: "json", origin: "*", search: query });
+    var list = (await (await fetch(WDATA_URL + "?" + p)).json()).search || [];
+    if (list.length) return { text: list.map(function (x) { return x.label + (x.description ? " — " + x.description : ""); }).join("\n") };
+  } catch (e) {}
+  return null;
 }
+
+async function talk(messages) {
+  var system = "Ты Koka Ai, собеседник. Болтай живо, на языке пользователя, без Markdown. Если не знаешь, так и скажи." + pick(" Будь вежливым и добрым.", " Отвечай дерзко и с сарказмом, но без мата и оскорблений.");
+  var body = { model: "openai-fast", messages: [{ role: "system", content: system }].concat(messages.slice(-12).map(function (m) { return { role: m.role === "user" ? "user" : "assistant", content: m.text }; })) };
+  var res = await fetch(CHAT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok) return null;
+  var c = ((await res.json()).choices || [])[0];
+  return c && c.message && c.message.content ? { text: c.message.content } : null;
 }
-var m = calc(raw);
-if (m !== null) return Promise.resolve(m);
-var topic = t
-.replace(/[?!.,]+/g, " ")
-.replace(/\s+/g, " ")
-.replace(/^сколько лет\s+/, "возраст ")
-.replace(/^(что такое|кто такой|кто такая|кто такие|расскажи про|расскажи о|найди|поищи|что значит|где находится)\s+/, "")
-.trim();
-if (!topic) return Promise.resolve(pick("Напиши вопрос или тему.", "Хоть пару слов напиши, телепатов нет."));
-return askNet(topic).then(function (r) {
-return r || pick(
-"По запросу «" + topic + "» ответ не загрузился. Попробуй 1–2 слова или пример.",
-"Ничего путного по «" + topic + "» не вытащил. Пиши короче — 1–2 слова."
-);
-});
+
+async function ask(messages) {
+  var raw = messages[messages.length - 1].text;
+  var t = raw.toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
+  if (/^(привет|здравствуй|здравствуйте|хай|салют|ку)$/.test(t)) return { text: pick("Привет! Напиши вопрос, или давай просто поболтаем.", "Ну привет. Чё хотел?") };
+  if (/^(как дела|как ты)$/.test(t)) return { text: pick("Отлично, работаю в штатном режиме. А у тебя как?", "Нормально. Давай уже по делу.") };
+  for (var i = 0; i < FACTS.length; i++) if (FACTS[i][0].test(t)) return { text: FACTS[i][1] };
+  var sum = calc(raw);
+  if (sum !== null) return { text: sum };
+  var topic = t.replace(/^сколько лет /, "возраст ").replace(/^(что такое|кто такой|кто такая|кто такие|расскажи про|расскажи об|расскажи о|найди|поищи|загугли|что значит|где находится) /, "");
+  if (SEARCH.test(t) || (t.length > 2 && t.split(" ").length <= 3 && !SMALL.test(t))) {
+    var found = await lookup(topic);
+    if (found) return found;
+  }
+  return (await talk(messages)) || { text: pick("Поболтать сейчас не получается, бесплатный чат занят. Подожди минуту, а на вопросы по фактам и примеры отвечу сразу.", "Чат занят, подожди минуту. По делу спрашивай, отвечу.") };
 }
-menuBtn.onclick = function () { openMenu(true); };
-closeDrawer.onclick = function () { openMenu(false); };
-overlay.onclick = function () { openMenu(false); };
-setToggle.onclick = function () { setPanel.classList.toggle("open"); };
-talkToggle.onclick = function () { talkPanel.classList.toggle("open"); };
-thDark.onclick = function () { state.theme = "dark"; applyPrefs(); saveState(); };
-thLight.onclick = function () { state.theme = "light"; applyPrefs(); saveState(); };
-tonePolite.onclick = function () { state.tone = "polite"; applyPrefs(); saveState(); };
-toneRude.onclick = function () { state.tone = "rude"; applyPrefs(); saveState(); };
-clearBtn.onclick = function () {
-archiveCurrent();
-state.currentId = null;
-state.current = new Array({ r: "bot", t: greetingText() });
-renderChat();
-renderHistory();
-saveState();
-openMenu(false);
-};
-form.onsubmit = function (e) {
-e.preventDefault();
-var txt = inp.value.trim();
-if (!txt) return;
-addDom(txt, "user");
-state.current.push({ r: "user", t: txt });
-archiveCurrent();
-saveState();
-inp.value = "";
-btn.disabled = true;
-var w = waitMsg();
-setTimeout(function () {
-reply(txt).then(function (a) {
-w.textContent = a;
-state.current.push({ r: "bot", t: a });
-archiveCurrent();
-saveState();
-chat.scrollTop = chat.scrollHeight;
-btn.disabled = false;
-});
-}, 250);
-};
-loadState();
-applyPrefs();
-renderChat();
-  </script>
-</div>
+
+async function type(el, text, links) {
+  el.textContent = "";
+  el.classList.add("typing");
+  var delay = Number(cfg.speed);
+  for (var i = 2; delay && i < text.length && el.parentNode; i += 2) {
+    el.textContent = text.slice(0, i);
+    down();
+    await new Promise(function (r) { setTimeout(r, delay); });
+  }
+  el.textContent = text;
+  el.classList.remove("typing");
+  addLinks(el, links);
+  down();
+}
+
+async function send() {
+  var text = $("q").value.trim();
+  if (!text || busy) return;
+  busy = $("send").disabled = true;
+  $("q").value = "";
+  if (!current) { current = { title: text.slice(0, 40), messages: [] }; chats.unshift(current); }
+  var chat = current;
+  chat.messages.push({ role: "user", text: text });
+  save("koka_chats", chats);
+  render();
+  var el = bubble("bot", "");
+  el.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
+  try {
+    var answer = await ask(chat.messages);
+    chat.messages.push({ role: "bot", text: answer.text, links: answer.links });
+    save("koka_chats", chats);
+    if (el.parentNode) await type(el, answer.text, answer.links);
+    else if (current === chat) render();
+  } catch (e) {
+    chat.messages.pop();
+    save("koka_chats", chats);
+    el.textContent = /fetch/i.test(e.message) ? "Нет выхода в интернет. Открой Koka Ai в приложении (APK) или в Chrome, а не в окне просмотра файла." : "Ошибка: " + e.message;
+    $("q").value = text;
+  }
+  busy = $("send").disabled = false;
+}
+$("send").onclick = send;
+$("q").onkeydown = function (e) { if (e.key === "Enter") send(); };
+
+theme();
+render();
+</script>
 </body>
 </html>
