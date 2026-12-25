@@ -303,6 +303,173 @@ async function lookup(query) {
   return null;
 }
 
+// ===== Погода: Open-Meteo + геолокация =====
+var WEATHER_RE = /(погод[аеуы]|прогноз\s+погоды|сколько\s+градусов|температура\s+на\s+улице|что\s+с\s+погодой|на\s+улице\s+(?:холодно|тепло|дождь|снег|мороз))/i;
+var WEATHER_DEF_RE = /^(что такое|что значит|что означает|расскажи про|расскажи о|расскажи об)\s+погод/i;
+var WMO_CODES = {
+  0: "Ясно ☀️",
+  1: "Преимущественно ясно 🌤",
+  2: "Переменная облачность ⛅",
+  3: "Пасмурно ☁️",
+  45: "Туман 🌫",
+  48: "Туман с изморозью 🌫",
+  51: "Слабая морось 🌦",
+  53: "Морось 🌦",
+  55: "Сильная морось 🌦",
+  56: "Ледяная морось 🌧",
+  57: "Сильная ледяная морось 🌧",
+  61: "Небольшой дождь 🌧",
+  63: "Дождь 🌧",
+  65: "Сильный дождь 🌧",
+  66: "Ледяной дождь 🌧",
+  67: "Сильный ледяной дождь 🌧",
+  71: "Небольшой снег 🌨",
+  73: "Снег 🌨",
+  75: "Сильный снег ❄️",
+  77: "Снежные зёрна 🌨",
+  80: "Небольшой ливень 🌦",
+  81: "Ливень 🌧",
+  82: "Сильный ливень ⛈",
+  85: "Небольшой снегопад 🌨",
+  86: "Сильный снегопад 🌨",
+  95: "Гроза ⛈",
+  96: "Гроза с небольшим градом ⛈",
+  99: "Гроза с сильным градом ⛈"
+};
+var CITY_ALIASES = {
+  "питер": "Санкт-Петербург", "спб": "Санкт-Петербург", "мск": "Москва",
+  "екб": "Екатеринбург", "нск": "Новосибирск", "кзн": "Казань", "нн": "Нижний Новгород"
+};
+
+function weatherDesc(code) { return WMO_CODES[code] || "Погода без описания"; }
+
+function getGeo() {
+  return new Promise(function (resolve, reject) {
+    if (!navigator.geolocation) {
+      reject({ code: 0, message: "Геолокация не поддерживается" });
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      function (pos) { resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }); },
+      function (err) { reject(err); },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+    );
+  });
+}
+
+function extractWeatherCity(text) {
+  var stop = /^(сегодня|сейчас|завтра|на|днем|утром|вечером|ночью|пожалуйста|бро|брат|друг|чел)$/i;
+  var m = text.match(/(?:погод[аеуы]|прогноз\s+погоды|температура|сколько\s+градусов|что\s+с\s+погодой)[^а-яёa-z0-9]*(?:в|во|для)\s+([а-яёa-z\-]+(?:\s+[а-яёa-z\-]+)?)/i);
+  if (!m) m = text.match(/(?:в|во)\s+([а-яёa-z\-]+(?:\s+[а-яёa-z\-]+)?)\s+(?:погод[аеуы]|прогноз|температура|сколько\s+градусов)/i);
+  if (!m) return "";
+  var parts = m[1].trim().split(/\s+/);
+  while (parts.length > 1 && stop.test(parts[parts.length - 1])) parts.pop();
+  return parts.join(" ");
+}
+
+function cityCandidates(name) {
+  var n = name.trim();
+  var list = [n];
+  var alias = CITY_ALIASES[n.toLowerCase()];
+  if (alias) list.unshift(alias);
+  if (/[еиыу]$/i.test(n)) {
+    list.push(n.slice(0, -1) + "а");
+    list.push(n.slice(0, -1) + "я");
+  }
+  if (/[ое]м$/i.test(n)) list.push(n.slice(0, -2));
+  if (/[ое]й$/i.test(n)) list.push(n.slice(0, -2) + "а");
+  if (/и$/i.test(n)) list.push(n.slice(0, -1) + "ь");
+  if (/е$/i.test(n)) list.push(n.slice(0, -1));
+  return list.filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+}
+
+async function geocodeCity(name) {
+  var cands = cityCandidates(name);
+  for (var i = 0; i < cands.length; i++) {
+    try {
+      var res = await fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(cands[i]) + "&count=1&language=ru&format=json");
+      var d = await res.json();
+      if (d.results && d.results.length) {
+        var r = d.results[0];
+        return { lat: r.latitude, lon: r.longitude, name: r.name + (r.admin1 ? ", " + r.admin1 : "") };
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function reverseGeo(lat, lon) {
+  try {
+    var res = await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat + "&longitude=" + lon + "&localityLanguage=ru");
+    var d = await res.json();
+    return d.city || d.locality || d.principalSubdivision || "";
+  } catch (e) { return ""; }
+}
+
+async function fetchWeather(lat, lon) {
+  var url = "https://api.open-meteo.com/v1/forecast?latitude=" + encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) +
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
+    "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1";
+  var res = await fetch(url);
+  if (!res.ok) throw new Error("weather " + res.status);
+  return await res.json();
+}
+
+function formatWeather(w, place) {
+  var cur = w.current, day = w.daily;
+  var t = Math.round(cur.temperature_2m);
+  var feels = Math.round(cur.apparent_temperature);
+  var wind = Math.round(cur.wind_speed_10m * 10) / 10;
+  var hum = cur.relative_humidity_2m;
+  var tmax = Math.round(day.temperature_2m_max[0]);
+  var tmin = Math.round(day.temperature_2m_min[0]);
+  var sgn = function (x) { return (x > 0 ? "+" : "") + x; };
+  var where = place ? " в " + place : "";
+  return "Погода сейчас" + where + ":\n" +
+    weatherDesc(cur.weather_code) + "\n" +
+    "🌡 Температура: " + sgn(t) + "°C (ощущается как " + sgn(feels) + "°C)\n" +
+    "💧 Влажность: " + hum + "%\n" +
+    "💨 Ветер: " + wind + " м/с\n" +
+    "📊 Сегодня: от " + sgn(tmin) + "°C до " + sgn(tmax) + "°C";
+}
+
+async function weatherAnswer(raw, searchBase) {
+  if (!WEATHER_RE.test(searchBase) || WEATHER_DEF_RE.test(searchBase)) return null;
+  var city = extractWeatherCity(searchBase);
+  if (city) {
+    var geo = await geocodeCity(city);
+    if (!geo) {
+      return { text: pick(
+        "Не нашёл город «" + city + "». Проверь название или напиши проще, например: «погода в Москве».",
+        "Город «" + city + "» не нашёл. Напиши нормально, например: «погода в Москве»."
+      ) };
+    }
+    try {
+      var w = await fetchWeather(geo.lat, geo.lon);
+      return { text: formatWeather(w, geo.name) };
+    } catch (e) {
+      return { text: "Не получилось получить погоду для «" + city + "». Попробуй ещё раз чуть позже." };
+    }
+  }
+  try {
+    var pos = await getGeo();
+    var place = await reverseGeo(pos.lat, pos.lon);
+    var w2 = await fetchWeather(pos.lat, pos.lon);
+    return { text: formatWeather(w2, place) };
+  } catch (err) {
+    if (err && err.code === 1) {
+      return { text: pick(
+        "Чтобы узнать погоду по твоему местоположению, нужно разрешить доступ к геолокации. Разреши его в настройках браузера или телефона и спроси ещё раз. Или напиши город, например: «погода в Москве».",
+        "Ты не дал доступ к геолокации. Разреши местоположение или напиши город: «погода в Москве»."
+      ) };
+    }
+    return { text: pick(
+      "Не получилось определить местоположение. Напиши город, например: «погода в Москве».",
+      "Местоположение не определяется. Напиши город: «погода в Москве»."
+    ) };
+  }
+}
+
 async function talk(messages) {
   var system = "Ты Koka Ai, собеседник. Болтай живо, на языке пользователя, без Markdown. Если не знаешь, так и скажи." + pick(" Будь вежливым и добрым.", " Отвечай дерзко и с сарказмом, но без мата и оскорблений.");
   var body = { model: "openai-fast", messages: [{ role: "system", content: system }].concat(messages.slice(-12).map(function (m) { return { role: m.role === "user" ? "user" : "assistant", content: m.text }; })) };
@@ -398,6 +565,10 @@ async function ask(messages) {
   var normalized = normalizeSlang(t);
   var cleanT = stripGreetings(normalized);
   var searchBase = cleanT || normalized;
+
+  // 9. Погода (по геолокации или по названию города)
+  var wAns = await weatherAnswer(raw, searchBase);
+  if (wAns) return wAns;
 
   for (var i = 0; i < FACTS.length; i++) if (FACTS[i][0].test(searchBase)) return { text: FACTS[i][1] };
   var sum = calc(raw);
