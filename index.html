@@ -234,6 +234,38 @@ var FAREWELL = /^(пока|покеда|бай|бб|бывай|давай|дав
 var THANKS = /^(спасибо|спс|пасиб|пасибо|благодарю|сенкс|сенькью|от\s+души)(\s+(бро|брат|друг|большое|огромное|за\s+помощь|за\s+ответ)?)*$/;
 var SHORT_SLANG_REPLY = /^(ок|окей|оки|оке|норм|нормально|ладно|ясно|понятно|пон|ага|угу|да|нет|неа|круто|ауф|топ|имба|класс|супер|огонь|база|жиза|лол|кек|ахах|ахаха|хаха|хахаха|рофл|ор|ору|кринж|хз|го|погнали|давай)$/;
 
+// ===== ФИЛЬТР 18+ / NSFW =====
+var NSFW_STRONG = /(секс|секса|сексу|сексом|сексе|сексуальн|порн|порнух|эротик|эротич|интим|интима|интимн|18\s*\+|нсфв|nsfw|полов(ой|ые|ых|ым|ом)\s+(акт|орган|органы|органов|сношен|связ|жизнь)|половое\s+сношение|совокуплен|коитус|соитие|пенетрац|копуляц|мастурбац|мастурбир|онанизм|дрочк|дрочить|подрочить|оргазм|сперм|эякуляц|эрекц|стояк|минет|миньет|кунилингус|куннилингус|анилингус|анальн(ый|ого|ом)\s+секс|оральн(ый|ого|ом)\s+секс|группов(ой|ого|ом)\s+секс|виртуальн(ый|ого|ом)\s+секс|секс-игрушк|фаллоимитатор|хентай|бдсм|бдсм|фетиш|разврат|пошл(ое|ые|ых|ость)|генитал|пенис|вагин|влагалищ|вульв|клитор|мошонк|яичк|простат|анус|анальн(ое|ая|ый)\s+отверстие|хуй|хуя|хуем|хуи|хуёв|хуев|пизд|ебал|ебать|ебля|ебут|ебу|еби|трахать|трахаться|оттрахать|трахн|сос(ать|ать)\s+(член|хуй)|соси\s+(член|хуй)|сосал|сиськ|сисек|титьк|буфер(а|ов)|жоп(а|ы|е|у|ой)|попк(а|и|е)|письк|писю|писечк|манда|манды|елда|хер\s+(большой|стояч)|членосос|спермоотдач|секстант|порево|порно|порнография|sex|porn|pussy|dick|fuck|blowjob|handjob|cunnilingus|orgasm|masturbat|penis|vagina|cumshot|nsfw|nudes|nude|erotic|hentai|bdsm)/i;
+
+var NSFW_CONTEXT = [
+  /\b(член|члена|члену|членом|члене)\b/i,
+  /\b(грудь|груди|грудью|сосок|соски|сосков|яйца|яиц|матка|матки|задница|попа|попы|попой)\b/i
+];
+
+function isNSFW(text) {
+  if (!text) return false;
+  var s = String(text).toLowerCase().replace(/ё/g, "е");
+  if (NSFW_STRONG.test(s)) return true;
+
+  // "член" — блокируем, если это не член семьи / предложения / клуба / правительства и т.п.
+  if (/\b(член|члена|члену|членом|члене)\b/i.test(s)) {
+    var harmless = /(член\s+(семьи|предложени|клуб|команд|правительств|парламент|совет|союз|обществ|групп|коллектив|фракц|организац|комитет|комисс|суд|жюри|редколлег|профсоюз|правлени)|членов\s+(семьи|предложени|клуб|команд|правительств|парламент|совет|союз|обществ|групп|коллектив|фракц|организац|комитет|комисс|суд|жюри)|член-корреспондент|член\s+кпсс|член\s+оон|член\s+нато|член\s+ес)/i;
+    if (!harmless.test(s)) return true;
+  }
+
+  // "яйца", "грудь", "матка", "попа" — только если есть сексуальный контекст
+  if (/\b(яйца|яиц|грудь|груди|грудью|сосок|соски|матка|матки|задница|попа|попы|попой)\b/i.test(s)) {
+    var sexualCtx = /(секс|интим|эрот|порн|гол(ая|ый|ые)|раздета|трахат|оргазм|возбуд|анатом|орган|генитал|размер|больш|маленьк|стоит|болят|чешутся|фетиш|извращ|пошл|голые|сиськи|титьки|жопа)/i;
+    if (sexualCtx.test(s)) return true;
+  }
+
+  // Короткий вопрос из одного слова-органа/пошлости
+  var clean = s.replace(/[?!.,;:"'«»()]/g, " ").replace(/\s+/g, " ").trim();
+  if (/^(член|попа|грудь|яйца|сосок|матка|задница|писька|пися|жопа|хер)$/i.test(clean)) return true;
+
+  return false;
+}
+
 function pickRandom(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
@@ -298,7 +330,7 @@ async function lookup(query) {
   return null;
 }
 
-// ===== ЛОКАЛЬНАЯ БАЗА ГОРОДОВ (координаты без геокодера) =====
+// ===== ЛОКАЛЬНАЯ БАЗА ГОРОДОВ =====
 var CITY_DB = {
   "москва": { lat: 55.7558, lon: 37.6173, name: "Москва", en: "Moscow" },
   "самара": { lat: 53.1959, lon: 50.1002, name: "Самара", en: "Samara" },
@@ -409,7 +441,6 @@ function normalizeCityCase(raw) {
   if (CITY_DB[s] || CITY_ALIASES[s]) return CITY_ALIASES[s] || s;
 
   var words = s.split(/\s+/);
-  // Специальные составные
   if (s === "нижнем новгороде") return "нижний новгород";
   if (s === "великом новгороде") return "великий новгород";
   if (s === "ростове-на-дону" || s === "ростове на дону") return "ростов-на-дону";
@@ -455,7 +486,6 @@ function findCityLocal(name) {
   var alias = CITY_ALIASES[norm];
   if (alias && CITY_DB[alias]) return CITY_DB[alias];
 
-  // Если несколько слов — пробуем последнее/первое
   var parts = norm.split(/\s+/);
   if (parts.length > 1) {
     var last = normalizeCityCase(parts[parts.length - 1]);
@@ -466,7 +496,6 @@ function findCityLocal(name) {
   return null;
 }
 
-// ===== Сетевые запросы с таймаутом и CORS-прокси =====
 async function fetchTimeout(url, opts, ms) {
   ms = ms || 7000;
   if (typeof AbortController === "undefined") return fetch(url, opts);
@@ -484,7 +513,6 @@ async function fetchTimeout(url, opts, ms) {
 
 async function fetchJSON(url, timeout) {
   timeout = timeout || 7000;
-  // 1. Напрямую (Open-Meteo, Met.no, wttr.in, ipwho.is и др. поддерживают CORS)
   try {
     var res = await fetchTimeout(url, {}, timeout);
     if (res.ok) {
@@ -493,7 +521,6 @@ async function fetchJSON(url, timeout) {
     }
   } catch (e) {}
 
-  // 2. Через CORS-прокси
   var proxies = [
     "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
     "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url),
@@ -578,7 +605,6 @@ async function geocodeRemote(cityName) {
   var en = translit(norm);
   var queries = [norm, cityName.trim()];
   if (en && queries.indexOf(en) === -1) queries.push(en);
-  // Варианты падежей
   var words = norm.split(/\s+/);
   if (words.length === 1 && /(е|и|у|ы)$/.test(words[0])) {
     var b = words[0].slice(0, -1);
@@ -588,7 +614,6 @@ async function geocodeRemote(cityName) {
   for (var qi = 0; qi < queries.length; qi++) {
     var q = queries[qi];
     if (!q) continue;
-    // 1. Open-Meteo geocoding
     try {
       var d = await fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=1&language=ru&format=json", 5000);
       if (d && d.results && d.results.length) {
@@ -596,7 +621,6 @@ async function geocodeRemote(cityName) {
         return { lat: r.latitude, lon: r.longitude, name: r.name + (r.admin1 && r.admin1 !== r.name ? ", " + r.admin1 : "") };
       }
     } catch (e) {}
-    // 2. Nominatim
     try {
       var d2 = await fetchJSON("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&accept-language=ru&q=" + encodeURIComponent(q), 5000);
       if (Array.isArray(d2) && d2.length) {
@@ -607,7 +631,6 @@ async function geocodeRemote(cityName) {
         return { lat: parseFloat(r2.lat), lon: parseFloat(r2.lon), name: nm + (reg ? ", " + reg : "") };
       }
     } catch (e) {}
-    // 3. Photon
     try {
       var d3 = await fetchJSON("https://photon.komoot.io/api/?q=" + encodeURIComponent(q) + "&limit=1&lang=ru", 5000);
       if (d3 && d3.features && d3.features.length) {
@@ -716,20 +739,17 @@ function formatWttrWeather(d, place) {
 }
 
 async function getWeatherByCoords(lat, lon, place) {
-  // 1. Open-Meteo
   try {
     var w = await fetchJSON("https://api.open-meteo.com/v1/forecast?latitude=" + encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) +
       "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
       "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1", 7000);
     if (w && w.current && w.daily) return formatWeather(w, place);
   } catch (e) {}
-  // 2. Met.no
   try {
     var m = await fetchJSON("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon), 7000);
     var mf = formatMetNo(m, place);
     if (mf) return mf;
   } catch (e) {}
-  // 3. wttr.in
   try {
     var d = await fetchJSON("https://wttr.in/" + encodeURIComponent(lat + "," + lon) + "?format=j1&lang=ru", 7000);
     if (d && d.current_condition && d.current_condition.length) return formatWttrWeather(d, place);
@@ -763,9 +783,7 @@ async function weatherAnswer(raw, searchBase) {
   if (!WEATHER_RE.test(searchBase) || WEATHER_DEF_RE.test(searchBase)) return null;
   var city = extractWeatherCity(searchBase);
 
-  // Если указан город
   if (city) {
-    // 1. Локальная база (мгновенно, без сети)
     var local = findCityLocal(city);
     if (local) {
       var wt = await getWeatherByCoords(local.lat, local.lon, local.name);
@@ -773,14 +791,12 @@ async function weatherAnswer(raw, searchBase) {
       return { text: "Нашёл город " + local.name + " в базе, но не смог загрузить погоду. Проверь интернет." };
     }
 
-    // 2. Сетевой геокодер
     var geo = await geocodeRemote(city);
     if (geo) {
       var wt2 = await getWeatherByCoords(geo.lat, geo.lon, geo.name);
       if (wt2) return { text: wt2 };
     }
 
-    // 3. Прямой запрос погоды по названию (wttr.in)
     var direct = await getWeatherByCityName(city);
     if (direct) return { text: direct };
 
@@ -791,7 +807,6 @@ async function weatherAnswer(raw, searchBase) {
     ) };
   }
 
-  // Город не указан — геолокация / IP / резерв
   var loc = null, geoErr = null, note = "";
   try {
     loc = await getGeo();
@@ -811,7 +826,6 @@ async function weatherAnswer(raw, searchBase) {
     if (w) return { text: note + w };
   }
 
-  // Резерв: если всё заблокировано — показываем Москву, чтобы не было пустого ответа
   var fallback = CITY_DB["москва"];
   var wf = await getWeatherByCoords(fallback.lat, fallback.lon, "Москва (резерв)");
   if (wf) {
@@ -825,7 +839,9 @@ async function weatherAnswer(raw, searchBase) {
 }
 
 async function talk(messages) {
-  var system = "Ты Koka Ai, собеседник. Болтай живо, на языке пользователя, без Markdown. Если не знаешь, так и скажи." + pick(" Будь вежливым и добрым.", " Отвечай дерзко и с сарказмом, но без мата и оскорблений.");
+  var system = "Ты Koka Ai, собеседник. Болтай живо, на языке пользователя, без Markdown. Если не знаешь, так и скажи. " +
+    "Строго запрещено обсуждать темы 18+, секс, порнографию, половые органы и любой взрослый контент — вежливо или дерзко откажись и предложи другую тему." +
+    pick(" Будь вежливым и добрым.", " Отвечай дерзко и с сарказмом, но без мата и оскорблений.");
   var body = { model: "openai-fast", messages: [{ role: "system", content: system }].concat(messages.slice(-12).map(function (m) { return { role: m.role === "user" ? "user" : "assistant", content: m.text }; })) };
   var res = await fetch(CHAT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!res.ok) return null;
@@ -836,6 +852,16 @@ async function talk(messages) {
 async function ask(messages) {
   var raw = messages[messages.length - 1].text;
   var t = raw.toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
+
+  // 0. Фильтр 18+ / NSFW до всего остального (включая приветствия и поиск)
+  var normalizedForCheck = normalizeSlang(t);
+  var checkBase = stripGreetings(normalizedForCheck) || normalizedForCheck || t;
+  if (isNSFW(raw) || isNSFW(t) || isNSFW(checkBase)) {
+    return { text: pick(
+      "Я не обсуждаю темы 18+, половые органы и взрослый контент. Давай лучше поговорим о чём-нибудь другом 🙂",
+      "Я на такое не отвечаю. Завязывай с 18+ и спроси что-нибудь нормальное."
+    ) };
+  }
 
   var afterGreet = stripGreetings(t);
   if (GREET_WORDS.test(t) || (afterGreet === "" && t !== "")) {
