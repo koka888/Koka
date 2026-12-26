@@ -95,9 +95,7 @@ label select:focus,label input:focus{outline:none;border-color:var(--acc);box-sh
   <button type="button" id="clear">Удалить всю историю</button>
 </aside>
 <script>
-// Бесплатный адрес для разговора, без ключа
 var CHAT_URL = "https://text.pollinations.ai/openai";
-// Бесплатные адреса поиска. Ключи для них не нужны
 var WIKI_URL = "https://ru.wikipedia.org/w/api.php";
 var DDG_URL = "https://api.duckduckgo.com/";
 function $(id) { return document.getElementById(id); }
@@ -188,7 +186,6 @@ async function wiki(query) {
     .map(function (x) { return { title: x.title, url: x.fullurl, text: (x.extract || "").slice(0, 1500) }; });
 }
 
-// DuckDuckGo: ключ не нужен
 async function duck(query) {
   var p = new URLSearchParams({ q: query, format: "json", no_html: 1, skip_disambig: 1, kl: "ru-ru" });
   var d = await (await fetch(DDG_URL + "?" + p)).json();
@@ -198,7 +195,6 @@ async function duck(query) {
   return [{ title: "DuckDuckGo: " + (d.Heading || query), url: url, text: text.slice(0, 1500) }];
 }
 
-// Как отвечал прежний KokaAi: готовые факты, калькулятор, энциклопедии. Остальное — болтовня
 var WDATA_URL = "https://www.wikidata.org/w/api.php";
 var FACTS = [
   [/сколько лет земл|возраст земл/, "Земле около 4,54 миллиарда лет."],
@@ -212,7 +208,6 @@ var FACTS = [
 var SEARCH = /(найди|поищи|загугли|кто так|кто тако|что такое|что значит|кто (написал|придумал|изобр|открыл|основал)|когда |где наход|сколько (лет|жител|стоит)|столиц|расскажи (про|об|о ))/;
 var SMALL = /(^| )(я|ты|тебя|тебе|мне|меня|мы|как|спасибо|спс|пока|привет|дарова|даров|здарова|здаров|хай|йоу|ку|прив|салют|шалом|бро|брат|чел|эх|ах|ок|окей|да|нет|ага|норм|ладно|круто|хаха|лол|кек|рофл|кринж|краш|вайб|ауф|имба|топ|база|жиза|хз|го|погнали|хочу|давай)( |$)/;
 
-// Словарь молодежного сленга и приветствий
 var SLANG_MAP = {
   "дарова": "привет", "даров": "привет", "здарова": "привет", "здаров": "привет",
   "здрасте": "здравствуйте", "здрасьте": "здравствуйте", "хай": "привет", "хайй": "привет",
@@ -303,95 +298,327 @@ async function lookup(query) {
   return null;
 }
 
-// ===== Погода: Open-Meteo + геолокация =====
+// ===== ЛОКАЛЬНАЯ БАЗА ГОРОДОВ (координаты без геокодера) =====
+var CITY_DB = {
+  "москва": { lat: 55.7558, lon: 37.6173, name: "Москва", en: "Moscow" },
+  "самара": { lat: 53.1959, lon: 50.1002, name: "Самара", en: "Samara" },
+  "санкт-петербург": { lat: 59.9343, lon: 30.3351, name: "Санкт-Петербург", en: "Saint Petersburg" },
+  "питер": { lat: 59.9343, lon: 30.3351, name: "Санкт-Петербург", en: "Saint Petersburg" },
+  "спб": { lat: 59.9343, lon: 30.3351, name: "Санкт-Петербург", en: "Saint Petersburg" },
+  "казань": { lat: 55.7963, lon: 49.1088, name: "Казань", en: "Kazan" },
+  "новосибирск": { lat: 55.0084, lon: 82.9357, name: "Новосибирск", en: "Novosibirsk" },
+  "екатеринбург": { lat: 56.8389, lon: 60.6057, name: "Екатеринбург", en: "Yekaterinburg" },
+  "нижний новгород": { lat: 56.3269, lon: 44.0059, name: "Нижний Новгород", en: "Nizhny Novgorod" },
+  "челябинск": { lat: 55.1644, lon: 61.4368, name: "Челябинск", en: "Chelyabinsk" },
+  "краснодар": { lat: 45.0355, lon: 38.9753, name: "Краснодар", en: "Krasnodar" },
+  "ростов-на-дону": { lat: 47.2357, lon: 39.7015, name: "Ростов-на-Дону", en: "Rostov-on-Don" },
+  "ростов": { lat: 47.2357, lon: 39.7015, name: "Ростов-на-Дону", en: "Rostov-on-Don" },
+  "уфа": { lat: 54.7388, lon: 55.9721, name: "Уфа", en: "Ufa" },
+  "красноярск": { lat: 56.0153, lon: 92.8932, name: "Красноярск", en: "Krasnoyarsk" },
+  "воронеж": { lat: 51.6720, lon: 39.1843, name: "Воронеж", en: "Voronezh" },
+  "пермь": { lat: 58.0105, lon: 56.2502, name: "Пермь", en: "Perm" },
+  "волгоград": { lat: 48.7080, lon: 44.5133, name: "Волгоград", en: "Volgograd" },
+  "тольятти": { lat: 53.5303, lon: 49.3461, name: "Тольятти", en: "Tolyatti" },
+  "саратов": { lat: 51.5336, lon: 46.0343, name: "Саратов", en: "Saratov" },
+  "тюмень": { lat: 57.1522, lon: 65.5272, name: "Тюмень", en: "Tyumen" },
+  "ижевск": { lat: 56.8527, lon: 53.2045, name: "Ижевск", en: "Izhevsk" },
+  "барнаул": { lat: 53.3478, lon: 83.7798, name: "Барнаул", en: "Barnaul" },
+  "ульяновск": { lat: 54.3142, lon: 48.4031, name: "Ульяновск", en: "Ulyanovsk" },
+  "иркутск": { lat: 52.2871, lon: 104.3050, name: "Иркутск", en: "Irkutsk" },
+  "хабаровск": { lat: 48.4827, lon: 135.0838, name: "Хабаровск", en: "Khabarovsk" },
+  "ярославль": { lat: 57.6261, lon: 39.8845, name: "Ярославль", en: "Yaroslavl" },
+  "владивосток": { lat: 43.1155, lon: 131.8855, name: "Владивосток", en: "Vladivostok" },
+  "махачкала": { lat: 42.9764, lon: 47.5024, name: "Махачкала", en: "Makhachkala" },
+  "томск": { lat: 56.4846, lon: 84.9476, name: "Томск", en: "Tomsk" },
+  "оренбург": { lat: 51.7682, lon: 55.0969, name: "Оренбург", en: "Orenburg" },
+  "кемерово": { lat: 55.3547, lon: 86.0873, name: "Кемерово", en: "Kemerovo" },
+  "рязань": { lat: 54.6269, lon: 39.6916, name: "Рязань", en: "Ryazan" },
+  "астрахань": { lat: 46.3497, lon: 48.0408, name: "Астрахань", en: "Astrakhan" },
+  "пенза": { lat: 53.2007, lon: 45.0046, name: "Пенза", en: "Penza" },
+  "липецк": { lat: 52.6031, lon: 39.5708, name: "Липецк", en: "Lipetsk" },
+  "киров": { lat: 58.6035, lon: 49.6680, name: "Киров", en: "Kirov" },
+  "чебоксары": { lat: 56.1439, lon: 47.2489, name: "Чебоксары", en: "Cheboksary" },
+  "калининград": { lat: 54.7104, lon: 20.4522, name: "Калининград", en: "Kaliningrad" },
+  "курск": { lat: 51.7304, lon: 36.1926, name: "Курск", en: "Kursk" },
+  "сочи": { lat: 43.5855, lon: 39.7231, name: "Сочи", en: "Sochi" },
+  "ставрополь": { lat: 45.0428, lon: 41.9734, name: "Ставрополь", en: "Stavropol" },
+  "белгород": { lat: 50.5977, lon: 36.5858, name: "Белгород", en: "Belgorod" },
+  "архангельск": { lat: 64.5393, lon: 40.5182, name: "Архангельск", en: "Arkhangelsk" },
+  "владимир": { lat: 56.1290, lon: 40.4070, name: "Владимир", en: "Vladimir" },
+  "севастополь": { lat: 44.6166, lon: 33.5254, name: "Севастополь", en: "Sevastopol" },
+  "симферополь": { lat: 44.9521, lon: 34.1024, name: "Симферополь", en: "Simferopol" },
+  "мурманск": { lat: 68.9585, lon: 33.0827, name: "Мурманск", en: "Murmansk" },
+  "тверь": { lat: 56.8587, lon: 35.9176, name: "Тверь", en: "Tver" },
+  "магнитогорск": { lat: 53.4186, lon: 59.0472, name: "Магнитогорск", en: "Magnitogorsk" },
+  "сургут": { lat: 61.2540, lon: 73.3962, name: "Сургут", en: "Surgut" },
+  "владикавказ": { lat: 43.0367, lon: 44.6678, name: "Владикавказ", en: "Vladikavkaz" },
+  "тамбов": { lat: 52.7212, lon: 41.4523, name: "Тамбов", en: "Tambov" },
+  "петрозаводск": { lat: 61.7849, lon: 34.3469, name: "Петрозаводск", en: "Petrozavodsk" },
+  "кострома": { lat: 57.7665, lon: 40.9269, name: "Кострома", en: "Kostroma" },
+  "новороссийск": { lat: 44.7239, lon: 37.7686, name: "Новороссийск", en: "Novorossiysk" },
+  "йошкар-ола": { lat: 56.6388, lon: 47.8908, name: "Йошкар-Ола", en: "Yoshkar-Ola" },
+  "таганрог": { lat: 47.2362, lon: 38.8969, name: "Таганрог", en: "Taganrog" },
+  "сыктывкар": { lat: 61.6688, lon: 50.8364, name: "Сыктывкар", en: "Syktyvkar" },
+  "нальчик": { lat: 43.4981, lon: 43.6189, name: "Нальчик", en: "Nalchik" },
+  "нижний тагил": { lat: 57.9101, lon: 59.9813, name: "Нижний Тагил", en: "Nizhny Tagil" },
+  "орск": { lat: 51.2292, lon: 58.4753, name: "Орск", en: "Orsk" },
+  "братск": { lat: 56.1325, lon: 101.6144, name: "Братск", en: "Bratsk" },
+  "ангарск": { lat: 52.5406, lon: 103.8885, name: "Ангарск", en: "Angarsk" },
+  "благовещенск": { lat: 50.2906, lon: 127.5272, name: "Благовещенск", en: "Blagoveshchensk" },
+  "элиста": { lat: 46.3078, lon: 44.2558, name: "Элиста", en: "Elista" },
+  "великий новгород": { lat: 58.5215, lon: 31.2755, name: "Великий Новгород", en: "Veliky Novgorod" },
+  "псков": { lat: 57.8194, lon: 28.3318, name: "Псков", en: "Pskov" },
+  "смоленск": { lat: 54.7818, lon: 32.0401, name: "Смоленск", en: "Smolensk" },
+  "бийск": { lat: 52.5393, lon: 85.2072, name: "Бийск", en: "Biysk" },
+  "рыбинск": { lat: 58.0446, lon: 38.8424, name: "Рыбинск", en: "Rybinsk" },
+  "северодвинск": { lat: 64.5635, lon: 39.8302, name: "Северодвинск", en: "Severodvinsk" },
+  "армавир": { lat: 44.9892, lon: 41.1234, name: "Армавир", en: "Armavir" },
+  "подольск": { lat: 55.4312, lon: 37.5458, name: "Подольск", en: "Podolsk" },
+  "королёв": { lat: 55.9142, lon: 37.8256, name: "Королёв", en: "Korolyov" },
+  "мытищи": { lat: 55.9116, lon: 37.7308, name: "Мытищи", en: "Mytishchi" },
+  "химки": { lat: 55.8970, lon: 37.4297, name: "Химки", en: "Khimki" },
+  "люберцы": { lat: 55.6758, lon: 37.8938, name: "Люберцы", en: "Lyubertsy" },
+  "балашиха": { lat: 55.7969, lon: 37.9385, name: "Балашиха", en: "Balashikha" },
+  "красногорск": { lat: 55.8317, lon: 37.3300, name: "Красногорск", en: "Krasnogorsk" },
+  "одинцово": { lat: 55.6789, lon: 37.2639, name: "Одинцово", en: "Odintsovo" },
+  "долгопрудный": { lat: 55.9386, lon: 37.5108, name: "Долгопрудный", en: "Dolgoprudny" },
+  "домодедово": { lat: 55.4408, lon: 37.7519, name: "Домодедово", en: "Domodedovo" },
+  "раменское": { lat: 55.5670, lon: 38.2300, name: "Раменское", en: "Ramenskoye" },
+  "щёлково": { lat: 55.9209, lon: 37.9967, name: "Щёлково", en: "Shchyolkovo" },
+  "пушкино": { lat: 56.0106, lon: 37.8474, name: "Пушкино", en: "Pushkino" }
+};
+
+var CITY_ALIASES = {
+  "питер": "санкт-петербург", "спб": "санкт-петербург", "мск": "москва",
+  "екб": "екатеринбург", "нск": "новосибирск", "кзн": "казань", "нн": "нижний новгород",
+  "ростов": "ростов-на-дону", "мсква": "москва"
+};
+
+function translit(str) {
+  var map = {
+    "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"yo","ж":"zh","з":"z","и":"i","й":"y",
+    "к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f",
+    "х":"h","ц":"ts","ч":"ch","ш":"sh","щ":"sch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya"
+  };
+  return str.toLowerCase().split("").map(function (c) { return map[c] !== undefined ? map[c] : c; }).join("");
+}
+
+function normalizeCityCase(raw) {
+  var s = raw.trim().toLowerCase().replace(/ё/g, "е");
+  if (!s) return "";
+  if (CITY_DB[s] || CITY_ALIASES[s]) return CITY_ALIASES[s] || s;
+
+  var words = s.split(/\s+/);
+  // Специальные составные
+  if (s === "нижнем новгороде") return "нижний новгород";
+  if (s === "великом новгороде") return "великий новгород";
+  if (s === "ростове-на-дону" || s === "ростове на дону") return "ростов-на-дону";
+
+  function fixWord(w) {
+    if (CITY_DB[w] || CITY_ALIASES[w]) return CITY_ALIASES[w] || w;
+    var variants = [];
+    if (/(е)$/.test(w)) {
+      var b = w.slice(0, -1);
+      variants.push(b + "а", b + "я", b);
+    }
+    if (/(и)$/.test(w)) {
+      var b2 = w.slice(0, -1);
+      variants.push(b2 + "ь", b2 + "а", b2 + "я", b2);
+    }
+    if (/(у)$/.test(w)) {
+      var b3 = w.slice(0, -1);
+      variants.push(b3 + "а", b3 + "я");
+    }
+    if (/(ы)$/.test(w)) {
+      var b4 = w.slice(0, -1);
+      variants.push(b4 + "а", b4);
+    }
+    if (/(ом|ем)$/.test(w)) {
+      var b5 = w.slice(0, -2);
+      variants.push(b5, b5 + "а", b5 + "ь");
+    }
+    for (var i = 0; i < variants.length; i++) {
+      if (CITY_DB[variants[i]] || CITY_ALIASES[variants[i]]) return CITY_ALIASES[variants[i]] || variants[i];
+    }
+    return w;
+  }
+
+  var fixed = words.map(fixWord).join(" ");
+  if (CITY_DB[fixed] || CITY_ALIASES[fixed]) return CITY_ALIASES[fixed] || fixed;
+  return fixed;
+}
+
+function findCityLocal(name) {
+  var norm = normalizeCityCase(name);
+  if (!norm) return null;
+  if (CITY_DB[norm]) return CITY_DB[norm];
+  var alias = CITY_ALIASES[norm];
+  if (alias && CITY_DB[alias]) return CITY_DB[alias];
+
+  // Если несколько слов — пробуем последнее/первое
+  var parts = norm.split(/\s+/);
+  if (parts.length > 1) {
+    var last = normalizeCityCase(parts[parts.length - 1]);
+    if (CITY_DB[last]) return CITY_DB[last];
+    var first = normalizeCityCase(parts[0]);
+    if (CITY_DB[first]) return CITY_DB[first];
+  }
+  return null;
+}
+
+// ===== Сетевые запросы с таймаутом и CORS-прокси =====
+async function fetchTimeout(url, opts, ms) {
+  ms = ms || 7000;
+  if (typeof AbortController === "undefined") return fetch(url, opts);
+  var ctrl = new AbortController();
+  var timer = setTimeout(function () { ctrl.abort(); }, ms);
+  try {
+    var res = await fetch(url, Object.assign({ signal: ctrl.signal }, opts || {}));
+    clearTimeout(timer);
+    return res;
+  } catch (e) {
+    clearTimeout(timer);
+    throw e;
+  }
+}
+
+async function fetchJSON(url, timeout) {
+  timeout = timeout || 7000;
+  // 1. Напрямую (Open-Meteo, Met.no, wttr.in, ipwho.is и др. поддерживают CORS)
+  try {
+    var res = await fetchTimeout(url, {}, timeout);
+    if (res.ok) {
+      var txt = await res.text();
+      if (txt && txt.length > 1) return JSON.parse(txt);
+    }
+  } catch (e) {}
+
+  // 2. Через CORS-прокси
+  var proxies = [
+    "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
+    "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url),
+    "https://corsproxy.io/?" + encodeURIComponent(url)
+  ];
+  for (var i = 0; i < proxies.length; i++) {
+    try {
+      var r2 = await fetchTimeout(proxies[i], {}, timeout);
+      if (r2.ok) {
+        var t2 = await r2.text();
+        if (t2 && t2.length > 1) return JSON.parse(t2);
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+// ===== Погода =====
 var WEATHER_RE = /(погод[аеуы]|прогноз\s+погоды|сколько\s+градусов|температура\s+на\s+улице|что\s+с\s+погодой|на\s+улице\s+(?:холодно|тепло|дождь|снег|мороз))/i;
 var WEATHER_DEF_RE = /^(что такое|что значит|что означает|расскажи про|расскажи о|расскажи об)\s+погод/i;
+
 var WMO_CODES = {
-  0: "Ясно ☀️",
-  1: "Преимущественно ясно 🌤",
-  2: "Переменная облачность ⛅",
-  3: "Пасмурно ☁️",
-  45: "Туман 🌫",
-  48: "Туман с изморозью 🌫",
-  51: "Слабая морось 🌦",
-  53: "Морось 🌦",
-  55: "Сильная морось 🌦",
-  56: "Ледяная морось 🌧",
-  57: "Сильная ледяная морось 🌧",
-  61: "Небольшой дождь 🌧",
-  63: "Дождь 🌧",
-  65: "Сильный дождь 🌧",
-  66: "Ледяной дождь 🌧",
-  67: "Сильный ледяной дождь 🌧",
-  71: "Небольшой снег 🌨",
-  73: "Снег 🌨",
-  75: "Сильный снег ❄️",
-  77: "Снежные зёрна 🌨",
-  80: "Небольшой ливень 🌦",
-  81: "Ливень 🌧",
-  82: "Сильный ливень ⛈",
-  85: "Небольшой снегопад 🌨",
-  86: "Сильный снегопад 🌨",
-  95: "Гроза ⛈",
-  96: "Гроза с небольшим градом ⛈",
-  99: "Гроза с сильным градом ⛈"
+  0: "Ясно ☀️", 1: "Преимущественно ясно 🌤", 2: "Переменная облачность ⛅", 3: "Пасмурно ☁️",
+  45: "Туман 🌫", 48: "Туман с изморозью 🌫",
+  51: "Слабая морось 🌦", 53: "Морось 🌦", 55: "Сильная морось 🌦",
+  56: "Ледяная морось 🌧", 57: "Сильная ледяная морось 🌧",
+  61: "Небольшой дождь 🌧", 63: "Дождь 🌧", 65: "Сильный дождь 🌧",
+  66: "Ледяной дождь 🌧", 67: "Сильный ледяной дождь 🌧",
+  71: "Небольшой снег 🌨", 73: "Снег 🌨", 75: "Сильный снег ❄️", 77: "Снежные зёрна 🌨",
+  80: "Небольшой ливень 🌦", 81: "Ливень 🌧", 82: "Сильный ливень ⛈",
+  85: "Небольшой снегопад 🌨", 86: "Сильный снегопад 🌨",
+  95: "Гроза ⛈", 96: "Гроза с небольшим градом ⛈", 99: "Гроза с сильным градом ⛈"
 };
-var CITY_ALIASES = {
-  "питер": "Санкт-Петербург", "спб": "Санкт-Петербург", "мск": "Москва",
-  "екб": "Екатеринбург", "нск": "Новосибирск", "кзн": "Казань", "нн": "Нижний Новгород"
+var METNO_SYMBOLS = {
+  "clearsky_day":"Ясно ☀️","clearsky_night":"Ясно 🌙","clearsky_polartwilight":"Ясно ☀️",
+  "fair_day":"Преимущественно ясно 🌤","fair_night":"Преимущественно ясно 🌙",
+  "partlycloudy_day":"Переменная облачность ⛅","partlycloudy_night":"Переменная облачность ☁️",
+  "cloudy":"Пасмурно ☁️","fog":"Туман 🌫",
+  "lightrain":"Небольшой дождь 🌧","rain":"Дождь 🌧","heavyrain":"Сильный дождь 🌧",
+  "lightrainandthunder":"Дождь с грозой ⛈","rainandthunder":"Гроза ⛈",
+  "lightsnow":"Небольшой снег 🌨","snow":"Снег 🌨","heavysnow":"Сильный снег ❄️",
+  "sleet":"Мокрый снег 🌨","rainshowers_day":"Ливень 🌦","rainshowers_night":"Ливень 🌧"
 };
 
 function weatherDesc(code) { return WMO_CODES[code] || "Погода без описания"; }
 
 function getGeo() {
   return new Promise(function (resolve, reject) {
-    if (!navigator.geolocation) {
-      reject({ code: 0, message: "Геолокация не поддерживается" });
-      return;
-    }
+    if (!navigator.geolocation) { reject({ code: 0 }); return; }
     navigator.geolocation.getCurrentPosition(
-      function (pos) { resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }); },
+      function (pos) { resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude, place: "", approx: false }); },
       function (err) { reject(err); },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }
     );
   });
 }
 
 function extractWeatherCity(text) {
-  var stop = /^(сегодня|сейчас|завтра|на|днем|утром|вечером|ночью|пожалуйста|бро|брат|друг|чел)$/i;
-  var m = text.match(/(?:погод[аеуы]|прогноз\s+погоды|температура|сколько\s+градусов|что\s+с\s+погодой)[^а-яёa-z0-9]*(?:в|во|для)\s+([а-яёa-z\-]+(?:\s+[а-яёa-z\-]+)?)/i);
-  if (!m) m = text.match(/(?:в|во)\s+([а-яёa-z\-]+(?:\s+[а-яёa-z\-]+)?)\s+(?:погод[аеуы]|прогноз|температура|сколько\s+градусов)/i);
-  if (!m) return "";
-  var parts = m[1].trim().split(/\s+/);
-  while (parts.length > 1 && stop.test(parts[parts.length - 1])) parts.pop();
-  return parts.join(" ");
-}
+  var stop = /^(сегодня|сейчас|завтра|на|днем|утром|вечером|ночью|пожалуйста|бро|брат|друг|чел|улице|дворе|сколько|градусов|температура|какая|какой|какое|как|там|что|с|погодой|погода|погоду|погоде|погоды|прогноз|скажи|узнай|подскажи|будет|сейчас)$/i;
 
-function cityCandidates(name) {
-  var n = name.trim();
-  var list = [n];
-  var alias = CITY_ALIASES[n.toLowerCase()];
-  if (alias) list.unshift(alias);
-  if (/[еиыу]$/i.test(n)) {
-    list.push(n.slice(0, -1) + "а");
-    list.push(n.slice(0, -1) + "я");
+  var m = text.match(/(?:погод[аеуы]|прогноз\s+погоды|температура|сколько\s+градусов|что\s+с\s+погодой)[^а-яёa-z0-9]*(?:в|во|для|по)\s+([а-яёa-z\-]+(?:\s+[а-яёa-z\-]+){0,3})/i);
+  if (!m) m = text.match(/(?:в|во|для)\s+([а-яёa-z\-]+(?:\s+[а-яёa-z\-]+){0,3})\s+(?:погод[аеуы]|прогноз|температура|сколько\s+градусов)/i);
+
+  var rawCity = "";
+  if (m) {
+    var parts = m[1].trim().split(/\s+/);
+    while (parts.length && stop.test(parts[parts.length - 1])) parts.pop();
+    while (parts.length && stop.test(parts[0])) parts.shift();
+    rawCity = parts.join(" ");
+  } else if (WEATHER_RE.test(text)) {
+    var after = text.replace(/[?!.,]+/g, " ").match(/(?:погод[аеуы]|прогноз\s+погоды)\s+(.+)$/i);
+    if (after) {
+      var parts2 = after[1].trim().split(/\s+/).filter(function (w) { return w && !stop.test(w); });
+      if (parts2.length) rawCity = parts2.slice(0, 3).join(" ");
+    }
   }
-  if (/[ое]м$/i.test(n)) list.push(n.slice(0, -2));
-  if (/[ое]й$/i.test(n)) list.push(n.slice(0, -2) + "а");
-  if (/и$/i.test(n)) list.push(n.slice(0, -1) + "ь");
-  if (/е$/i.test(n)) list.push(n.slice(0, -1));
-  return list.filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+  return rawCity;
 }
 
-async function geocodeCity(name) {
-  var cands = cityCandidates(name);
-  for (var i = 0; i < cands.length; i++) {
+async function geocodeRemote(cityName) {
+  var norm = normalizeCityCase(cityName);
+  var en = translit(norm);
+  var queries = [norm, cityName.trim()];
+  if (en && queries.indexOf(en) === -1) queries.push(en);
+  // Варианты падежей
+  var words = norm.split(/\s+/);
+  if (words.length === 1 && /(е|и|у|ы)$/.test(words[0])) {
+    var b = words[0].slice(0, -1);
+    [b + "а", b + "я", b + "ь"].forEach(function (v) { if (queries.indexOf(v) === -1) queries.push(v); });
+  }
+
+  for (var qi = 0; qi < queries.length; qi++) {
+    var q = queries[qi];
+    if (!q) continue;
+    // 1. Open-Meteo geocoding
     try {
-      var res = await fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(cands[i]) + "&count=1&language=ru&format=json");
-      var d = await res.json();
-      if (d.results && d.results.length) {
+      var d = await fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=1&language=ru&format=json", 5000);
+      if (d && d.results && d.results.length) {
         var r = d.results[0];
-        return { lat: r.latitude, lon: r.longitude, name: r.name + (r.admin1 ? ", " + r.admin1 : "") };
+        return { lat: r.latitude, lon: r.longitude, name: r.name + (r.admin1 && r.admin1 !== r.name ? ", " + r.admin1 : "") };
+      }
+    } catch (e) {}
+    // 2. Nominatim
+    try {
+      var d2 = await fetchJSON("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&accept-language=ru&q=" + encodeURIComponent(q), 5000);
+      if (Array.isArray(d2) && d2.length) {
+        var r2 = d2[0];
+        var addr = r2.address || {};
+        var nm = addr.city || addr.town || addr.village || addr.municipality || addr.state || r2.name || q;
+        var reg = addr.state && addr.state !== nm ? addr.state : "";
+        return { lat: parseFloat(r2.lat), lon: parseFloat(r2.lon), name: nm + (reg ? ", " + reg : "") };
+      }
+    } catch (e) {}
+    // 3. Photon
+    try {
+      var d3 = await fetchJSON("https://photon.komoot.io/api/?q=" + encodeURIComponent(q) + "&limit=1&lang=ru", 5000);
+      if (d3 && d3.features && d3.features.length) {
+        var f = d3.features[0];
+        var p = f.properties || {};
+        var coords = f.geometry && f.geometry.coordinates;
+        if (coords && coords.length === 2) {
+          var nm3 = p.city || p.name || p.state || q;
+          var reg3 = p.state && p.state !== nm3 ? p.state : "";
+          return { lat: coords[1], lon: coords[0], name: nm3 + (reg3 ? ", " + reg3 : "") };
+        }
       }
     } catch (e) {}
   }
@@ -400,19 +627,36 @@ async function geocodeCity(name) {
 
 async function reverseGeo(lat, lon) {
   try {
-    var res = await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat + "&longitude=" + lon + "&localityLanguage=ru");
-    var d = await res.json();
-    return d.city || d.locality || d.principalSubdivision || "";
-  } catch (e) { return ""; }
+    var d = await fetchJSON("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat + "&longitude=" + lon + "&localityLanguage=ru", 5000);
+    if (d && (d.city || d.locality || d.principalSubdivision)) return d.city || d.locality || d.principalSubdivision;
+  } catch (e) {}
+  try {
+    var d2 = await fetchJSON("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&accept-language=ru", 5000);
+    if (d2 && d2.address) return d2.address.city || d2.address.town || d2.address.village || d2.address.state || d2.name || "";
+  } catch (e) {}
+  return "";
 }
 
-async function fetchWeather(lat, lon) {
-  var url = "https://api.open-meteo.com/v1/forecast?latitude=" + encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) +
-    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
-    "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1";
-  var res = await fetch(url);
-  if (!res.ok) throw new Error("weather " + res.status);
-  return await res.json();
+async function getIPGeo() {
+  try {
+    var d = await fetchJSON("https://ipwho.is/", 5000);
+    if (d && d.success && d.latitude != null) {
+      return { lat: d.latitude, lon: d.longitude, place: [d.city || d.region, d.country].filter(Boolean).join(", "), approx: true };
+    }
+  } catch (e) {}
+  try {
+    var d2 = await fetchJSON("https://ipapi.co/json/", 5000);
+    if (d2 && d2.latitude && d2.longitude) {
+      return { lat: d2.latitude, lon: d2.longitude, place: [d2.city || d2.region, d2.country_name].filter(Boolean).join(", "), approx: true };
+    }
+  } catch (e) {}
+  try {
+    var d3 = await fetchJSON("https://freeipapi.com/api/json", 5000);
+    if (d3 && d3.latitude && d3.longitude) {
+      return { lat: d3.latitude, lon: d3.longitude, place: [d3.cityName || d3.regionName, d3.countryName].filter(Boolean).join(", "), approx: true };
+    }
+  } catch (e) {}
+  return null;
 }
 
 function formatWeather(w, place) {
@@ -433,41 +677,151 @@ function formatWeather(w, place) {
     "📊 Сегодня: от " + sgn(tmin) + "°C до " + sgn(tmax) + "°C";
 }
 
+function formatMetNo(d, place) {
+  var ts = d && d.properties && d.properties.timeseries ? d.properties.timeseries[0] : null;
+  if (!ts) return null;
+  var details = ts.data.instant.details;
+  var t = Math.round(details.air_temperature);
+  var wind = Math.round((details.wind_speed || 0) * 10) / 10;
+  var hum = Math.round(details.relative_humidity || 0);
+  var sym = ts.data.next_1_hours && ts.data.next_1_hours.summary ? ts.data.next_1_hours.summary.symbol_code : "";
+  var desc = METNO_SYMBOLS[sym] || sym || "Погода";
+  var sgn = function (x) { return (x > 0 ? "+" : "") + x; };
+  var where = place ? " в " + place : "";
+  return "Погода сейчас" + where + ":\n" +
+    desc + "\n" +
+    "🌡 Температура: " + sgn(t) + "°C\n" +
+    "💧 Влажность: " + hum + "%\n" +
+    "💨 Ветер: " + wind + " м/с";
+}
+
+function formatWttrWeather(d, place) {
+  var cur = d.current_condition[0];
+  var today = d.weather && d.weather[0] ? d.weather[0] : null;
+  var t = Math.round(Number(cur.temp_C));
+  var feels = Math.round(Number(cur.FeelsLikeC));
+  var wind = Math.round((Number(cur.windspeedKmph) / 3.6) * 10) / 10;
+  var hum = cur.humidity;
+  var desc = (cur.lang_ru && cur.lang_ru[0] && cur.lang_ru[0].value) || (cur.weatherDesc && cur.weatherDesc[0] && cur.weatherDesc[0].value) || "Погода";
+  var tmax = today ? Math.round(Number(today.maxtempC)) : t;
+  var tmin = today ? Math.round(Number(today.mintempC)) : t;
+  var sgn = function (x) { return (x > 0 ? "+" : "") + x; };
+  var where = place ? " в " + place : "";
+  return "Погода сейчас" + where + ":\n" +
+    desc + "\n" +
+    "🌡 Температура: " + sgn(t) + "°C (ощущается как " + sgn(feels) + "°C)\n" +
+    "💧 Влажность: " + hum + "%\n" +
+    "💨 Ветер: " + wind + " м/с\n" +
+    "📊 Сегодня: от " + sgn(tmin) + "°C до " + sgn(tmax) + "°C";
+}
+
+async function getWeatherByCoords(lat, lon, place) {
+  // 1. Open-Meteo
+  try {
+    var w = await fetchJSON("https://api.open-meteo.com/v1/forecast?latitude=" + encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) +
+      "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
+      "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1", 7000);
+    if (w && w.current && w.daily) return formatWeather(w, place);
+  } catch (e) {}
+  // 2. Met.no
+  try {
+    var m = await fetchJSON("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon), 7000);
+    var mf = formatMetNo(m, place);
+    if (mf) return mf;
+  } catch (e) {}
+  // 3. wttr.in
+  try {
+    var d = await fetchJSON("https://wttr.in/" + encodeURIComponent(lat + "," + lon) + "?format=j1&lang=ru", 7000);
+    if (d && d.current_condition && d.current_condition.length) return formatWttrWeather(d, place);
+  } catch (e) {}
+  return null;
+}
+
+async function getWeatherByCityName(city) {
+  var queries = [city, normalizeCityCase(city), translit(normalizeCityCase(city))];
+  for (var i = 0; i < queries.length; i++) {
+    var q = queries[i];
+    if (!q) continue;
+    try {
+      var d = await fetchJSON("https://wttr.in/" + encodeURIComponent(q) + "?format=j1&lang=ru", 6000);
+      if (d && d.current_condition && d.current_condition.length) {
+        var place = q;
+        if (d.nearest_area && d.nearest_area.length) {
+          var na = d.nearest_area[0];
+          var nm = na.areaName && na.areaName[0] ? na.areaName[0].value : "";
+          var reg = na.region && na.region[0] ? na.region[0].value : "";
+          if (nm) place = nm + (reg && reg !== nm ? ", " + reg : "");
+        }
+        return formatWttrWeather(d, place);
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
 async function weatherAnswer(raw, searchBase) {
   if (!WEATHER_RE.test(searchBase) || WEATHER_DEF_RE.test(searchBase)) return null;
   var city = extractWeatherCity(searchBase);
+
+  // Если указан город
   if (city) {
-    var geo = await geocodeCity(city);
-    if (!geo) {
-      return { text: pick(
-        "Не нашёл город «" + city + "». Проверь название или напиши проще, например: «погода в Москве».",
-        "Город «" + city + "» не нашёл. Напиши нормально, например: «погода в Москве»."
-      ) };
+    // 1. Локальная база (мгновенно, без сети)
+    var local = findCityLocal(city);
+    if (local) {
+      var wt = await getWeatherByCoords(local.lat, local.lon, local.name);
+      if (wt) return { text: wt };
+      return { text: "Нашёл город " + local.name + " в базе, но не смог загрузить погоду. Проверь интернет." };
     }
-    try {
-      var w = await fetchWeather(geo.lat, geo.lon);
-      return { text: formatWeather(w, geo.name) };
-    } catch (e) {
-      return { text: "Не получилось получить погоду для «" + city + "». Попробуй ещё раз чуть позже." };
+
+    // 2. Сетевой геокодер
+    var geo = await geocodeRemote(city);
+    if (geo) {
+      var wt2 = await getWeatherByCoords(geo.lat, geo.lon, geo.name);
+      if (wt2) return { text: wt2 };
     }
-  }
-  try {
-    var pos = await getGeo();
-    var place = await reverseGeo(pos.lat, pos.lon);
-    var w2 = await fetchWeather(pos.lat, pos.lon);
-    return { text: formatWeather(w2, place) };
-  } catch (err) {
-    if (err && err.code === 1) {
-      return { text: pick(
-        "Чтобы узнать погоду по твоему местоположению, нужно разрешить доступ к геолокации. Разреши его в настройках браузера или телефона и спроси ещё раз. Или напиши город, например: «погода в Москве».",
-        "Ты не дал доступ к геолокации. Разреши местоположение или напиши город: «погода в Москве»."
-      ) };
-    }
+
+    // 3. Прямой запрос погоды по названию (wttr.in)
+    var direct = await getWeatherByCityName(city);
+    if (direct) return { text: direct };
+
+    var disp = city.charAt(0).toUpperCase() + city.slice(1);
     return { text: pick(
-      "Не получилось определить местоположение. Напиши город, например: «погода в Москве».",
-      "Местоположение не определяется. Напиши город: «погода в Москве»."
+      "Не нашёл город «" + disp + "». Проверь название или напиши проще, например: «погода в Самаре».",
+      "Город «" + disp + "» не нашёл. Напиши нормально, например: «погода в Самаре»."
     ) };
   }
+
+  // Город не указан — геолокация / IP / резерв
+  var loc = null, geoErr = null, note = "";
+  try {
+    loc = await getGeo();
+    loc.place = await reverseGeo(loc.lat, loc.lon);
+  } catch (err) {
+    geoErr = err;
+    loc = await getIPGeo();
+    if (loc) {
+      note = loc.place
+        ? "Точное местоположение недоступно, показываю погоду по сети (" + loc.place + ").\n\n"
+        : "Точное местоположение недоступно, показываю погоду по сети.\n\n";
+    }
+  }
+
+  if (loc) {
+    var w = await getWeatherByCoords(loc.lat, loc.lon, loc.place || "");
+    if (w) return { text: note + w };
+  }
+
+  // Резерв: если всё заблокировано — показываем Москву, чтобы не было пустого ответа
+  var fallback = CITY_DB["москва"];
+  var wf = await getWeatherByCoords(fallback.lat, fallback.lon, "Москва (резерв)");
+  if (wf) {
+    var prefix = (geoErr && geoErr.code === 1)
+      ? "Доступ к геолокации не выдан, поэтому показываю погоду в Москве. Напиши, например, «погода в Самаре», чтобы сменить город.\n\n"
+      : "Не удалось определить местоположение, поэтому показываю погоду в Москве. Напиши город, например: «погода в Самаре».\n\n";
+    return { text: prefix + wf };
+  }
+
+  return { text: "Не получилось получить погоду. Проверь доступ в интернет и попробуй ещё раз." };
 }
 
 async function talk(messages) {
@@ -483,7 +837,6 @@ async function ask(messages) {
   var raw = messages[messages.length - 1].text;
   var t = raw.toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
 
-  // 1. Приветствия и сленговые приветствия ("Дарова", "Здарова бро", "Хай" и т.д.)
   var afterGreet = stripGreetings(t);
   if (GREET_WORDS.test(t) || (afterGreet === "" && t !== "")) {
     return { text: pick(
@@ -502,7 +855,6 @@ async function ask(messages) {
     ) };
   }
 
-  // 2. Как дела
   if (HOW_ARE_YOU.test(t)) {
     return { text: pick(
       pickRandom([
@@ -517,7 +869,6 @@ async function ask(messages) {
     ) };
   }
 
-  // 3. Прощание
   if (FAREWELL.test(t)) {
     return { text: pick(
       pickRandom(["Пока! 👋 Возвращайся, если что.", "До свидания! Удачи.", "Бывай! Хорошего дня."]),
@@ -525,7 +876,6 @@ async function ask(messages) {
     ) };
   }
 
-  // 4. Благодарность
   if (THANKS.test(t)) {
     return { text: pick(
       pickRandom(["Пожалуйста! Рад помочь 😊", "Всегда пожалуйста!", "Не за что, обращайся."]),
@@ -533,7 +883,6 @@ async function ask(messages) {
     ) };
   }
 
-  // 5. Короткие сленговые слова сами по себе ("кринж", "ауф", "имба", "база")
   if (SLANG_MAP[t] && !/(кто|что|где|когда|почему|зачем|как|сколько|расскажи|найди)/.test(t)) {
     return { text: pick(
       "«" + raw.trim() + "» — это " + SLANG_MAP[t] + ". А если хочешь подробнее, спроси: «что такое " + t + "».",
@@ -541,7 +890,6 @@ async function ask(messages) {
     ) };
   }
 
-  // 6. Короткие реакции ("ок", "норм", "лол", "хз", "го")
   if (SHORT_SLANG_REPLY.test(t)) {
     return { text: pick(
       pickRandom(["Понял тебя 😉", "Принято!", "Окей, давай дальше.", "Согласен."]),
@@ -549,7 +897,6 @@ async function ask(messages) {
     ) };
   }
 
-  // 7. Вопросы про значение сленга: "что такое кринж", "кто такой краш", "что значит вайб"
   var defMatch = t.match(/^(что такое|что значит|что означает|кто такой|кто такая|кто такие)\s+(.+)$/);
   if (defMatch) {
     var term = defMatch[2].replace(/[?!.,]+$/g, "").trim();
@@ -561,12 +908,10 @@ async function ask(messages) {
     }
   }
 
-  // 8. Нормализуем сленг в запросе ("дарова, расскажи про Достоевского" -> "расскажи про Достоевского")
   var normalized = normalizeSlang(t);
   var cleanT = stripGreetings(normalized);
   var searchBase = cleanT || normalized;
 
-  // 9. Погода (по геолокации или по названию города)
   var wAns = await weatherAnswer(raw, searchBase);
   if (wAns) return wAns;
 
@@ -576,7 +921,6 @@ async function ask(messages) {
 
   var topic = searchBase.replace(/^сколько лет /, "возраст ").replace(/^(что такое|кто такой|кто такая|кто такие|расскажи про|расскажи об|расскажи о|найди|поищи|загугли|что значит|где находится) /, "");
 
-  // Защита от ложного поиска по сленгу и коротким репликам
   var isSmallTalk = SMALL.test(searchBase) || !!SLANG_MAP[t] || /^(норм|ок|окей|ага|угу|ясно|понятно|пон|ладно|хз|го|давай|круто|ауф|топ|имба|класс|супер|база|жиза|лол|кек|рофл|ор|ору|кринж|краш|вайб)$/.test(searchBase);
 
   if (!isSmallTalk && (SEARCH.test(searchBase) || (searchBase.length > 2 && searchBase.split(" ").length <= 3))) {
@@ -584,7 +928,6 @@ async function ask(messages) {
     if (found) return found;
   }
 
-  // В разговорную нейросеть отправляем нормализованный текст
   var talkMessages = messages.slice();
   if (talkMessages.length) {
     talkMessages[talkMessages.length - 1] = Object.assign({}, talkMessages[talkMessages.length - 1], { text: normalized });
