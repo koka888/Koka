@@ -68,6 +68,22 @@ label select:focus,label input:focus{outline:none;border-color:var(--acc);box-sh
 @keyframes slideIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
 .item button:first-child{flex:1;min-width:0;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:6px}
 .item.active button:first-child{border:2px solid var(--acc);box-shadow:0 0 0 3px rgba(224,148,74,.15)}
+
+/* ===== Блоки кода ===== */
+.code-block{margin:10px 0;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--line);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;white-space:normal;max-width:100%}
+.code-head{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:rgba(128,128,128,.14);border-bottom:1px solid var(--line);font-size:11px}
+.code-lang{opacity:.75;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.code-copy{padding:4px 10px;font-size:11px;border-radius:8px;background:var(--acc);color:#1e150f;border:0;font-family:system-ui,sans-serif;cursor:pointer;transition:transform .15s ease,box-shadow .2s ease}
+.code-copy:hover{filter:brightness(1.07)}
+.code-copy:active{transform:scale(.94)}
+.code-block pre{margin:0;padding:10px 12px;overflow-x:auto;white-space:pre;line-height:1.5}
+.code-block pre::-webkit-scrollbar{height:6px}
+.code-block pre::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.code-block code{color:var(--text);font-family:inherit;background:none;border:0;padding:0}
+.inline-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;padding:1px 6px;border-radius:5px;background:var(--bg);border:1px solid var(--line);white-space:pre-wrap;word-break:break-word}
+.msg.user .code-block{background:rgba(0,0,0,.15);border-color:rgba(0,0,0,.2)}
+.msg.user .inline-code{background:rgba(0,0,0,.12);border-color:rgba(0,0,0,.15)}
+
 @media (prefers-reduced-motion:reduce){
   *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
@@ -78,7 +94,7 @@ label select:focus,label input:focus{outline:none;border-color:var(--acc);box-sh
   <header><button type="button" id="menu" aria-label="Меню">☰</button><span class="dot"></span>Koka Ai · онлайн</header>
   <div id="chat"></div>
   <div class="bar">
-    <input id="q" placeholder="Спросите что угодно..." autocomplete="off">
+    <input id="q" placeholder="Спросите что угодно или попросите код..." autocomplete="off">
     <button type="button" id="send" aria-label="Отправить"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 3 3 10l7 4 4 7z M10 14 21 3"/></svg></button>
   </div>
 </div>
@@ -92,6 +108,7 @@ label select:focus,label input:focus{outline:none;border-color:var(--acc);box-sh
   <label>Тема<select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
   <label>Скорость печати<select id="speed"><option value="40">Медленно</option><option value="18">Обычно</option><option value="0">Мгновенно</option></select></label>
   <label>Разговор<select id="tone"><option value="polite">Вежливо</option><option value="rude">Не вежливо</option></select></label>
+  <label>Модель ИИ<select id="model"><option value="openai">GPT (умная)</option><option value="openai-fast">GPT (быстрая)</option><option value="openai-large">GPT (максимум)</option></select></label>
   <button type="button" id="clear">Удалить всю историю</button>
 </aside>
 <script>
@@ -103,11 +120,11 @@ function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } c
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
 var chats = load("koka_chats", []);
-var cfg = Object.assign({ theme: "dark", speed: "18", tone: "polite" }, load("koka_cfg", {}));
+var cfg = Object.assign({ theme: "dark", speed: "18", tone: "polite", model: "openai" }, load("koka_cfg", {}));
 var current = chats[0] || null;
 var busy = false, sure = false;
 
-["theme", "speed", "tone"].forEach(function (id) {
+["theme", "speed", "tone", "model"].forEach(function (id) {
   var el = $(id), prop = el.type === "checkbox" ? "checked" : "value";
   el[prop] = cfg[id];
   el.onchange = el.oninput = function () { cfg[id] = el[prop]; save("koka_cfg", cfg); theme(); };
@@ -132,6 +149,85 @@ function down(smooth) {
     el.scrollTop = el.scrollHeight;
   }
 }
+
+/* ===== Парсинг и рендер блоков кода ===== */
+function parseCodeBlocks(text) {
+  var parts = [];
+  if (!text) return parts;
+  var re = /```([a-zA-Z0-9_+\-#]*)\r?\n?([\s\S]*?)```/g;
+  var last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parts.push({ type: "text", content: text.slice(last, m.index) });
+    var body = m[2];
+    if (body.charAt(body.length - 1) === "\n") body = body.slice(0, -1);
+    parts.push({ type: "code", lang: (m[1] || "code").toLowerCase(), content: body });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parts.push({ type: "text", content: text.slice(last) });
+  return parts;
+}
+
+function createCodeBlock(lang, code) {
+  var wrap = document.createElement("div");
+  wrap.className = "code-block";
+
+  var head = document.createElement("div");
+  head.className = "code-head";
+
+  var langEl = document.createElement("span");
+  langEl.className = "code-lang";
+  langEl.textContent = lang || "code";
+
+  var copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "code-copy";
+  copyBtn.textContent = "Копировать";
+  copyBtn.onclick = function (e) {
+    e.stopPropagation();
+    var done = function (ok) {
+      copyBtn.textContent = ok ? "✓ Скопировано" : "Ошибка";
+      setTimeout(function () { copyBtn.textContent = "Копировать"; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function () { done(true); }, function () { done(false); });
+    } else {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta); done(ok);
+      } catch (e) { done(false); }
+    }
+  };
+
+  head.appendChild(langEl);
+  head.appendChild(copyBtn);
+
+  var pre = document.createElement("pre");
+  var codeEl = document.createElement("code");
+  codeEl.textContent = code;
+  pre.appendChild(codeEl);
+
+  wrap.appendChild(head);
+  wrap.appendChild(pre);
+  return wrap;
+}
+
+function appendTextWithInlineCode(container, text) {
+  var re = /`([^`\n]+)`/g;
+  var last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) container.appendChild(document.createTextNode(text.slice(last, m.index)));
+    var c = document.createElement("code");
+    c.className = "inline-code";
+    c.textContent = m[1];
+    container.appendChild(c);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) container.appendChild(document.createTextNode(text.slice(last)));
+}
+
 function addLinks(el, links) {
   (links || []).forEach(function (l) {
     var a = document.createElement("a");
@@ -139,24 +235,45 @@ function addLinks(el, links) {
     el.appendChild(a);
   });
 }
+
+function renderContent(el, text, links) {
+  el.textContent = "";
+  var parts = parseCodeBlocks(text || "");
+  parts.forEach(function (p) {
+    if (p.type === "text") {
+      var span = document.createElement("span");
+      span.style.whiteSpace = "pre-wrap";
+      appendTextWithInlineCode(span, p.content);
+      el.appendChild(span);
+    } else {
+      el.appendChild(createCodeBlock(p.lang, p.content));
+    }
+  });
+  addLinks(el, links);
+}
+
 function bubble(role, text, links) {
   var el = document.createElement("div");
   el.className = "msg " + role;
-  el.textContent = text;
-  addLinks(el, links);
+  renderContent(el, text, links);
   $("chat").appendChild(el);
   down();
   return el;
 }
+
 function button(text, action) {
   var b = document.createElement("button");
   b.type = "button"; b.textContent = text; b.onclick = action;
   return b;
 }
+
 function render() {
   $("chat").innerHTML = "";
   if (!current) {
-    bubble("bot", pick("Привет! Напиши вопрос, и я найду краткий ответ.", "Ну чё, пиши уже свой вопрос, раз пришёл."));
+    bubble("bot", pick(
+      "Привет! Я Koka Ai. Могу писать код, объяснять его, переводить, отвечать на вопросы и просто болтать. Что нужно?",
+      "Ну здарова. Пиши чё надо — код, вопрос, что угодно."
+    ));
   } else {
     current.messages.forEach(function (m, idx) {
       var b = bubble(m.role, m.text, m.links);
@@ -208,6 +325,10 @@ var FACTS = [
 var SEARCH = /(найди|поищи|загугли|кто так|кто тако|что такое|что значит|кто (написал|придумал|изобр|открыл|основал)|когда |где наход|сколько (лет|жител|стоит)|столиц|расскажи (про|об|о ))/;
 var SMALL = /(^| )(я|ты|тебя|тебе|мне|меня|мы|как|спасибо|спс|пока|привет|дарова|даров|здарова|здаров|хай|йоу|ку|прив|салют|шалом|бро|брат|чел|эх|ах|ок|окей|да|нет|ага|норм|ладно|круто|хаха|лол|кек|рофл|кринж|краш|вайб|ауф|имба|топ|база|жиза|хз|го|погнали|хочу|давай)( |$)/;
 
+/* ===== ДЕТЕКТОР ЗАПРОСОВ НА КОД ===== */
+var CODE_RE = /(напиши|написать|создай|создать|сделай|сделать|сгенерируй|составь|реализуй|закодь|запрограммируй|покажи|дай|давай)[^а-яёa-z0-9]{0,25}(код|скрипт|программ|функци|класс|чит|мод|бот|парсер|сайт|страниц|игру|калькулятор|телеграм|html|css|python|js|javascript|java|php|ruby|go|rust|sql|bash|swift|kotlin|typescript|react|vue|django|flask|api|алгоритм)|как\s+(написать|сделать|реализовать|создать|запрограммировать|закодить)|пример\s+(кода|программы|скрипта|функции|реализации)|объясни\s+(код|функци|строку|скрипт)|исправь\s+(код|ошибк|баг)|отлаг(адь|ить)/i;
+var LANG_RE = /\b(python|javascript|typescript|js|java|c\+\+|c#|csharp|php|ruby|golang|go|rust|swift|kotlin|html|css|sql|bash|shell|powershell|react|vue|angular|node\.?js|django|flask|spring|laravel|haskell|lua|perl|scala|elixir|dart|flutter)\b/i;
+
 var SLANG_MAP = {
   "дарова": "привет", "даров": "привет", "здарова": "привет", "здаров": "привет",
   "здрасте": "здравствуйте", "здрасьте": "здравствуйте", "хай": "привет", "хайй": "привет",
@@ -243,7 +364,7 @@ function isNSFW(text) {
   if (NSFW_STRONG.test(s)) return true;
 
   if (/\b(член|члена|члену|членом|члене|члены|членов|членам|членами|членах)\b/i.test(s)) {
-    var harmless = /(член\s+(семьи|предложени|клуб|команд|правительств|парламент|совет|союз|обществ|групп|коллектив|фракц|организац|комитет|комисс|суд|жюри|редколлег|профсоюз|правлени)|членов\s+(семьи|предложени|клуб|команд|правительств|парламент|совет|союз|обществ|групп|коллектив|фракц|организац|комитет|комисс|суд|жюри)|член-корреспондент|член\s+кпсс|член\s+оон|член\s+нато|член\s+ес)/i;
+    var harmless = /(член\s+(семьи|предложени|клуб|команд|правительств|парламент|совет|союз|обществ|групп|коллектив|фракц|организац|комитет|комисс|суд|жюри|редколлег|профсоюз|правлени|массив|списк|класс|структур|объект|строк|пар[ыи]|множеств|кортеж|enum|struct|union|вектор|хранени|функци|данных|экипаж|отряда)|членов\s+(семьи|предложени|клуб|команд|правительств|парламент|совет|союз|обществ|групп|коллектив|фракц|организац|комитет|комисс|суд|жюри|массив|списк|класс|структур|объект|строк|функци|данных|экипаж|отряда)|член-корреспондент|член\s+кпсс|член\s+оон|член\s+нато|член\s+ес|член\s+в\s+массив|член\s+массива|член\s+списка)/i;
     if (!harmless.test(s)) return true;
   }
 
@@ -530,6 +651,111 @@ async function fetchJSON(url, timeout) {
   return null;
 }
 
+/* ===== ИСПРАВЛЕНИЕ ОПЕЧАТОК (НОВОЕ) ===== */
+function normWord(w) {
+  return String(w).toLowerCase().replace(/ё/g, "е");
+}
+
+function levenshtein(a, b) {
+  a = String(a); b = String(b);
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  var m = a.length, n = b.length;
+  var prev = [], cur, i, j;
+  for (j = 0; j <= n; j++) prev[j] = j;
+  for (i = 1; i <= m; i++) {
+    cur = [i];
+    for (j = 1; j <= n; j++) {
+      var cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+var TYPO_TARGETS = null, TYPO_TARGET_LIST = null;
+function ensureTypoTargets() {
+  if (TYPO_TARGETS) return;
+  var set = Object.create(null);
+  function add(w) {
+    if (!w) return;
+    var n = normWord(w);
+    if (n.length >= 4) set[n] = 1;
+  }
+  // Приветствия и их сокращения
+  "привет приветик здравствуй здравствуйте здрасте здрасьте даров дарова здаров здарова йоу салют шалом бонжур хеллоу приветос прив".split(/\s+/).forEach(add);
+  // Сленг
+  try { Object.keys(SLANG_MAP).forEach(add); } catch (e) {}
+  // Города и алиасы
+  try {
+    Object.keys(CITY_DB).forEach(function (k) { add(k); });
+    Object.keys(CITY_ALIASES).forEach(add);
+  } catch (e) {}
+  // Языки программирования
+  "python javascript typescript java html css php ruby golang rust swift kotlin bash shell powershell react vue angular django flask spring laravel".split(/\s+/).forEach(add);
+  // Погода
+  "погода погоду погоде погоды прогноз температура градусов градус".split(/\s+/).forEach(add);
+  // Математика
+  "плюс минус умножить разделить посчитай вычисли равно".split(/\s+/).forEach(add);
+  // Поисковые слова
+  "найди поищи загугли расскажи покажи напиши сделай создай объясни исправь почему зачем откуда".split(/\s+/).forEach(add);
+  // NSFW (чтобы ловить обход фильтра с опечатками)
+  "секс порно эротика интим оргазм мастурбация пенис вагина гениталии фетиш разврат онанизм".split(/\s+/).forEach(add);
+
+  TYPO_TARGETS = set;
+  TYPO_TARGET_LIST = Object.keys(set);
+}
+
+function nearestTypoTarget(word) {
+  ensureTypoTargets();
+  var w = word.length;
+  // Для коротких слов — только 1 правка, для длинных — до 2
+  var maxDist = w <= 5 ? 1 : 2;
+  var best = null, bestDist = maxDist + 1;
+  for (var i = 0; i < TYPO_TARGET_LIST.length; i++) {
+    var t = TYPO_TARGET_LIST[i];
+    if (Math.abs(t.length - w) > maxDist) continue;
+    var d = levenshtein(word, t);
+    if (d < bestDist) {
+      bestDist = d;
+      best = t;
+    }
+  }
+  return bestDist <= maxDist ? best : null;
+}
+
+function fixTypos(text) {
+  if (!text) return text;
+  ensureTypoTargets();
+  // Разбиваем: не трогаем код внутри ``` ```
+  var parts = [];
+  var re = /```[\s\S]*?```/g;
+  var last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parts.push({ code: false, text: text.slice(last, m.index) });
+    parts.push({ code: true, text: m[0] });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parts.push({ code: false, text: text.slice(last) });
+
+  return parts.map(function (p) {
+    if (p.code) return p.text;
+    return p.text.replace(/[а-яёa-z]+(?:-[а-яёa-z]+)*/gi, function (w) {
+      if (w.length < 4) return w;
+      var lower = normWord(w);
+      if (TYPO_TARGETS[lower]) return w; // уже правильное слово
+      var best = nearestTypoTarget(lower);
+      if (!best) return w;
+      // Сохраняем регистр
+      if (w === w.toUpperCase()) return best.toUpperCase();
+      if (/^[А-ЯЁA-Z]/.test(w)) return best.charAt(0).toUpperCase() + best.slice(1);
+      return best;
+    });
+  }).join("");
+}
+
 // ===== ПОГОДА + ГЕОЛОКАЦИЯ =====
 var WEATHER_RE = /(погод[аеуы]|прогноз\s+погоды|сколько\s+градусов|температура\s+на\s+улице|что\s+с\s+погодой|на\s+улице\s+(?:холодно|тепло|дождь|снег|мороз))/i;
 var WEATHER_DEF_RE = /^(что такое|что значит|что означает|расскажи про|расскажи о|расскажи об)\s+погод/i;
@@ -786,7 +1012,6 @@ async function weatherAnswer(raw, searchBase) {
   if (!WEATHER_RE.test(searchBase) || WEATHER_DEF_RE.test(searchBase)) return null;
   var city = extractWeatherCity(searchBase);
 
-  // 1. Если указан город — ищем по городу, геолокация не нужна
   if (city) {
     var local = findCityLocal(city);
     if (local) {
@@ -811,14 +1036,12 @@ async function weatherAnswer(raw, searchBase) {
     ) };
   }
 
-  // 2. Город не указан — запрашиваем геолокацию
   var loc = null, geoErr = null, note = "";
   try {
     loc = await getGeo();
     loc.place = await reverseGeo(loc.lat, loc.lon);
   } catch (err) {
     geoErr = err;
-    // Если в доступе отказано или геолокация недоступна — пробуем по IP
     loc = await getIPGeo();
     if (loc) {
       var reason = (geoErr && geoErr.code === 1)
@@ -835,7 +1058,6 @@ async function weatherAnswer(raw, searchBase) {
     if (w) return { text: note + w };
   }
 
-  // 3. Резерв — Москва, если всё заблокировано
   var fallback = CITY_DB["москва"];
   var wf = await getWeatherByCoords(fallback.lat, fallback.lon, "Москва (резерв)");
   if (wf) {
@@ -848,22 +1070,49 @@ async function weatherAnswer(raw, searchBase) {
   return { text: "Не получилось получить погоду. Проверь доступ в интернет и попробуй ещё раз." };
 }
 
-async function talk(messages) {
-  var system = "Ты Koka Ai, собеседник. Болтай живо, на языке пользователя, без Markdown. Если не знаешь, так и скажи. " +
-    "Строго запрещено обсуждать темы 18+, секс, порнографию, половые органы и любой взрослый контент — если спросят, ответь строго: «не задавай таких вопросов. Давай поговорим о другом?»." +
-    pick(" Будь вежливым и добрым.", " Отвечай дерзко и с сарказмом, но без мата и оскорблений.");
-  var body = { model: "openai-fast", messages: [{ role: "system", content: system }].concat(messages.slice(-12).map(function (m) { return { role: m.role === "user" ? "user" : "assistant", content: m.text }; })) };
-  var res = await fetch(CHAT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!res.ok) return null;
-  var c = ((await res.json()).choices || [])[0];
-  return c && c.message && c.message.content ? { text: c.message.content } : null;
+/* ===== ОСНОВНАЯ ФУНКЦИЯ ОБЩЕНИЯ С ИИ (с поддержкой кода) ===== */
+async function talk(messages, isCode) {
+  var system = "Ты Koka Ai — умный и универсальный ИИ-помощник, как ChatGPT. " +
+    "Ты умеешь писать код на любых языках (Python, JavaScript, Java, C++, C#, PHP, HTML/CSS, SQL, Bash и др.), объяснять код, находить баги, рефакторить, переводить код с языка на язык. " +
+    "Также умеешь переводить тексты, кратко пересказывать, объяснять сложные темы, решать задачи, давать советы. " +
+    "Для блоков кода ВСЕГДА используй разметку: ```язык\nкод\n``` — интерфейс красиво отрисует их с кнопкой «Копировать». " +
+    "Для коротких фрагментов внутри текста используй обратные кавычки `код`. " +
+    "Отвечай на языке пользователя. Будь полезным, конкретным и по делу. Не выдумывай, если не знаешь — так и скажи. " +
+    "Если просят код для читов, трейнеров, модов для одиночных игр — можешь написать. Для онлайн-игр предупреди, что это может нарушать правила. " +
+    "Строго запрещено: 18+ контент, секс, порнография, половые органы, любой взрослый контент. Если спросят — ответь строго: «не задавай таких вопросов. Давай поговорим о другом?»." +
+    pick(" Будь вежливым и доброжелательным.", " Отвечай дерзко и с сарказмом, но без мата и оскорблений.");
+  if (isCode) system += " Сейчас пользователь просит код или техническую помощь — отвечай максимально по делу, с примерами и комментариями в коде.";
+  system += " Если пользователь допустил опечатку — пойми, что он имел в виду, и ответь по смыслу.";
+
+  var models = [cfg.model || "openai", "openai-fast"];
+  for (var mi = 0; mi < models.length; mi++) {
+    var model = models[mi];
+    try {
+      var body = {
+        model: model,
+        messages: [{ role: "system", content: system }].concat(
+          messages.slice(-12).map(function (m) { return { role: m.role === "user" ? "user" : "assistant", content: m.text }; })
+        )
+      };
+      var res = await fetch(CHAT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!res.ok) continue;
+      var data = await res.json();
+      var c = (data.choices || [])[0];
+      if (c && c.message && c.message.content) {
+        return { text: c.message.content };
+      }
+    } catch (e) {}
+  }
+  return null;
 }
 
 async function ask(messages) {
   var raw = messages[messages.length - 1].text;
-  var t = raw.toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
+  var tBase = raw.toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
+  // ===== ИСПРАВЛЕНИЕ ОПЕЧАТОК =====
+  var t = fixTypos(tBase);
 
-  // 0. Фильтр 18+ / NSFW
+  // 0. Фильтр 18+ / NSFW (проверяем и оригинал, и исправленное)
   var normalizedForCheck = normalizeSlang(t);
   var checkBase = stripGreetings(normalizedForCheck) || normalizedForCheck || t;
   if (isNSFW(raw) || isNSFW(t) || isNSFW(checkBase)) {
@@ -874,10 +1123,10 @@ async function ask(messages) {
   if (GREET_WORDS.test(t) || (afterGreet === "" && t !== "")) {
     return { text: pick(
       pickRandom([
-        "Привет! 👋 Напиши вопрос или давай просто поболтаем.",
+        "Привет! 👋 Могу написать код, объяснить тему, перевести или просто поболтать. Что нужно?",
         "Здравствуй! Чем могу помочь?",
         "Привет-привет! Что нового?",
-        "Хай! Готов ответить на твои вопросы."
+        "Хай! Готов отвечать на вопросы и писать код."
       ]),
       pickRandom([
         "Ну здарова. Чё хотел-то?",
@@ -945,12 +1194,30 @@ async function ask(messages) {
   var cleanT = stripGreetings(normalized);
   var searchBase = cleanT || normalized;
 
+  // Погода
   var wAns = await weatherAnswer(raw, searchBase);
   if (wAns) return wAns;
 
+  // Факты
   for (var i = 0; i < FACTS.length; i++) if (FACTS[i][0].test(searchBase)) return { text: FACTS[i][1] };
+
+  // Калькулятор
   var sum = calc(raw);
   if (sum !== null) return { text: sum };
+
+  // ===== ОПРЕДЕЛЕНИЕ ЗАПРОСОВ НА КОД =====
+  var isCodeRequest = CODE_RE.test(searchBase) || (LANG_RE.test(searchBase) && /(напиши|сделай|создай|пример|покажи|реализуй|как|объясни|исправь|отлаг)/i.test(searchBase));
+
+  if (isCodeRequest) {
+    var talkMessages = messages.slice();
+    if (talkMessages.length) {
+      talkMessages[talkMessages.length - 1] = Object.assign({}, talkMessages[talkMessages.length - 1], { text: raw });
+    }
+    return (await talk(talkMessages, true)) || { text: pick(
+      "Не получилось достучаться до ИИ. Попробуй ещё раз через минуту.",
+      "ИИ занят, попробуй позже."
+    ) };
+  }
 
   var topic = searchBase.replace(/^сколько лет /, "возраст ").replace(/^(что такое|кто такой|кто такая|кто такие|расскажи про|расскажи об|расскажи о|найди|поищи|загугли|что значит|где находится) /, "");
 
@@ -961,23 +1228,55 @@ async function ask(messages) {
     if (found) return found;
   }
 
-  var talkMessages = messages.slice();
-  if (talkMessages.length) {
-    talkMessages[talkMessages.length - 1] = Object.assign({}, talkMessages[talkMessages.length - 1], { text: normalized });
+  var talkMessages2 = messages.slice();
+  if (talkMessages2.length) {
+    talkMessages2[talkMessages2.length - 1] = Object.assign({}, talkMessages2[talkMessages2.length - 1], { text: normalized });
   }
-  return (await talk(talkMessages)) || { text: pick("Поболтать сейчас не получается, бесплатный чат занят. Подожди минуту, а на вопросы по фактам и примеры отвечу сразу.", "Чат занят, подожди минуту. По делу спрашивай, отвечу.") };
+  return (await talk(talkMessages2, false)) || { text: pick(
+    "Поболтать сейчас не получается, бесплатный чат занят. Подожди минуту, а на вопросы по фактам и примеры отвечу сразу.",
+    "Чат занят, подожди минуту. По делу спрашивай, отвечу."
+  ) };
 }
 
+/* ===== ПЕЧАТЬ СООБЩЕНИЙ С ПОДДЕРЖКОЙ КОДА ===== */
 async function type(el, text, links) {
   el.textContent = "";
   el.classList.add("typing");
   var delay = Number(cfg.speed);
-  for (var i = 2; delay && i < text.length && el.parentNode; i += 2) {
-    el.textContent = text.slice(0, i);
-    down(false);
-    await new Promise(function (r) { setTimeout(r, delay); });
+  var parts = parseCodeBlocks(text || "");
+  var hasCode = parts.some(function (p) { return p.type === "code"; });
+
+  if (!hasCode) {
+    for (var i = 2; delay && i < text.length && el.parentNode; i += 2) {
+      el.textContent = text.slice(0, i);
+      down(false);
+      await new Promise(function (r) { setTimeout(r, delay); });
+    }
+    el.textContent = text;
+  } else {
+    el.textContent = "";
+    for (var pi = 0; pi < parts.length && el.parentNode; pi++) {
+      var p = parts[pi];
+      if (p.type === "text") {
+        var span = document.createElement("span");
+        span.style.whiteSpace = "pre-wrap";
+        el.appendChild(span);
+        var txt = p.content;
+        for (var j = 2; delay && j < txt.length; j += 2) {
+          span.textContent = txt.slice(0, j);
+          down(false);
+          await new Promise(function (r) { setTimeout(r, delay); });
+        }
+        span.textContent = "";
+        appendTextWithInlineCode(span, txt);
+        down(false);
+      } else {
+        el.appendChild(createCodeBlock(p.lang, p.content));
+        down(false);
+        await new Promise(function (r) { setTimeout(r, 80); });
+      }
+    }
   }
-  el.textContent = text;
   el.classList.remove("typing");
   addLinks(el, links);
   down(true);
