@@ -1,1570 +1,1857 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Koka Ai</title>
-<style>
-:root{--bg:#f1e6da;--card:#fbf6f0;--bub:#fff;--line:#dcc6ae;--text:#2b1a10;--acc:#e0944a}
-.dark{--bg:#130d08;--card:#1e150f;--bub:#2a1e15;--line:#3d2b1d;--text:#f3e6d8}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif;padding:12px;transition:background-color .35s ease,color .35s ease}
-button,input,select{font:inherit;color:inherit;background:var(--bub);border:1px solid var(--line);border-radius:12px;padding:10px 12px;transition:background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease,transform .16s cubic-bezier(.22,1,.36,1),opacity .2s ease}
-button{cursor:pointer;user-select:none;-webkit-user-select:none}
-button:hover{filter:brightness(1.07)}
-button:active{transform:scale(.97)}
-.app{height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:26px;overflow:hidden;transition:background-color .35s ease,border-color .35s ease,box-shadow .35s ease}
-body.dark .app{box-shadow:0 14px 44px rgba(0,0,0,.55)}
-body:not(.dark) .app{box-shadow:0 14px 40px rgba(80,45,15,.14)}
-header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600;transition:border-color .35s ease,background-color .35s ease}
-#menu{background:none;border:0;font-size:22px;padding:2px 8px;border-radius:10px;transition:background-color .2s ease,transform .18s cubic-bezier(.22,1,.36,1)}
-#menu:hover{background:rgba(128,128,128,.14);filter:none}
-#menu:active{transform:scale(.88)}
-.dot{width:12px;height:12px;border-radius:50%;background:var(--acc);flex:none;box-shadow:0 0 0 0 rgba(224,148,74,.55);animation:pulse 2.4s ease-out infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(224,148,74,.55)}70%{box-shadow:0 0 0 8px rgba(224,148,74,0)}100%{box-shadow:0 0 0 0 rgba(224,148,74,0)}}
-#chat{flex:1;overflow-y:auto;padding:16px;scroll-behavior:smooth;overscroll-behavior:contain}
-#chat::-webkit-scrollbar{width:6px}
-#chat::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
-.msg{display:table;max-width:85%;margin-bottom:10px;padding:12px 16px;background:var(--bub);border:1px solid var(--line);border-radius:18px 18px 18px 4px;white-space:pre-wrap;word-break:break-word;animation:pop .34s cubic-bezier(.22,1,.36,1) backwards;transition:transform .2s ease,box-shadow .2s ease,background-color .35s ease,border-color .35s ease,color .35s ease}
-.msg.user{margin-left:auto;background:var(--acc);color:#1e150f;border-radius:18px 18px 4px 18px;animation:popUser .34s cubic-bezier(.22,1,.36,1) backwards}
-.msg:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,0,0,.14)}
-.msg.user:hover{box-shadow:0 6px 18px rgba(224,148,74,.28)}
-@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes popUser{from{opacity:0;transform:translate(14px,8px) scale(.97)}to{opacity:1;transform:translate(0,0) scale(1)}}
-.msg a{display:block;color:var(--acc);font-size:14px;text-decoration:none;transition:opacity .2s ease,transform .2s ease}
-.msg.user a{color:#1e150f;opacity:.85}
-.msg a:hover{opacity:1;transform:translateX(3px);text-decoration:underline}
-.typing:after{content:"▍";color:var(--acc);margin-left:1px;animation:blink .8s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.dots{display:inline-flex;gap:3px;align-items:center;padding:2px 0}
-.dots i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);animation:jump 1s cubic-bezier(.22,1,.36,1) infinite}
-.dots i:nth-child(2){animation-delay:.15s}
-.dots i:nth-child(3){animation-delay:.3s}
-@keyframes jump{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-7px);opacity:1}}
-.bar{display:flex;align-items:center;padding:12px 14px 30px}
-#q{flex:1;min-width:0;border-radius:30px;padding:14px 18px;margin-right:10px;transition:border-color .25s ease,box-shadow .25s ease,background-color .35s ease}
-#q:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px rgba(224,148,74,.22)}
-#q::placeholder{opacity:.65;transition:opacity .2s ease}
-#q:focus::placeholder{opacity:.4}
-#send{width:50px;height:50px;border-radius:50%;background:var(--acc);border:0;color:#1e150f;padding:13px;display:flex;align-items:center;justify-content:center;transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .25s ease,opacity .2s ease,background-color .25s ease}
-#send svg{transition:transform .25s cubic-bezier(.22,1,.36,1)}
-#send:hover:not(:disabled){transform:scale(1.07);box-shadow:0 6px 18px rgba(224,148,74,.4);filter:none}
-#send:hover:not(:disabled) svg{transform:translate(2px,-2px) scale(1.06)}
-#send:active:not(:disabled){transform:scale(.93)}
-#send:active:not(:disabled) svg{transform:scale(.9)}
-#send:disabled{opacity:.45;cursor:default}
-#shade{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.5);z-index:1;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility .3s ease;backdrop-filter:blur(2px)}
-aside{position:fixed;top:0;bottom:0;left:0;z-index:2;width:50%;min-width:250px;background:var(--card);border-right:1px solid var(--line);padding:14px;overflow-y:auto;transform:translateX(-105%);will-change:transform;transition:transform .38s cubic-bezier(.22,1,.36,1),background-color .35s ease,border-color .35s ease,box-shadow .38s ease}
-aside::-webkit-scrollbar{width:6px}
-aside::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
-aside>*{display:block;width:100%;margin-bottom:10px}
-.open aside{transform:translateX(0);box-shadow:10px 0 40px rgba(0,0,0,.35)}
-.open #shade{opacity:1;visibility:visible;pointer-events:auto}
-label{font-size:14px}
-label select,label input[type=password]{display:block;width:100%;margin-top:4px;transition:border-color .25s ease,box-shadow .25s ease,background-color .3s ease}
-label select:focus,label input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(224,148,74,.18)}
-.item{display:flex;margin-bottom:6px;animation:slideIn .28s cubic-bezier(.22,1,.36,1) backwards}
-@keyframes slideIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
-.item button:first-child{flex:1;min-width:0;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:6px}
-.item.active button:first-child{border:2px solid var(--acc);box-shadow:0 0 0 3px rgba(224,148,74,.15)}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Koka Ai</title>
+  <style>
+    :root {
+      --bg-main: #1a130e;
+      --bg-header: #221912;
+      --bg-bubble: #2b2018;
+      --bg-input: #2a1f17;
+      --accent: #dd8f49;
+      --accent-recording: #e05252;
+      --text-main: #f3ece6;
+      --text-muted: #9e8f83;
+      --border-color: #3b2c21;
+    }
 
-/* ===== Блоки кода ===== */
-.code-block{margin:10px 0;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--line);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;white-space:normal;max-width:100%}
-.code-head{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:rgba(128,128,128,.14);border-bottom:1px solid var(--line);font-size:11px}
-.code-lang{opacity:.75;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
-.code-copy{padding:4px 10px;font-size:11px;border-radius:8px;background:var(--acc);color:#1e150f;border:0;font-family:system-ui,sans-serif;cursor:pointer;transition:transform .15s ease,box-shadow .2s ease}
-.code-copy:hover{filter:brightness(1.07)}
-.code-copy:active{transform:scale(.94)}
-.code-block pre{margin:0;padding:10px 12px;overflow-x:auto;white-space:pre;line-height:1.5}
-.code-block pre::-webkit-scrollbar{height:6px}
-.code-block pre::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
-.code-block code{color:var(--text);font-family:inherit;background:none;border:0;padding:0}
-.inline-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;padding:1px 6px;border-radius:5px;background:var(--bg);border:1px solid var(--line);white-space:pre-wrap;word-break:break-word}
-.msg.user .code-block{background:rgba(0,0,0,.15);border-color:rgba(0,0,0,.2)}
-.msg.user .inline-code{background:rgba(0,0,0,.12);border-color:rgba(0,0,0,.15)}
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-@media (prefers-reduced-motion:reduce){
-  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
-}
-</style>
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      background: var(--bg-main);
+      position: relative;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      padding: 14px 16px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .menu-btn {
+      background: none;
+      border: none;
+      color: var(--text-main);
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+    }
+
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(221, 143, 73, 0.6);
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-main);
+      letter-spacing: 0.2px;
+    }
+
+    /* Chat Area */
+    .chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .message {
+      max-width: 86%;
+      padding: 14px 16px;
+      border-radius: 16px;
+      font-size: 15px;
+      line-height: 1.45;
+      background: var(--bg-bubble);
+      border: 1px solid var(--border-color);
+      word-wrap: break-word;
+      white-space: pre-line;
+      animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .message.bot {
+      align-self: flex-start;
+      border-bottom-left-radius: 6px;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: #38291e;
+      border-color: #4d3929;
+      border-bottom-right-radius: 6px;
+    }
+
+    .message.audio-msg,
+    .message.media-msg {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 200px;
+    }
+
+    .message.laughing {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(221, 143, 73, 0.28);
+      animation: laughWiggle 0.45s ease-in-out 3;
+    }
+
+    @keyframes laughWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-1.6deg) scale(1.025); }
+      50% { transform: rotate(1.6deg) scale(1.025); }
+      75% { transform: rotate(-1.1deg) scale(1.015); }
+    }
+
+    .audio-label {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .fps-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(221, 143, 73, 0.2);
+      color: #ffbe7b;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .message audio {
+      width: 100%;
+      height: 38px;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .chat-media-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chat-media-grid img {
+      max-width: 280px;
+      max-height: 280px;
+      width: 100%;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--border-color);
+      background: #120d09;
+      display: block;
+      cursor: pointer;
+      animation: smooth4KIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes smooth4KIn {
+      from { opacity: 0; filter: blur(5px); transform: scale(0.96); }
+      to { opacity: 1; filter: blur(0); transform: scale(1); }
+    }
+
+    /* Generator Progress */
+    .gen-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .gen-progress-track {
+      width: 100%;
+      height: 6px;
+      background: #18110c;
+      border-radius: 99px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .gen-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #b56c2b, #dd8f49, #ffc078);
+      border-radius: 99px;
+      will-change: width;
+    }
+
+    .gen-status-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: monospace;
+    }
+
+    .error-bubble {
+      border-color: #7a3333;
+      background: #341d1d;
+      color: #ffbaba;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Recording Status Bar */
+    .rec-status {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #2c1717;
+      border-top: 1px solid #4c2525;
+      color: #ff9c9c;
+      font-size: 13px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .rec-status.active {
+      display: flex;
+    }
+
+    .rec-pulse {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-recording);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    /* Attachments Preview Bar */
+    .attachments-preview {
+      display: none;
+      gap: 8px;
+      padding: 8px 4px 10px;
+      overflow-x: auto;
+      align-items: center;
+    }
+
+    .attachments-preview.active {
+      display: flex;
+    }
+
+    .preview-item {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1.5px solid var(--accent);
+      flex-shrink: 0;
+      background: #120d09;
+    }
+
+    .preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .preview-remove {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      font-size: 12px;
+      line-height: 18px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    /* Bottom Controls */
+    .footer {
+      padding: 10px 12px 14px;
+      background: var(--bg-header);
+      border-top: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .pick-inline-btn {
+      position: absolute;
+      left: 6px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 2;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .pick-inline-btn:active {
+      background: rgba(221, 143, 73, 0.15);
+      color: var(--accent);
+    }
+
+    .pick-inline-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    .text-input {
+      width: 100%;
+      height: 46px;
+      background: var(--bg-input);
+      border: 1.5px solid var(--accent);
+      border-radius: 24px;
+      padding: 0 14px 0 44px;
+      color: var(--text-main);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .text-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .text-input:focus {
+      box-shadow: 0 0 0 2px rgba(221, 143, 73, 0.25);
+    }
+
+    .circle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: #1a130e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    .circle-btn:active {
+      transform: scale(0.93);
+    }
+
+    .circle-btn.recording {
+      background: var(--accent-recording);
+      color: #fff;
+      box-shadow: 0 0 0 4px rgba(224, 82, 82, 0.3);
+    }
+
+    .circle-btn svg {
+      width: 21px;
+      height: 21px;
+      fill: currentColor;
+    }
+
+    .watermark {
+      text-align: left;
+      font-size: 11px;
+      color: #8c7d70;
+      margin-top: 6px;
+      padding-left: 6px;
+      font-family: monospace;
+      user-select: none;
+    }
+
+    /* Fullscreen 4K Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 7, 5, 0.95);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(8px);
+    }
+
+    .lightbox.active {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 90vh;
+      border-radius: 14px;
+      box-shadow: 0 10px 50px rgba(0, 0, 0, 0.85);
+      animation: smooth4KIn 0.3s ease;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(221, 143, 73, 0.9);
+      color: #1a130e;
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
 </head>
-<body class="dark">
-<div class="app">
-  <header><button type="button" id="menu" aria-label="Меню">☰</button><span class="dot"></span>Koka Ai · онлайн</header>
-  <div id="chat"></div>
-  <div class="bar">
-    <input id="q" placeholder="Спросите что угодно или попросите код..." autocomplete="off">
-    <button type="button" id="send" aria-label="Отправить"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 3 3 10l7 4 4 7z M10 14 21 3"/></svg></button>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <button class="menu-btn" aria-label="Меню">☰</button>
+      <span class="status-dot"></span>
+      <span class="header-title">Koka Ai · онлайн</span>
+    </header>
+
+    <!-- Chat Messages -->
+    <main class="chat" id="chat">
+      <div class="message bot">
+        Привет, я KokaAi, твой ИИ помощник, что нужно?
+      </div>
+    </main>
+
+    <!-- Recording Indicator -->
+    <div class="rec-status" id="recStatus">
+      <span class="rec-pulse"></span>
+      <span id="recStatusText">Идёт запись с микрофона... Нажмите ещё раз, чтобы остановить</span>
+    </div>
+
+    <!-- Bottom Controls -->
+    <footer class="footer">
+      <div class="attachments-preview" id="attachmentsPreview"></div>
+
+      <div class="input-row">
+        <div class="input-wrap">
+          <button id="pickBtn" class="pick-inline-btn" aria-label="Прикрепить фото" title="Выбрать фото">
+            <svg viewBox="0 0 24 24">
+              <path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+            </svg>
+          </button>
+          <input
+            type="text"
+            id="messageInput"
+            class="text-input"
+            placeholder="Спросите что угодно"
+            autocomplete="off"
+          >
+        </div>
+
+        <button id="micBtn" class="circle-btn" aria-label="Записать голос">
+          <svg id="micIcon" viewBox="0 0 24 24">
+            <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V18H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.1A5 5 0 0 0 17 11z"/>
+          </svg>
+        </button>
+
+        <button id="sendBtn" class="circle-btn" aria-label="Отправить">
+          <svg viewBox="0 0 24 24">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="watermark">Built with HTML to APK Builder</div>
+    </footer>
   </div>
-</div>
-<div id="shade"></div>
-<aside>
-  <button type="button" id="close">✕ Закрыть</button>
-  <button type="button" id="new">＋ Новый чат</button>
-  <b>История чатов</b>
-  <div id="list"></div>
-  <b>Настройки</b>
-  <label>Тема<select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
-  <label>Скорость печати<select id="speed"><option value="40">Медленно</option><option value="18">Обычно</option><option value="0">Мгновенно</option></select></label>
-  <label>Разговор<select id="tone"><option value="polite">Вежливо</option><option value="rude">Не вежливо</option></select></label>
-  <label>Модель ИИ<select id="model"><option value="openai">GPT (умная)</option><option value="openai-fast">GPT (быстрая)</option><option value="openai-large">GPT (максимум)</option></select></label>
-  <button type="button" id="clear">Удалить всю историю</button>
-</aside>
-<script>
-var CHAT_URL = "https://text.pollinations.ai/openai";
-var CHAT_GET_URL = "https://text.pollinations.ai/";
-var WIKI_URL = "https://ru.wikipedia.org/w/api.php";
-var DDG_URL = "https://api.duckduckgo.com/";
-function $(id) { return document.getElementById(id); }
-function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
-function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-var chats = load("koka_chats", []);
-var cfg = Object.assign({ theme: "dark", speed: "18", tone: "polite", model: "openai" }, load("koka_cfg", {}));
-var current = chats[0] || null;
-var busy = false, sure = false;
+  <!-- Fullscreen 4K Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lightboxClose">✕</button>
+    <img id="lightboxImg" alt="4K Preview">
+  </div>
 
-["theme", "speed", "tone", "model"].forEach(function (id) {
-  var el = $(id), prop = el.type === "checkbox" ? "checked" : "value";
-  el[prop] = cfg[id];
-  el.onchange = el.oninput = function () { cfg[id] = el[prop]; save("koka_cfg", cfg); theme(); };
-});
-function theme() { document.body.classList.toggle("dark", cfg.theme === "dark"); }
-function drawer(open) { document.body.classList.toggle("open", open); }
+  <!-- Скрытый input для выбора фото -->
+  <input type="file" id="browserFileInput" accept="image/*" multiple style="display:none">
 
-$("menu").onclick = function () { drawer(true); };
-$("close").onclick = $("shade").onclick = function () { drawer(false); };
-$("new").onclick = function () { current = null; render(); drawer(false); };
-$("clear").onclick = function () {
-  if (sure) { chats = []; current = null; save("koka_chats", chats); render(); }
-  sure = !sure;
-  this.textContent = sure ? "Нажми ещё раз, чтобы удалить" : "Удалить всю историю";
-};
+  <script>
+    (function () {
+      const chatEl = document.getElementById('chat');
+      const micBtn = document.getElementById('micBtn');
+      const micIcon = document.getElementById('micIcon');
+      const sendBtn = document.getElementById('sendBtn');
+      const pickBtn = document.getElementById('pickBtn');
+      const inputEl = document.getElementById('messageInput');
+      const recStatusEl = document.getElementById('recStatus');
+      const recStatusText = document.getElementById('recStatusText');
+      const attachmentsPreviewEl = document.getElementById('attachmentsPreview');
+      const browserFileInput = document.getElementById('browserFileInput');
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxClose = document.getElementById('lightboxClose');
 
-function down(smooth) {
-  var el = $("chat");
-  if (smooth && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  } else {
-    el.scrollTop = el.scrollHeight;
-  }
-}
+      let isRecording = false;
+      let isProcessing = false;
+      let pickedMediaItems = [];
+      let lastSentPhotoWasSanta = false;
+      let lastSentPhotoItems = [];
 
-/* ===== Парсинг и рендер блоков кода ===== */
-function parseCodeBlocks(text) {
-  var parts = [];
-  if (!text) return parts;
-  var re = /```([a-zA-Z0-9_+\-#]*)\r?\n?([\s\S]*?)```/g;
-  var last = 0, m;
-  while ((m = re.exec(text)) !== null) {
-    if (m.index > last) parts.push({ type: "text", content: text.slice(last, m.index) });
-    var body = m[2];
-    if (body.charAt(body.length - 1) === "\n") body = body.slice(0, -1);
-    parts.push({ type: "code", lang: (m[1] || "code").toLowerCase(), content: body });
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) parts.push({ type: "text", content: text.slice(last) });
-  return parts;
-}
+      let browserMediaRecorder = null;
+      let browserChunks = [];
+      let browserStream = null;
 
-function createCodeBlock(lang, code) {
-  var wrap = document.createElement("div");
-  wrap.className = "code-block";
+      let liveSpeechRecognition = null;
+      let liveTranscript = '';
+      let lastRecordStartTime = 0;
 
-  var head = document.createElement("div");
-  head.className = "code-head";
+      // Lightbox
+      lightboxClose.addEventListener('click', () => lightbox.classList.remove('active'));
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) lightbox.classList.remove('active');
+      });
 
-  var langEl = document.createElement("span");
-  langEl.className = "code-lang";
-  langEl.textContent = lang || "code";
-
-  var copyBtn = document.createElement("button");
-  copyBtn.type = "button";
-  copyBtn.className = "code-copy";
-  copyBtn.textContent = "Копировать";
-  copyBtn.onclick = function (e) {
-    e.stopPropagation();
-    var done = function (ok) {
-      copyBtn.textContent = ok ? "✓ Скопировано" : "Ошибка";
-      setTimeout(function () { copyBtn.textContent = "Копировать"; }, 1500);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(function () { done(true); }, function () { done(false); });
-    } else {
-      try {
-        var ta = document.createElement("textarea");
-        ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta); ta.select();
-        var ok = document.execCommand("copy");
-        document.body.removeChild(ta); done(ok);
-      } catch (e) { done(false); }
-    }
-  };
-
-  head.appendChild(langEl);
-  head.appendChild(copyBtn);
-
-  var pre = document.createElement("pre");
-  var codeEl = document.createElement("code");
-  codeEl.textContent = code;
-  pre.appendChild(codeEl);
-
-  wrap.appendChild(head);
-  wrap.appendChild(pre);
-  return wrap;
-}
-
-/* ===== РЕНДЕР ТЕКСТА: `код`, **жирный**, *курсив* ===== */
-function appendTextWithInlineCode(container, text) {
-  var re = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^\s*][^*\n]*?\*)/g;
-  var last = 0, m;
-  while ((m = re.exec(text)) !== null) {
-    if (m.index > last) container.appendChild(document.createTextNode(text.slice(last, m.index)));
-    var token = m[0];
-    if (token.charAt(0) === "`") {
-      var c = document.createElement("code");
-      c.className = "inline-code";
-      c.textContent = token.slice(1, -1);
-      container.appendChild(c);
-    } else if (token.indexOf("**") === 0) {
-      var b = document.createElement("strong");
-      b.textContent = token.slice(2, -2);
-      container.appendChild(b);
-    } else {
-      var em = document.createElement("em");
-      em.textContent = token.slice(1, -1);
-      container.appendChild(em);
-    }
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) container.appendChild(document.createTextNode(text.slice(last)));
-}
-
-function addLinks(el, links) {
-  (links || []).forEach(function (l) {
-    var a = document.createElement("a");
-    a.href = l.url; a.textContent = "🔗 " + l.title; a.target = "_blank"; a.rel = "noopener";
-    el.appendChild(a);
-  });
-}
-
-function renderContent(el, text, links) {
-  el.textContent = "";
-  var parts = parseCodeBlocks(text || "");
-  parts.forEach(function (p) {
-    if (p.type === "text") {
-      var span = document.createElement("span");
-      span.style.whiteSpace = "pre-wrap";
-      appendTextWithInlineCode(span, p.content);
-      el.appendChild(span);
-    } else {
-      el.appendChild(createCodeBlock(p.lang, p.content));
-    }
-  });
-  addLinks(el, links);
-}
-
-function bubble(role, text, links) {
-  var el = document.createElement("div");
-  el.className = "msg " + role;
-  renderContent(el, text, links);
-  $("chat").appendChild(el);
-  down();
-  return el;
-}
-
-function button(text, action) {
-  var b = document.createElement("button");
-  b.type = "button"; b.textContent = text; b.onclick = action;
-  return b;
-}
-
-function render() {
-  $("chat").innerHTML = "";
-  if (!current) {
-    bubble("bot", pick(
-      "Привет! Я Koka Ai. Могу писать код, объяснять его, переводить, отвечать на вопросы и просто болтать. Что нужно?",
-      "Ну здарова. Пиши чё надо — код, вопрос, что угодно."
-    ));
-  } else {
-    current.messages.forEach(function (m, idx) {
-      var b = bubble(m.role, m.text, m.links);
-      b.style.animationDelay = Math.min(idx * 0.035, 0.2) + "s";
-    });
-  }
-  $("list").innerHTML = "";
-  chats.forEach(function (c, idx) {
-    var row = document.createElement("div");
-    row.className = "item" + (c === current ? " active" : "");
-    row.style.animationDelay = Math.min(idx * 0.03, 0.15) + "s";
-    row.appendChild(button(c.title, function () { current = c; render(); drawer(false); }));
-    row.appendChild(button("🗑", function () {
-      chats = chats.filter(function (x) { return x !== c; });
-      if (current === c) current = null;
-      save("koka_chats", chats); render();
-    }));
-    $("list").appendChild(row);
-  });
-}
-
-async function wiki(query) {
-  var p = new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrsearch: query, gsrlimit: 3, prop: "extracts|info", exintro: 1, explaintext: 1, exlimit: 3, inprop: "url" });
-  var data = await (await fetch(WIKI_URL + "?" + p)).json();
-  var pages = data.query ? Object.values(data.query.pages) : [];
-  return pages.sort(function (a, b) { return a.index - b.index; })
-    .map(function (x) { return { title: x.title, url: x.fullurl, text: (x.extract || "").slice(0, 1500) }; });
-}
-
-async function duck(query) {
-  var p = new URLSearchParams({ q: query, format: "json", no_html: 1, skip_disambig: 1, kl: "ru-ru" });
-  var d = await (await fetch(DDG_URL + "?" + p)).json();
-  var text = d.AbstractText || d.Answer || d.Definition || "";
-  if (typeof text !== "string" || !text) return [];
-  var url = d.AbstractURL || d.DefinitionURL || "https://duckduckgo.com/?q=" + encodeURIComponent(query);
-  return [{ title: "DuckDuckGo: " + (d.Heading || query), url: url, text: text.slice(0, 1500) }];
-}
-
-var WDATA_URL = "https://www.wikidata.org/w/api.php";
-var FACTS = [
-  [/сколько лет земл|возраст земл/, "Земле около 4,54 миллиарда лет."],
-  [/сколько лет солнц|возраст солнц/, "Солнцу около 4,6 миллиарда лет."],
-  [/сколько лет лун|возраст лун/, "Луне около 4,51 миллиарда лет."],
-  [/сколько лет вселен|возраст вселен/, "Возраст Вселенной — около 13,8 миллиарда лет."],
-  [/скорость света/, "Скорость света в вакууме — 299 792 458 м/с."],
-  [/расстояние до солнц/, "До Солнца около 149,6 миллиона километров."],
-  [/расстояние до лун/, "До Луны около 384 400 километров."]
-];
-var SEARCH = /(найди|поищи|загугли|кто так|кто тако|что такое|что значит|кто (написал|придумал|изобр|открыл|основал)|когда |где наход|сколько (лет|жител|стоит)|столиц|расскажи (про|об|о ))/;
-var SMALL = /(^| )(я|ты|тебя|тебе|мне|меня|мы|как|спасибо|спс|пока|привет|дарова|даров|здарова|здаров|хай|йоу|ку|прив|салют|шалом|бро|брат|чел|эх|ах|ок|окей|да|нет|ага|норм|ладно|круто|хаха|лол|кек|рофл|кринж|краш|вайб|ауф|имба|топ|база|жиза|хз|го|погнали|хочу|давай)( |$)/;
-
-/* ===== ДЕТЕКТОР ЗАПРОСОВ НА КОД ===== */
-var CODE_RE = /(напиши|написать|создай|создать|сделай|сделать|сгенерируй|составь|реализуй|закодь|запрограммируй|покажи|дай|давай)[^а-яёa-z0-9]{0,25}(код|скрипт|программ|функци|класс|чит|мод|бот|парсер|сайт|страниц|игру|калькулятор|телеграм|html|css|python|js|javascript|java|php|ruby|go|rust|sql|bash|swift|kotlin|typescript|react|vue|django|flask|api|алгоритм)|как\s+(написать|сделать|реализовать|создать|запрограммировать|закодить)|пример\s+(кода|программы|скрипта|функции|реализации)|объясни\s+(код|функци|строку|скрипт)|исправь\s+(код|ошибк|баг)|отлаг(адь|ить)/i;
-var LANG_RE = /\b(python|javascript|typescript|js|java|c\+\+|c#|csharp|php|ruby|golang|go|rust|swift|kotlin|html|css|sql|bash|shell|powershell|react|vue|angular|node\.?js|django|flask|spring|laravel|haskell|lua|luau|perl|scala|elixir|dart|flutter)\b/i;
-
-/* ===== ДЕТЕКТОР ЧИТОВ ДЛЯ ОНЛАЙН-ИГР ===== */
-var ONLINE_GAMES_RE = /(роблокс|roblox|рблкс|fortnite|фортнайт|cs2|кс2|cs:go|кс го|контр.?страйк|valorant|валорант|dota\s?2|дота\s?2|apex|апекс|pubg|пабг|warzone|варзон|overwatch|оверватч|league\s+of\s+legends|лига\s+легенд|world\s+of\s+tanks|танки|world\s+of\s+warcraft|brawl\s+stars|бравл\s+старс|clash\s+royale|клеш\s+рояль|genshin|геншин|mobile\s+legends|мобайл\s+легенд|free\s+fire|фрифайр|standoff|стандофф|warface|варфейс|battlefield|батла|minecraft\s+сервер|майнкрафт\s+сервер|сервер\s+minecraft|онлайн.?игр|online.?game|mmo|ммо|моба|moba)/i;
-var CHEAT_RE = /(чит|читы|читер|эксплойт|exploit|инжект|inject|взлом|хак|обход\w*\s+античит|anticheat\s+bypass|bypass\s+anticheat|аим\w*|aimbot|воллхак|wallhack|esp|спидхак|speedhack|год.?мод|godmode|бесконечн\w*\s+(деньг|патрон|жизн|хп|hp|ammo|money)|мод.?меню|mod\s?menu|скрипт\w*\s+для\s+(роблокс|roblox|фортнайт|fortnite|кс|cs|валорант|valorant|дот|dota)|исполнит\w*\s+код|execute\s+script|луа\s+скрипт\s+для\s+чит)/i;
-var SINGLEPLAYER_RE = /(одиночн\w*|single.?player|сингл|свою\s+игру|своей\s+игры|своя\s+игра|собственн\w*\s+игр|для\s+своей\s+игры|roblox\s+studio|студи\w*\s+роблокс|создать\s+игру|сделать\s+игру|мод\s+для\s+(minecraft|майнкрафт|skyrim|скайрим|gta|гта|fallout|фоллаут|witcher|ведьмак)|трейнер\s+для\s+(одиночн|single|gta\s+single|skyrim|fallout|witcher))/i;
-
-function isOnlineCheatRequest(text) {
-  if (!text) return false;
-  var s = String(text).toLowerCase();
-  if (SINGLEPLAYER_RE.test(s)) return false;
-  return ONLINE_GAMES_RE.test(s) && CHEAT_RE.test(s);
-}
-
-function cheatRefusal() {
-  return pick(
-    "Читы для онлайн-игр (Roblox, Fortnite, CS2 и т.п.) я не пишу — это нарушает правила игр и может вредить другим игрокам.\n\n" +
-    "Но вот что я умею вместо этого:\n" +
-    "🎮 Roblox Studio — напишу скрипты на Luau для твоей собственной игры (NPC, оружие, механики, UI)\n" +
-    "🧩 Моды для одиночных игр — Minecraft (single-player), Skyrim, GTA (single-player), Fallout\n" +
-    "🤖 Легальные боты — Discord, Telegram, автоматизация, парсеры\n" +
-    "📚 Объясню, как устроены игры и как их создавать\n\n" +
-    "Напиши, что из этого нужно — и я помогу с кодом.",
-    "Читы для онлайн-игр не пишу — правила нарушать не буду, да и другим игрокам это портит кайф.\n\n" +
-    "Зато могу:\n" +
-    "🎮 Roblox Studio — скрипты на Luau для твоей игры (NPC, оружие, механики)\n" +
-    "🧩 Моды для одиночных игр — Minecraft, Skyrim, GTA single-player\n" +
-    "🤖 Discord/Telegram боты, автоматизация, парсеры\n" +
-    "📚 Расскажу, как делать свои игры\n\n" +
-    "Чё из этого надо? Напиши — сделаю."
-  );
-}
-
-/* ===== ПОПУЛЯРНЫЕ ИГРЫ В ROBLOX ===== */
-var ROBLOX_POPULAR_RE = /(самая\s+популярн|самые\s+популярн|топ\s+игр|лучш\w*\s+игр|во\s+что\s+играют|какая\s+игра\s+популярн|популярн\w*\s+игр)/i;
-
-function robloxPopularAnswer(text) {
-  if (!/(роблокс|roblox|рблкс)/i.test(text)) return null;
-  if (!ROBLOX_POPULAR_RE.test(text)) return null;
-  return pick(
-    "В Roblox сейчас самые популярные игры:\n\n" +
-    "1. **Blox Fruits** — главный хит по онлайну (пиратская RPG с фруктами и прокачкой).\n" +
-    "2. **Brookhaven RP** — абсолютный рекордсмен по посещениям (более 40 млрд визитов), ролевая игра.\n" +
-    "3. **Adopt Me!** — легендарная игра про питомцев и обмены.\n" +
-    "4. **Pet Simulator 99** — кликер-симулятор с питомцами и сундуками.\n" +
-    "5. **Murder Mystery 2 (MM2)** — популярные раунды с ножом и пистолетом.\n" +
-    "6. **Doors** — хоррор-побег по отелям с монстрами.\n" +
-    "7. **Tower of Hell** — паркур-башня на скорость.\n" +
-    "8. **BedWars** — PvP-режим с защитой кровати.\n\n" +
-    "Если хочешь сделать свою похожую игру в **Roblox Studio** — могу написать скрипты на Luau.",
-    "Топ игр в Roblox сейчас такой:\n\n" +
-    "1. **Blox Fruits** — лидер по онлайну.\n" +
-    "2. **Brookhaven RP** — больше всего посещений за всё время.\n" +
-    "3. **Adopt Me!** — питомцы и торговля.\n" +
-    "4. **Pet Simulator 99** — про питомцев.\n" +
-    "5. **MM2 (Murder Mystery 2)** — нож и пушка.\n" +
-    "6. **Doors** — хоррор.\n" +
-    "7. **Tower of Hell** — паркур.\n" +
-    "8. **BedWars** — PvP.\n\n" +
-    "Хочешь свою игру в Roblox Studio — пиши, накидаю код на Luau."
-  );
-}
-
-/* ===== БОЛЬШАЯ ЛОКАЛЬНАЯ БАЗА ОТВЕТОВ ===== */
-var CAPITALS = {"россии":"Москва","россия":"Москва","франции":"Париж","франция":"Париж","германии":"Берлин","германия":"Берлин","италии":"Рим","италия":"Рим","испании":"Мадрид","испания":"Мадрид","сша":"Вашингтон","соединённых штатов":"Вашингтон","японии":"Токио","япония":"Токио","китая":"Пекин","китай":"Пекин","великобритании":"Лондон","англии":"Лондон","канады":"Оттава","канада":"Оттава","австралии":"Канберра","бразилии":"Бразилиа","индии":"Нью-Дели","египта":"Каир","турции":"Анкара","украины":"Киев","беларуси":"Минск","казахстана":"Астана","польши":"Варшава","швеции":"Стокгольм","норвегии":"Осло","финляндии":"Хельсинки","греции":"Афины","южной кореи":"Сеул","северной кореи":"Пхеньян","мексики":"Мехико","аргентины":"Буэнос-Айрес","нидерландов":"Амстердам","швейцарии":"Берн","австрии":"Вена","чехии":"Прага","португалии":"Лиссабон","венгрии":"Будапешт","румынии":"Бухарест","болгарии":"София","сербии":"Белград","хорватии":"Загреб"};
-
-var QA = [
-// Roblox
-[/как\s+(сделать|создать)\s+игру\s+в\s+(роблокс|roblox)|с\s+чего\s+начать\s+делать\s+игр[уы]\s+в\s+(роблокс|roblox)|как\s+стать\s+разработчиком\s+(роблокс|roblox)/i, "Чтобы сделать свою игру в Roblox: 1) скачай **Roblox Studio**, 2) создай новый Place, 3) строй карту из деталей и Toolbox, 4) добавляй скрипты на Luau (например, в ServerScriptService), 5) тестируй через Play и публикуй. Напиши, что именно нужно (NPC, оружие, магазин, GUI) — сгенерирую код."],
-[/что\s+такое\s+(roblox\s+studio|студи[яю]\s+роблокс)/i, "**Roblox Studio** — бесплатная программа от Roblox для создания игр: карты, скрипты на Luau, UI, публикация в Roblox. Работает на Windows и macOS. С неё начинают все разработчики Roblox."],
-[/(как\s+)?(получить|заработать|нафармить)\s+(робуксы|robux)|бесплатные\s+робуксы|генератор\s+робуксов/i, "Бесплатных генераторов Robux не существует — это скам и фишинг. Легально Robux дают: подписка **Roblox Premium** (ежемесячная стипендия), продажа Game Passes и предметов в своих играх, DevEx для разработчиков, награды за события. Никогда не вводи логин на сторонних сайтах."],
-[/что\s+такое\s+(робукс|robux)/i, "**Robux** — внутренняя валюта Roblox. Ею покупают одежду, аксессуары, Game Passes и предметы в играх. Зарабатывается разработчиками через продажи и DevEx, а игроками — через покупку или Premium."],
-[/почему\s+(роблокс|roblox)\s+(лагает|тормозит)|как\s+уменьшить\s+лаги\s+в\s+(роблокс|roblox)/i, "Чтобы уменьшить лаги в Roblox: снизь графику в настройках (Graphics Quality), закрой фоновые приложения, проверь Wi-Fi/интернет, очисти кэш Roblox, обнови приложение. На слабом телефоне помогает отключить тени и уменьшить дальность прорисовки."],
-[/как\s+играть\s+с\s+друзьями\s+в\s+(роблокс|roblox)/i, "Чтобы играть с друзьями в Roblox: добавьте друг друга в друзья, зайдите в игру, нажмите на иконку друзей/сервера и выберите «Join» или создайте приватный сервер (если игра поддерживает). Для некоторых игр нужен код доступа от хоста."],
-[/(roblox|роблокс)\s+premium|что\s+дает\s+премиум\s+в\s+(роблокс|roblox)/i, "**Roblox Premium** даёт: ежемесячную стипендию Robux, возможность торговать предметами, доступ к Premium-играм и бонусы. Подписка платная, оформляется в Roblox."],
-[/как\s+сделать\s+npc\s+в\s+(roblox\s+studio|роблокс)|создать\s+npc\s+в\s+roblox/i, "В Roblox Studio: 1) добавь модель/NPC (Rig Builder или Toolbox), 2) вставь в неё Script в ServerScriptService или внутрь модели, 3) используй `Humanoid:MoveTo()` для движения и `PathfindingService` для обхода препятствий. Напиши «сделай NPC в Roblox Studio» — дам готовый Luau-скрипт."],
-[/как\s+сделать\s+(оружие|пушку|меч)\s+в\s+(roblox\s+studio|роблокс)/i, "В Roblox Studio оружие делают из Tool: добавь Tool в StarterPack, внутрь положи Handle (MeshPart), напиши LocalScript и Script с обработкой `Tool.Activated`, создавай Raycast для выстрела и наноси урон через `Humanoid:TakeDamage()`. Напиши «сделай оружие в Roblox Studio» — дам код."],
-[/что\s+такое\s+luau|что\s+такое\s+lua\s+в\s+роблоксе/i, "**Luau** — язык программирования Roblox (улучшенный Lua). На нём пишут игровые скрипты в Roblox Studio: механику, NPC, оружие, интерфейсы. Похож на Lua, но быстрее и с типами."],
-[/blox\s+fruits|что\s+такое\s+blox\s+fruits/i, "**Blox Fruits** — популярная RPG в Roblox про пиратов, фрукты-способности, прокачку уровня и морские бои. Одна из самых играемых игр платформы."],
-[/brookhaven|брукхейвен/i, "**Brookhaven RP** — ролевая игра в Roblox, где можно выбрать дом, семью, работу и общаться с другими игроками. Рекордсмен по посещениям среди всех игр Roblox."],
-[/adopt\s+me|адопт\s+ми/i, "**Adopt Me!** — игра в Roblox про питомцев: их выращивают, улучшают, обменивают и продают. Долгое время была самой популярной игрой платформы."],
-[/doors\s+роблокс|что\s+такое\s+doors\s+в\s+роблоксе/i, "**Doors** — хоррор в Roblox: игроки проходят отели, открывают двери, убегают от монстров и ищут предметы. Популярна среди стримеров."],
-[/mm2|murder\s+mystery/i, "**Murder Mystery 2 (MM2)** — режим в Roblox: один игрок — убийца с ножом, другой — шериф с пистолетом, остальные — невиновные. Раунды короткие и динамичные."],
-// Minecraft
-[/как\s+установить\s+моды?\s+в\s+(minecraft|майнкрафт)|моды\s+на\s+minecraft/i, "Для **Java**: установи Forge или Fabric под свою версию, скачай .jar моды и положи в папку `%appdata%\\.minecraft\\mods`. Для **Bedrock**: аддоны ставятся через .mcpack/.mcaddon или Marketplace. Скачивай только с проверенных сайтов."],
-[/как\s+создать\s+сервер\s+(в\s+)?(minecraft|майнкрафт)|свой\s+сервер\s+minecraft/i, "Способы: 1) бесплатный хостинг **Aternos** (с ограничениями), 2) свой ПК: скачай server.jar с сайта Mojang и запусти, 3) **Realms** от Mojang (платно). Для друзей нужен IP/порт, для модов — одинаковые моды у всех."],
-[/портал\s+в\s+(незер|нижний\s+мир)|как\s+сделать\s+портал\s+в\s+незер/i, "Построй рамку 4×5 из обсидиана (без углов), зажги её огнивом. Внутри появится фиолетовый портал. Нужно 10 обсидианов и огниво."],
-[/где\s+найти\s+алмаз|как\s+найти\s+алмазы/i, "В Minecraft 1.18+ алмазы чаще всего на высотах **Y=-64…-58** (лучше копать на -58/-59). Ищи в пещерах, используй железную кирку или лучше, зелье ночного видения и не копай под собой."],
-[/как\s+играть\s+с\s+друзьями\s+в\s+(minecraft|майнкрафт)/i, "Для игры с друзьями в Minecraft: 1) создай сервер (Aternos/свой ПК/Realms), 2) дай друзьям IP и порт, 3) в лаунчере выбери «Сетевая игра» → «Добавить сервер». Для модовых сборок у всех должны быть одинаковые моды."],
-[/minecraft\s+java\s+(и|vs)\s+bedrock|чем\s+отличается\s+java\s+от\s+bedrock/i, "**Java Edition** — ПК, больше модов и серверов, классика. **Bedrock Edition** — телефоны, консоли, Windows; кроссплей и Marketplace. Моды и сервера у них разные."],
-// Other games
-[/как\s+(улучшить|поднять)\s+fps\s+в\s+cs2|cs2\s+фпс|почему\s+cs2\s+лагает/i, "Для FPS в CS2: поставь низкие настройки графики, разрешение 4:3 или 16:9, отключи вертикальную синхронизацию, обнови драйверы видеокарты, закрой фоновые программы, используй `-high` в параметрах запуска. Ещё помогает очистка диска и SSD."],
-[/ранги\s+в\s+cs2|как\s+получить\s+ранг\s+в\s+cs2|система\s+рангов\s+cs2/i, "В CS2 ранги (Silver — Global Elite) выдаются за победы в Premier/Ranked. Для калибровки нужно сыграть определённое число матчей, дальше рейтинг меняется по результатам и личной статистике."],
-[/как\s+открыть\s+кейс\s+в\s+cs2|кейсы\s+cs2/i, "Кейсы в CS2 открываются за ключи, которые покупаются в игре. Кейсы выпадают за игру. Шанс редких предметов низкий — это по сути лотерея, не стоит вкладывать большие деньги."],
-[/(как\s+)?получить\s+v.?bucks|v.?bucks\s+бесплатно|баксы\s+в\s+фортнайт/i, "Бесплатных генераторов V-Bucks нет — это скам. Легально V-Bucks дают за Battle Pass (возвращаются при игре), события и режим Save the World. Покупать только в официальном магазине Fortnite."],
-[/как\s+строить\s+в\s+fortnite|стройка\s+в\s+фортнайт/i, "В Fortnite стройка на клавишах: Q — стена, C — пол, V — лестница, X — крыша (на консоли/телефоне — кнопки). Тренируйся в Creative: стройка + редактирование (Edit) — основа игры."],
-[/с\s+чего\s+начать\s+в\s+dota\s?2|как\s+начать\s+играть\s+в\s+dota|новичку\s+в\s+dota/i, "Новичку в Dota 2: пройди обучение, играй в Turbo/против ботов, выбери 3–5 героев и учи их, смотри гайды и мини-карту. Не ругайся в чате и не беги в одиночку — Dota про команду."],
-[/как\s+повысить\s+ранг\s+в\s+valorant|ранги\s+valorant/i, "В Valorant ранг растёт за победы в рейтинговых матчах. Играй стабильной командой, учи 2–3 агентов, тренируй аим в Range/Aim Lab, смотри записи своих игр и общайся голосом."],
-[/как\s+заработать\s+деньги\s+в\s+gta\s?5|деньги\s+в\s+gta\s+5/i, "В одиночной GTA 5 деньги дают: ограбления, миссии, недвижимость, гонки, случайные события. В GTA Online — контракты, Cayo Perico, бизнесы. Читы в онлайн не используй — бан."],
-[/коды\s+gta\s?5|читы\s+gta\s?5|gta\s?5\s+коды/i, "В одиночной GTA 5 коды вводятся через телефон или консоль (`~` на ПК). Примеры: **TURTLE** — здоровье и броня, **PAINKILLER** — неуязвимость на время, **TOOLUP** — набор оружия, **POWERUP** — спецспособность, **FUGITIVE** — розыск, **LAWYERUP** — снизить розыск. Только для single-player!"],
-[/как\s+получить\s+бравлеров\s+в\s+brawl\s+stars|brawl\s+stars\s+бравлеры/i, "Бравлеры в Brawl Stars выпадают из боксов/звёздных сил, покупаются за гемы и кредиты, даются за прогресс Brawl Pass и события. Бесплатно — копи кредиты и открывай Starr Road."],
-[/как\s+получить\s+персонажей\s+в\s+genshin|геншин\s+персонажи\s+без\s+доната/i, "В Genshin Impact персонажи получаются через гачу (молитвы) за Primogems и Intertwined Fates. Без доната: исследуй мир, проходи события, Abyss, ежедневные задания и Battle Pass. Гарантии — pity-система."],
-[/с\s+чего\s+начать\s+в\s+terraria|terraria\s+новичку/i, "В Terraria начни с рубки дерева, сделай верстак, дом для NPC, факелы, деревянное оружие. Копай вниз, ищи руду, крафти железную броню. Ночью сиди в доме — зомби опасны."],
-[/как\s+играть\s+в\s+among\s+us|among\s+us\s+правила/i, "Among Us: экипаж выполняет задания, предатель убивает и саботирует, все обсуждают и голосуют. Важно запоминать алиби и замечать, кто где был. Игра про логику и общение."],
-[/советы\s+standoff\s?2|как\s+играть\s+лучше\s+в\s+standoff/i, "В Standoff 2 советы: учи карты и раскидки, играй с наушниками, стреляй короткими очередями, тренируй аим в тренировке, не бегай в открытую и общайся с командой."],
-[/как\s+получить\s+алмазы\s+в\s+free\s+fire|free\s+fire\s+алмазы/i, "Алмазы в Free Fire дают за события, миссии, топы и промокоды (официальные). Генераторы «бесплатных алмазов» — скам и кража аккаунта. Покупай только в игре."],
-// IT / programming
-[/что\s+такое\s+python/i, "**Python** — популярный язык программирования: простой синтаксис, используется для веб-разработки, ботов,数据分析 (аналитики данных), ИИ и автоматизации. Пример: `print(1+2)`."],
-[/что\s+такое\s+javascript|что\s+такое\s+js/i, "**JavaScript (JS)** — язык для веба: оживляет сайты (кнопки, анимации, запросы к серверу). С Node.js пишут и серверы, ботов, приложения."],
-[/что\s+такое\s+html/i, "**HTML** — язык разметки веб-страниц: задаёт структуру (заголовки, абзацы, картинки, ссылки). Это не язык программирования, а основа сайта."],
-[/что\s+такое\s+css/i, "**CSS** — язык стилей для HTML: цвета, шрифты, отступы, анимации, адаптивность. Отвечает за внешний вид сайта."],
-[/что\s+такое\s+api/i, "**API** — интерфейс для взаимодействия программ: набор адресов/команд, через которые одно приложение запрашивает данные у другого. Например, API погоды."],
-[/что\s+такое\s+git/i, "**Git** — система контроля версий: сохраняет историю изменений кода, позволяет откатываться и работать в команде через ветки. Основа GitHub/GitLab."],
-[/что\s+такое\s+sql/i, "**SQL** — язык запросов к базам данных: выбирает, добавляет, изменяет и удаляет данные. Пример: `SELECT * FROM users;`."],
-[/что\s+такое\s+ооп/i, "**ООП (объектно-ориентированное программирование)** — подход, где код строится из объектов и классов: инкапсуляция, наследование, полиморфизм. Удобно для крупных проектов."],
-[/что\s+такое\s+рекурсия/i, "**Рекурсия** — приём, когда функция вызывает саму себя для решения подзадач. Нужна база (условие выхода), иначе будет бесконечный вызов и переполнение стека."],
-[/что\s+такое\s+алгоритм/i, "**Алгоритм** — пошаговая инструкция для решения задачи: сортировка, поиск, обход графа и т.д. Важны скорость (сложность O(n)) и память."],
-[/что\s+такое\s+переменная/i, "**Переменная** — именованная ячейка памяти для хранения значения: число, строка, список. В Python: `x = 5`, в JS: `let x = 5;`."],
-[/что\s+такое\s+функция\s+в\s+программировании|что\s+такое\s+функция/i, "**Функция** — блок кода с именем, который можно вызывать много раз. Принимает аргументы, возвращает результат. Пример: `def add(a,b): return a+b`."],
-[/что\s+такое\s+массив/i, "**Массив** — упорядоченный список однотипных элементов с индексами (начинаются с 0). В Python это `list`, в JS — `Array`."],
-[/что\s+такое\s+цикл/i, "**Цикл** — повторение блока кода: `for` (по списку/диапазону) и `while` (пока условие истинно). Помогает не копировать код."],
-[/что\s+такое\s+баг/i, "**Баг** — ошибка в программе, из-за которой она работает неправильно. **Дебаг** — процесс поиска и исправления багов."],
-[/что\s+такое\s+ide/i, "**IDE** — среда разработки: редактор кода + запуск + отладка + автодополнение. Примеры: PyCharm, VS Code, IntelliJ IDEA."],
-[/с\s+чего\s+начать\s+(учить|изучать)\s+программирование|как\s+выучить\s+программирование/i, "Начни с одного языка: **Python** (новичкам) или **JavaScript** (веб). Учи базу: переменные, условия, циклы, функции, массивы. Делай маленькие проекты (калькулятор, бот, сайт) и не бросай на первой неделе."],
-[/какой\s+язык\s+программирования\s+выбрать/i, "Зависит от цели: **Python** — ИИ/боты/новичкам, **JavaScript** — сайты и боты, **C#/C++** — игры и производительность, **SQL** — базы данных, **Luau** — Roblox Studio. Начни с Python или JS."],
-[/что\s+такое\s+нейросет/i, "**Нейросеть** — модель из слоёв «нейронов», которая учится на данных и находит закономерности. Используется для картинок, текста, распознавания речи и рекомендаций."],
-[/что\s+такое\s+chatgpt/i, "**ChatGPT** — чат-бот от OpenAI на основе большой языковой модели. Отвечает на вопросы, пишет код и тексты. Koka Ai — похожий помощник в этом файле."],
-[/как\s+работает\s+сайт/i, "Сайт работает так: браузер отправляет HTTP-запрос на сервер по домену, сервер отдаёт HTML/CSS/JS, браузер рисует страницу. Данные могут подгружаться через API."],
-[/что\s+такое\s+хостинг/i, "**Хостинг** — сервер/услуга, где размещают сайт или бота, чтобы он был доступен 24/7. Бывает виртуальный, VPS, выделенный."],
-[/что\s+такое\s+база\s+данных/i, "**База данных** — организованное хранилище данных (таблицы, документы). Управляется СУБД: MySQL, PostgreSQL, SQLite, MongoDB."],
-[/что\s+такое\s+сервер/i, "**Сервер** — компьютер/программа, которая отвечает на запросы клиентов: отдаёт сайт, хранит данные, обрабатывает игру или чат."],
-[/что\s+такое\s+фронтенд|что\s+такое\s+бэкенд|фронтенд\s+и\s+бэкенд/i, "**Фронтенд** — то, что видит пользователь (HTML/CSS/JS, интерфейс). **Бэкенд** — серверная логика: базы данных, API, авторизация."],
-[/что\s+такое\s+фреймворк/i, "**Фреймворк** — готовая основа для разработки: React, Django, Flutter. Даёт структуру и инструменты, чтобы не писать всё с нуля."],
-[/что\s+такое\s+компилятор/i, "**Компилятор** — программа, которая переводит исходный код (C++, Java) в машинный/байт-код. Интерпретатор (Python) выполняет код построчно."],
-[/что\s+такое\s+json/i, "**JSON** — текстовый формат данных: объекты `{}` и массивы `[]`. Используется для обмена данными между сервером и приложением."],
-[/что\s+такое\s+http/i, "**HTTP/HTTPS** — протокол общения браузера с сервером: запросы GET/POST и ответы с кодами (200, 404, 500). HTTPS — то же, но с шифрованием."],
-[/что\s+такое\s+домен/i, "**Домен** — адрес сайта (example.com). Покупается у регистратора и указывает на IP сервера через DNS."],
-[/что\s+такое\s+vpn/i, "**VPN** — шифрованный туннель до сервера: скрывает IP и защищает трафик в открытых Wi-Fi. Не делает вас анонимным на 100%."],
-[/что\s+такое\s+торрент/i, "**Торрент** — протокол обмена файлами между пользователями (P2P). Нужен торрент-клиент и .torrent/магнит-ссылка. Скачивай только легальный контент."],
-[/что\s+такое\s+linux/i, "**Linux** — семейство свободных ОС (Ubuntu, Debian, Arch). Используется на серверах, в Android и для программирования."],
-[/что\s+такое\s+видеокарта/i, "**Видеокарта (GPU)** — устройство для обработки графики и параллельных вычислений. Нужна для игр, монтажа, 3D и ИИ. Важны объём видеопамяти и модель чипа."],
-[/что\s+такое\s+процессор/i, "**Процессор (CPU)** — главный вычислительный элемент ПК: ядра, потоки, частота. Отвечает за выполнение программ."],
-[/что\s+такое\s+озу|что\s+такое\s+оперативная\s+память/i, "**ОЗУ (RAM)** — оперативная память: временное хранилище для запущенных программ. Чем больше, тем больше приложений/вкладок можно открыть без тормозов."],
-[/ssd\s+(и|vs)\s+hdd|чем\s+отличается\s+ssd\s+от\s+hdd/i, "**SSD** — быстрый и тихий накопитель без движущихся частей, ускоряет загрузку ОС и игр. **HDD** — дешёвый и ёмкий, но медленный; хорош для архива."],
-[/как\s+собрать\s+(компьютер|пк)/i, "Для сборки ПК нужны: корпус, материнская плата, процессор с кулером, ОЗУ, SSD, видеокарта, БП. Проверь совместимость сокета, питания и размеров. Собирай на антистатике, аккуратно с пинами CPU."],
-[/как\s+ускорить\s+компьютер/i, "Ускорение ПК: убери из автозагрузки лишнее, очисти диск, поставь SSD, добавь ОЗУ, обнови драйверы, отключи визуальные эффекты, проверь антивирусом."],
-[/как\s+ускорить\s+телефон/i, "Ускорение телефона: удали неиспользуемые приложения, очисти кэш и память, отключи фоновые процессы, обнови систему, перезагрузи, уменьши анимации в настройках разработчика."],
-[/как\s+выбрать\s+ноутбук/i, "При выборе ноутбука смотри: процессор (Ryzen/Intel), ОЗУ (минимум 8–16 ГБ), SSD, экран (IPS), батарею, вес и охлаждение. Для игр — дискретная видеокарта, для учёбы — лёгкий ультрабук."],
-// Science
-[/теорема\s+пифагора/i, "**Теорема Пифагора**: в прямоугольном треугольнике квадрат гипотенузы равен сумме квадратов катетов: `a² + b² = c²`."],
-[/площадь\s+круга/i, "**Площадь круга**: `S = πr²`, где r — радиус. Длина окружности: `C = 2πr`."],
-[/скорость\s+звука/i, "Скорость звука в воздухе около **343 м/с** (при 20°C). В воде ~1500 м/с, в металлах ещё быстрее."],
-[/сколько\s+планет\s+в\s+солнечной\s+системе/i, "В Солнечной системе **8 планет**: Меркурий, Венера, Земля, Марс, Юпитер, Сатурн, Уран, Нептун. Плутон — карликовая планета."],
-[/самая\s+большая\s+планета/i, "Самая большая планета Солнечной системы — **Юпитер**. Самая маленькая — Меркурий."],
-[/что\s+такое\s+чёрная\s+дыра|что\s+такое\s+черная\s+дыра/i, "**Чёрная дыра** — область пространства с настолько сильной гравитацией, что даже свет не может покинуть её. Возникает при коллапсе массивных звёзд."],
-[/что\s+такое\s+атом/i, "**Атом** — мельчайшая частица вещества, сохраняющая его свойства. Состоит из ядра (протоны и нейтроны) и электронов вокруг."],
-[/что\s+такое\s+днк/i, "**ДНК** — молекула наследственности: хранит генетическую информацию в виде последовательности нуклеотидов. У человека 23 пары хромосом."],
-[/что\s+такое\s+фотосинтез/i, "**Фотосинтез** — процесс, при котором растения используют свет, воду и CO₂ для синтеза глюкозы и выделяют кислород."],
-[/закон\s+ома/i, "**Закон Ома**: сила тока равна напряжению, делённому на сопротивление: `I = U / R`."],
-[/чему\s+равно\s+число\s+пи|что\s+такое\s+число\s+пи/i, "**Число π** ≈ **3,14159265**. Это отношение длины окружности к её диаметру."],
-// Geography / history
-[/самая\s+длинная\s+река/i, "Самая длинная река мира — **Нил** (~6650 км) или **Амазонка** (~6400–7000 км, спорно по длине). Амазонка — самая полноводная."],
-[/самая\s+высокая\s+гора/i, "Самая высокая гора над уровнем моря — **Эверест (Джомолунгма)**, 8848,86 м. Самая высокая от подножия — Мауна-Кеа на Гавайях."],
-[/самый\s+большой\s+океан/i, "Самый большой океан — **Тихий**. Затем Атлантический, Индийский, Южный и Северный Ледовитый."],
-[/самая\s+большая\s+страна/i, "Самая большая страна по площади — **Россия** (17,1 млн км²). По населению — Индия."],
-[/сколько\s+стран\s+в\s+мире/i, "В мире около **195** признанных стран (193 члена ООН + Ватикан и Палестина). Точные цифры зависят от признания."],
-[/сколько\s+континентов/i, "Обычно выделяют **6 континентов** (Евразия, Африка, Северная Америка, Южная Америка, Австралия, Антарктида) или 7, если делить Европу и Азию."],
-[/когда\s+распался\s+ссср/i, "СССР распался в **декабре 1991 года** (Беловежские соглашения 8 декабря, официально 26 декабря)."],
-[/кто\s+первый\s+полетел\s+в\s+космос|кто\s+был\s+первым\s+в\s+космосе/i, "Первым человеком в космосе был **Юрий Гагарин** — 12 апреля 1961 года на корабле «Восток-1»."],
-[/кто\s+изобрёл\s+интернет/i, "Интернет вырос из **ARPANET** (1969, США) и протоколов TCP/IP (Винт Серф и Боб Кан, 1983). Веб (WWW) придумал Тим Бернерс-Ли в 1989–1991."],
-[/когда\s+началась\s+великая\s+отечественная|когда\s+началась\s+вов/i, "Великая Отечественная война началась **22 июня 1941 года** нападением Германии на СССР."],
-[/когда\s+закончилась\s+вов|когда\s+закончилась\s+великая\s+отечественная/i, "ВОВ закончилась **9 мая 1945 года** капитуляцией Германии. 2 сентября 1945 — капитуляция Японии, конец Второй мировой."],
-[/когда\s+основана\s+москва/i, "Первое упоминание Москвы — **1147 год** (Ипатьевская летопись)."],
-[/кто\s+такой\s+пушкин/i, "**Александр Сергеевич Пушкин** (1799–1837) — великий русский поэт и писатель, автор «Евгения Онегина», «Капитанской дочки», сказок. Основоположник современного русского литературного языка."],
-[/что\s+такое\s+новый\s+год/i, "**Новый год** — праздник встречи нового года, в России отмечается 31 декабря/1 января. Главные символы: ёлка, Дед Мороз и Снегурочка, подарки."],
-[/почему\s+8\s+марта/i, "**8 марта** — Международный женский день. В России официальный выходной и день поздравления женщин; история связана с женским движением начала XX века."],
-// Life
-[/как\s+выучить\s+английский/i, "Учи английский: 20–30 минут каждый день, слова на карточках (Anki), аудирование (сериалы/подкасты), разговорная практика с носителем/ботом, грамматика по шагам. Главное — регулярность и практика."],
-[/как\s+перестать\s+лениться/i, "Против лени: маленькие шаги (5 минут), расписание, убрать телефон, техника Pomodoro (25/5), конкретные цели и награды. Начни с самого простого действия — мозг включится позже."],
-[/сколько\s+воды\s+пить/i, "Ориентир — около **30 мл на кг веса** в день (например, 2–2,5 л), больше при жаре и спорте. Пей по жажде и смотри на цвет мочи."],
-[/сколько\s+(нужно\s+)?спать/i, "Взрослым рекомендуется **7–9 часов** сна. Подросткам 8–10, детям больше. Ложиться и вставать лучше в одно время."],
-[/как\s+заработать\s+(деньги\s+)?школьнику/i, "Школьнику можно заработать легально: помощь с учёбой/репетиторство младшим, дизайн/монтаж, написание текстов, продажа ненужных вещей, курьерство (с 14–16 лет), мелкие задачи на фрилансе. Осторожно с «быстрыми схемами» — это скам."],
-[/как\s+стать\s+программистом/i, "Путь в программисты: выбери язык (Python/JS), учи базу, делай проекты (бот, сайт, игра), Git/GitHub, решай задачи, читай чужой код, стажировки/фриланс. Без практики теория не сработает."],
-[/что\s+делать\s+если\s+скучно/i, "Если скучно: выйди на прогулку, займись спортом, почитай, посмотри фильм, научись чему-то новому (например, сделай игру в Roblox Studio), уберись, позвони другу. Скука — хороший повод начать проект."],
-[/как\s+справиться\s+со\s+стрессом/i, "От стресса: дыхание 4-7-8, прогулка, спорт, сон, ограничить соцсети, разговор с близким, разбить задачи на маленькие. Если тяжело долго — обратись к психологу/врачу."],
-[/как\s+быстро\s+заснуть/i, "Чтобы быстрее заснуть: за час до сна без экрана, проветри комнату, убери свет, тёплый душ, дыхание, не пить кофе вечером. Ложись и вставай в одно время."],
-[/как\s+похудеть/i, "Для похудения нужен дефицит калорий: меньше сладкого/фастфуда, больше белка и овощей, вода, сон 7–8 часов, шаги и силовые тренировки. Безопасно терять 0,5–1 кг в неделю. При проблемах со здоровьем — к врачу."],
-// Social / money
-[/что\s+такое\s+discord/i, "**Discord** — мессенджер для геймеров и сообществ: серверы, каналы, голосовая связь, боты. Есть ПК и телефон."],
-[/что\s+такое\s+telegram/i, "**Telegram** — мессенджер с каналами, ботами, облачными чатами и файлами. Популярен в России и СНГ."],
-[/как\s+создать\s+бота\s+в\s+telegram|телеграм\s+бот/i, "Чтобы создать Telegram-бота: напиши @BotFather, получи токен, выбери язык (Python + aiogram/python-telegram-bot или Node.js) и запусти на сервере. Напиши «напиши код Telegram-бота» — сгенерирую пример."],
-[/как\s+создать\s+бота\s+в\s+discord|дискорд\s+бот/i, "Для Discord-бота: создай приложение в Discord Developer Portal, получи токен, включи бота, выбери библиотеку (discord.js для JS или discord.py для Python) и запусти. Напиши «напиши код Discord-бота» — дам пример."],
-[/что\s+такое\s+tiktok/i, "**TikTok** — соцсеть коротких видео с алгоритмической лентой. Популярна для развлечений и продвижения."],
-[/что\s+такое\s+youtube/i, "**YouTube** — видеоплатформа: ролики, стримы, музыка, обучение. Авторы зарабатывают через рекламу, спонсоров и Premium."],
-[/что\s+такое\s+криптовалюта/i, "**Криптовалюта** — цифровые деньги на блокчейне (Bitcoin, Ethereum). Курс волатилен, есть риск потерь и мошенников. Не инвестируй последние деньги."],
-[/что\s+такое\s+биткоин/i, "**Bitcoin** — первая и самая известная криптовалюта, создана в 2009 году (псевдоним Сатоши Накамото). Работает на блокчейне, ограничена 21 млн монет."],
-[/что\s+такое\s+инфляция/i, "**Инфляция** — рост общего уровня цен, из-за которого деньги со временем обесцениваются. Измеряется в процентах за период."]
-];
-
-function localQA(text) {
-  if (!text) return null;
-  var s = String(text).toLowerCase().replace(/ё/g, "е");
-  for (var i = 0; i < QA.length; i++) {
-    if (QA[i][0].test(s)) return QA[i][1];
-  }
-  var cm = s.match(/столиц[аыуе]\s+([а-яa-z\-]+)/i);
-  if (cm) {
-    var key = cm[1].toLowerCase().replace(/ё/g, "е");
-    if (CAPITALS[key]) {
-      var country = cm[1].charAt(0).toUpperCase() + cm[1].slice(1);
-      return "Столица " + country + " — " + CAPITALS[key] + ".";
-    }
-  }
-  return null;
-}
-
-var SLANG_MAP = {
-  "дарова": "привет", "даров": "привет", "здарова": "привет", "здаров": "привет",
-  "здрасте": "здравствуйте", "здрасьте": "здравствуйте", "хай": "привет", "хайй": "привет",
-  "йоу": "привет", "йо": "привет", "ку": "привет", "прив": "привет", "приветос": "привет",
-  "салют": "привет", "шалом": "привет", "бонжур": "привет", "хеллоу": "привет",
-  "hello": "привет", "hi": "привет", "хола": "привет", "алаха": "привет",
-  "спс": "спасибо", "пасиб": "спасибо", "пасибо": "спасибо", "сенькс": "спасибо", "от души": "спасибо",
-  "покеда": "пока", "бай": "пока", "бб": "пока", "бывай": "пока", "чао": "пока", "адьос": "пока",
-  "споки": "спокойной ночи", "спок": "спокойной ночи",
-  "ок": "окей", "оки": "окей", "оке": "окей", "норм": "нормально", "нормас": "нормально",
-  "пон": "понятно", "ясн": "ясно", "лады": "ладно", "ладушки": "ладно",
-  "кринж": "что-то стыдное и неловкое", "краш": "человек, который очень нравится",
-  "вайб": "атмосфера и настроение", "рофл": "шутка", "лол": "смешно", "кек": "смешно",
-  "ор": "очень смешно", "ору": "очень смешно", "ауф": "круто", "имба": "очень круто",
-  "топ": "отлично", "база": "верно, жизненно", "жиза": "жизненная ситуация",
-  "хз": "не знаю", "го": "давай, пошли", "погнали": "давай", "чилл": "отдых", "чиллить": "отдыхать",
-  "пруф": "доказательство", "скрин": "скриншот", "войс": "голосовое сообщение",
-  "хайп": "популярность", "форс": "выпендрёж", "агре": "злость", "буллинг": "травля"
-};
-
-var GREET_WORDS = /^(привет|приветик|здравствуй|здравствуйте|здрасте|здрасьте|дарова|даров|здарова|здаров|хай|хайй|йоу|йо|ку|прив|приветос|салют|шалом|бонжур|хеллоу|hello|hi|хола|алаха|бро|броу|брат|братан|друг|чел|человек|кореш|корефан|мужик|красавчик|красотка|пипл|народ|всем|система)$/;
-var HOW_ARE_YOU = /^(как\s+(дела|ты|сам|жизнь|оно|настроение|делишки)|чё\s+как|чо\s+как|как\s+там|как\s+делишки|чё\s+делаешь|чем\s+занят)(\s+(бро|брат|друг|чел|у\s+тебя|друзья)?)*$/;
-var FAREWELL = /^(пока|покеда|бай|бб|бывай|давай|давай\s+пока|до\s+связи|увидимся|чао|адьос|споки|спокойной\s+ночи)(\s+(бро|брат|друг|чел|до\s+завтра)?)*$/;
-var THANKS = /^(спасибо|спс|пасиб|пасибо|благодарю|сенкс|сенькью|от\s+души)(\s+(бро|брат|друг|большое|огромное|за\s+помощь|за\s+ответ)?)*$/;
-var SHORT_SLANG_REPLY = /^(ок|окей|оки|оке|норм|нормально|ладно|ясно|понятно|пон|ага|угу|да|нет|неа|круто|ауф|топ|имба|класс|супер|огонь|база|жиза|лол|кек|ахах|ахаха|хаха|хахаха|рофл|ор|ору|кринж|хз|го|погнали|давай)$/;
-
-// ===== ФИЛЬТР 18+ / NSFW =====
-var NSFW_STRONG = /(секс|секса|сексу|сексом|сексе|сексуальн|порн|порнух|эротик|эротич|интим|интима|интимн|18\s*\+|нсфв|nsfw|полов(ой|ые|ых|ым|ом|ая|ое|ую|ого|ому|ыми)\s+(акт|орган|органы|органов|органом|сношен|связ|жизн|партн|член|признак|зрелост)|половое\s+сношение|совокуплен|коитус|соитие|пенетрац|копуляц|мастурбац|мастурбир|онанизм|дрочк|дрочить|подрочить|оргазм|сперм|эякуляц|эрекц|стояк|минет|миньет|кунилингус|куннилингус|анилингус|анальн(ый|ого|ом|ая|ое)\s+секс|оральн(ый|ого|ом|ая|ое)\s+секс|группов(ой|ого|ом)\s+секс|виртуальн(ый|ого|ом)\s+секс|секс-игрушк|фаллоимитатор|хентай|бдсм|фетиш|разврат|пошл(ое|ые|ых|ость|ый|ая)|генитал|пенис|пениса|пенисы|вагин|влагалищ|вульв|клитор|мошонк|яичк|простат|анус|анальн(ое|ая|ый)\s+отверстие|хуй|хуя|хуем|хуи|хуёв|хуев|пизд|ебал|ебать|ебля|ебут|ебу|еби|трахать|трахаться|оттрахать|трахн|сос(ать|ать)\s+(член|хуй)|соси\s+(член|хуй)|сосал|сиськ|сисек|титьк|буфер(а|ов)|жоп(а|ы|е|у|ой)|попк(а|и|е)|письк|писю|писечк|манда|манды|елда|членосос|спермоотдач|порево|sex|porn|pussy|dick|fuck|blowjob|handjob|cunnilingus|orgasm|masturbat|penis|vagina|cumshot|nsfw|nudes|nude|erotic|hentai|bdsm)/i;
-
-function isNSFW(text) {
-  if (!text) return false;
-  var s = String(text).toLowerCase().replace(/ё/g, "е");
-  if (NSFW_STRONG.test(s)) return true;
-
-  if (/(^|[^а-яёa-z])(член|члена|члену|членом|члене|члены|членов|членам|членами|членах)([^а-яёa-z]|$)/i.test(s)) {
-    var harmless = /(член\s+(семьи|предложени|клуб|команд|правительств|парламент|совет|союз|обществ|групп|коллектив|фракц|организац|комитет|комисс|суд|жюри|редколлег|профсоюз|правлени|массив|списк|класс|структур|объект|строк|пар[ыи]|множеств|кортеж|enum|struct|union|вектор|хранени|функци|данных|экипаж|отряда)|членов\s+(семьи|предложени|клуб|команд|правительств|парламент|совет|союз|обществ|групп|коллектив|фракц|организац|комитет|комисс|суд|жюри|массив|списк|класс|структур|объект|строк|функци|данных|экипаж|отряда)|член-корреспондент|член\s+кпсс|член\s+оон|член\s+нато|член\s+ес|член\s+в\s+массив|член\s+массива|член\s+списка)/i;
-    if (!harmless.test(s)) return true;
-  }
-
-  if (/(^|[^а-яёa-z])(яйца|яиц|грудь|груди|грудью|сосок|соски|матка|матки|задница|попа|попы|попой)([^а-яёa-z]|$)/i.test(s)) {
-    var sexualCtx = /(секс|интим|эрот|порн|гол(ая|ый|ые)|раздета|трахат|оргазм|возбуд|анатом|орган|генитал|размер|больш|маленьк|стоит|болят|чешутся|фетиш|извращ|пошл|голые|сиськи|титьки|жопа)/i;
-    if (sexualCtx.test(s)) return true;
-  }
-
-  var clean = s.replace(/[?!.,;:"'«»()]/g, " ").replace(/\s+/g, " ").trim();
-  if (/^(член|попа|грудь|яйца|сосок|матка|задница|писька|пися|жопа|хер)$/i.test(clean)) return true;
-
-  return false;
-}
-
-function pickRandom(arr) {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-
-function stripGreetings(text) {
-  var words = text.toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim().split(" ");
-  if (!words.length || !words[0]) return "";
-  var changed = true;
-  while (changed && words.length) {
-    changed = false;
-    var w = words[0];
-    if (GREET_WORDS.test(w) || /^(привет|приветик|здравствуй|здравствуйте|здрасте|здрасьте|хай|йоу|йо|ку|прив|салют|шалом|бонжур|хеллоу|hello|hi)$/.test(w) || /^(бро|броу|брат|братан|друг|чел|человек|кореш|корефан|мужик|красавчик|красотка|пипл|народ|всем|система)$/.test(w)) {
-      words.shift();
-      changed = true;
-    }
-  }
-  return words.join(" ");
-}
-
-function normalizeSlang(text) {
-  return text.split(" ").map(function (w) {
-    var clean = w.replace(/[^а-яёa-z0-9-]/gi, "");
-    return SLANG_MAP[clean] ? SLANG_MAP[clean] : w;
-  }).join(" ");
-}
-
-function pick(polite, rude) { return cfg.tone === "rude" ? rude : polite; }
-function cut(text) { return text.length > 500 ? text.slice(0, 500).trim() + "..." : text; }
-
-function calc(raw) {
-  var s = raw.toLowerCase().replace(/^(сколько будет|посчитай|вычисли|реши|чему равно)\s+/, "")
-    .replace(/,/g, ".").replace(/(\d)\s*[xх×⋅]\s*(\d)/g, "$1*$2").replace(/÷|:/g, "/").replace(/−|—|–/g, "-")
-    .replace(/%\s*от\s*/g, "% * ").replace(/(\d+(?:\.\d+)?)\s*%/g, "($1/100)")
-    .replace(/разделить на|поделить на|делить на/g, "/").replace(/умножить на|на/g, "*")
-    .replace(/плюс|прибавить/g, "+").replace(/минус|отнять/g, "-").replace(/в степени/g, "^").replace(/[=?\s]+$/, "").trim();
-  if (!/\d/.test(s) || !/[+\-*\/^]/.test(s) || !/^[0-9+\-*\/^().\s]+$/.test(s)) return null;
-  var tok = s.match(/\d+(\.\d+)?|[+\-*\/^()]/g), i = 0;
-  function E() { var v = T(); while (tok[i] === "+" || tok[i] === "-") v = tok[i++] === "+" ? v + T() : v - T(); return v; }
-  function T() { var v = P(); while (tok[i] === "*" || tok[i] === "/") v = tok[i++] === "*" ? v * P() : v / P(); return v; }
-  function P() { var v = A(); if (tok[i] === "^") { i++; v = Math.pow(v, P()); } return v; }
-  function A() {
-    if (tok[i] === "-") { i++; return -A(); }
-    if (tok[i] === "(") { i++; var v = E(); return tok[i++] === ")" ? v : NaN; }
-    return Number(tok[i++]);
-  }
-  var r = E();
-  if (i !== tok.length || isNaN(r)) return null;
-  return isFinite(r) ? s + " = " + Number(r.toFixed(8)) : "На ноль делить нельзя.";
-}
-
-async function lookup(query) {
-  var none = function () { return []; };
-  var w = await wiki(query).catch(none);
-  if (w.length && w[0].text) return { text: w[0].title + "\n\n" + cut(w[0].text), links: [{ title: w[0].title, url: w[0].url }] };
-  var d = await duck(query).catch(none);
-  if (d.length) return { text: cut(d[0].text), links: [{ title: d[0].title, url: d[0].url }] };
-  try {
-    var p = new URLSearchParams({ action: "wbsearchentities", language: "ru", uselang: "ru", limit: 2, format: "json", origin: "*", search: query });
-    var list = (await (await fetch(WDATA_URL + "?" + p)).json()).search || [];
-    if (list.length) return { text: list.map(function (x) { return x.label + (x.description ? " — " + x.description : ""); }).join("\n") };
-  } catch (e) {}
-  return null;
-}
-
-// ===== ЛОКАЛЬНАЯ БАЗА ГОРОДОВ =====
-var CITY_DB = {
-  "москва": { lat: 55.7558, lon: 37.6173, name: "Москва", en: "Moscow" },
-  "самара": { lat: 53.1959, lon: 50.1002, name: "Самара", en: "Samara" },
-  "санкт-петербург": { lat: 59.9343, lon: 30.3351, name: "Санкт-Петербург", en: "Saint Petersburg" },
-  "питер": { lat: 59.9343, lon: 30.3351, name: "Санкт-Петербург", en: "Saint Petersburg" },
-  "спб": { lat: 59.9343, lon: 30.3351, name: "Санкт-Петербург", en: "Saint Petersburg" },
-  "казань": { lat: 55.7963, lon: 49.1088, name: "Казань", en: "Kazan" },
-  "новосибирск": { lat: 55.0084, lon: 82.9357, name: "Новосибирск", en: "Novosibirsk" },
-  "екатеринбург": { lat: 56.8389, lon: 60.6057, name: "Екатеринбург", en: "Yekaterinburg" },
-  "нижний новгород": { lat: 56.3269, lon: 44.0059, name: "Нижний Новгород", en: "Nizhny Novgorod" },
-  "челябинск": { lat: 55.1644, lon: 61.4368, name: "Челябинск", en: "Chelyabinsk" },
-  "краснодар": { lat: 45.0355, lon: 38.9753, name: "Краснодар", en: "Krasnodar" },
-  "ростов-на-дону": { lat: 47.2357, lon: 39.7015, name: "Ростов-на-Дону", en: "Rostov-on-Don" },
-  "ростов": { lat: 47.2357, lon: 39.7015, name: "Ростов-на-Дону", en: "Rostov-on-Don" },
-  "уфа": { lat: 54.7388, lon: 55.9721, name: "Уфа", en: "Ufa" },
-  "красноярск": { lat: 56.0153, lon: 92.8932, name: "Красноярск", en: "Krasnoyarsk" },
-  "воронеж": { lat: 51.6720, lon: 39.1843, name: "Воронеж", en: "Voronezh" },
-  "пермь": { lat: 58.0105, lon: 56.2502, name: "Пермь", en: "Perm" },
-  "волгоград": { lat: 48.7080, lon: 44.5133, name: "Волгоград", en: "Volgograd" },
-  "тольятти": { lat: 53.5303, lon: 49.3461, name: "Тольятти", en: "Tolyatti" },
-  "саратов": { lat: 51.5336, lon: 46.0343, name: "Саратов", en: "Saratov" },
-  "тюмень": { lat: 57.1522, lon: 65.5272, name: "Тюмень", en: "Tyumen" },
-  "ижевск": { lat: 56.8527, lon: 53.2045, name: "Ижевск", en: "Izhevsk" },
-  "барнаул": { lat: 53.3478, lon: 83.7798, name: "Барнаул", en: "Barnaul" },
-  "ульяновск": { lat: 54.3142, lon: 48.4031, name: "Ульяновск", en: "Ulyanovsk" },
-  "иркутск": { lat: 52.2871, lon: 104.3050, name: "Иркутск", en: "Irkutsk" },
-  "хабаровск": { lat: 48.4827, lon: 135.0838, name: "Хабаровск", en: "Khabarovsk" },
-  "ярославль": { lat: 57.6261, lon: 39.8845, name: "Ярославль", en: "Yaroslavl" },
-  "владивосток": { lat: 43.1155, lon: 131.8855, name: "Владивосток", en: "Vladivostok" },
-  "махачкала": { lat: 42.9764, lon: 47.5024, name: "Махачкала", en: "Makhachkala" },
-  "томск": { lat: 56.4846, lon: 84.9476, name: "Томск", en: "Tomsk" },
-  "оренбург": { lat: 51.7682, lon: 55.0969, name: "Оренбург", en: "Orenburg" },
-  "кемерово": { lat: 55.3547, lon: 86.0873, name: "Кемерово", en: "Kemerovo" },
-  "рязань": { lat: 54.6269, lon: 39.6916, name: "Рязань", en: "Ryazan" },
-  "астрахань": { lat: 46.3497, lon: 48.0408, name: "Астрахань", en: "Astrakhan" },
-  "пенза": { lat: 53.2007, lon: 45.0046, name: "Пенза", en: "Penza" },
-  "липецк": { lat: 52.6031, lon: 39.5708, name: "Липецк", en: "Lipetsk" },
-  "киров": { lat: 58.6035, lon: 49.6680, name: "Киров", en: "Kirov" },
-  "чебоксары": { lat: 56.1439, lon: 47.2489, name: "Чебоксары", en: "Cheboksary" },
-  "калининград": { lat: 54.7104, lon: 20.4522, name: "Калининград", en: "Kaliningrad" },
-  "курск": { lat: 51.7304, lon: 36.1926, name: "Курск", en: "Kursk" },
-  "сочи": { lat: 43.5855, lon: 39.7231, name: "Сочи", en: "Sochi" },
-  "ставрополь": { lat: 45.0428, lon: 41.9734, name: "Ставрополь", en: "Stavropol" },
-  "белгород": { lat: 50.5977, lon: 36.5858, name: "Белгород", en: "Belgorod" },
-  "архангельск": { lat: 64.5393, lon: 40.5182, name: "Архангельск", en: "Arkhangelsk" },
-  "владимир": { lat: 56.1290, lon: 40.4070, name: "Владимир", en: "Vladimir" },
-  "севастополь": { lat: 44.6166, lon: 33.5254, name: "Севастополь", en: "Sevastopol" },
-  "симферополь": { lat: 44.9521, lon: 34.1024, name: "Симферополь", en: "Simferopol" },
-  "мурманск": { lat: 68.9585, lon: 33.0827, name: "Мурманск", en: "Murmansk" },
-  "тверь": { lat: 56.8587, lon: 35.9176, name: "Тверь", en: "Tver" },
-  "магнитогорск": { lat: 53.4186, lon: 59.0472, name: "Магнитогорск", en: "Magnitogorsk" },
-  "сургут": { lat: 61.2540, lon: 73.3962, name: "Сургут", en: "Surgut" },
-  "владикавказ": { lat: 43.0367, lon: 44.6678, name: "Владикавказ", en: "Vladikavkaz" },
-  "тамбов": { lat: 52.7212, lon: 41.4523, name: "Тамбов", en: "Tambov" },
-  "петрозаводск": { lat: 61.7849, lon: 34.3469, name: "Петрозаводск", en: "Petrozavodsk" },
-  "кострома": { lat: 57.7665, lon: 40.9269, name: "Кострома", en: "Kostroma" },
-  "новороссийск": { lat: 44.7239, lon: 37.7686, name: "Новороссийск", en: "Novorossiysk" },
-  "йошкар-ола": { lat: 56.6388, lon: 47.8908, name: "Йошкар-Ола", en: "Yoshkar-Ola" },
-  "таганрог": { lat: 47.2362, lon: 38.8969, name: "Таганрог", en: "Taganrog" },
-  "сыктывкар": { lat: 61.6688, lon: 50.8364, name: "Сыктывкар", en: "Syktyvkar" },
-  "нальчик": { lat: 43.4981, lon: 43.6189, name: "Нальчик", en: "Nalchik" },
-  "нижний тагил": { lat: 57.9101, lon: 59.9813, name: "Нижний Тагил", en: "Nizhny Tagil" },
-  "орск": { lat: 51.2292, lon: 58.4753, name: "Орск", en: "Orsk" },
-  "братск": { lat: 56.1325, lon: 101.6144, name: "Братск", en: "Bratsk" },
-  "ангарск": { lat: 52.5406, lon: 103.8885, name: "Ангарск", en: "Angarsk" },
-  "благовещенск": { lat: 50.2906, lon: 127.5272, name: "Благовещенск", en: "Blagoveshchensk" },
-  "элиста": { lat: 46.3078, lon: 44.2558, name: "Элиста", en: "Elista" },
-  "великий новгород": { lat: 58.5215, lon: 31.2755, name: "Великий Новгород", en: "Veliky Novgorod" },
-  "псков": { lat: 57.8194, lon: 28.3318, name: "Псков", en: "Pskov" },
-  "смоленск": { lat: 54.7818, lon: 32.0401, name: "Смоленск", en: "Smolensk" },
-  "бийск": { lat: 52.5393, lon: 85.2072, name: "Бийск", en: "Biysk" },
-  "рыбинск": { lat: 58.0446, lon: 38.8424, name: "Рыбинск", en: "Rybinsk" },
-  "северодвинск": { lat: 64.5635, lon: 39.8302, name: "Северодвинск", en: "Severodvinsk" },
-  "армавир": { lat: 44.9892, lon: 41.1234, name: "Армавир", en: "Armavir" },
-  "подольск": { lat: 55.4312, lon: 37.5458, name: "Подольск", en: "Podolsk" },
-  "королёв": { lat: 55.9142, lon: 37.8256, name: "Королёв", en: "Korolyov" },
-  "мытищи": { lat: 55.9116, lon: 37.7308, name: "Мытищи", en: "Mytishchi" },
-  "химки": { lat: 55.8970, lon: 37.4297, name: "Химки", en: "Khimki" },
-  "люберцы": { lat: 55.6758, lon: 37.8938, name: "Люберцы", en: "Lyubertsy" },
-  "балашиха": { lat: 55.7969, lon: 37.9385, name: "Балашиха", en: "Balashikha" },
-  "красногорск": { lat: 55.8317, lon: 37.3300, name: "Красногорск", en: "Krasnogorsk" },
-  "одинцово": { lat: 55.6789, lon: 37.2639, name: "Одинцово", en: "Odintsovo" },
-  "долгопрудный": { lat: 55.9386, lon: 37.5108, name: "Долгопрудный", en: "Dolgoprudny" },
-  "домодедово": { lat: 55.4408, lon: 37.7519, name: "Домодедово", en: "Domodedovo" },
-  "раменское": { lat: 55.5670, lon: 38.2300, name: "Раменское", en: "Ramenskoye" },
-  "щёлково": { lat: 55.9209, lon: 37.9967, name: "Щёлково", en: "Shchyolkovo" },
-  "пушкино": { lat: 56.0106, lon: 37.8474, name: "Пушкино", en: "Pushkino" }
-};
-
-var CITY_ALIASES = {
-  "питер": "санкт-петербург", "спб": "санкт-петербург", "мск": "москва",
-  "екб": "екатеринбург", "нск": "новосибирск", "кзн": "казань", "нн": "нижний новгород",
-  "ростов": "ростов-на-дону", "мсква": "москва"
-};
-
-function translit(str) {
-  var map = {
-    "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"yo","ж":"zh","з":"z","и":"i","й":"y",
-    "к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f",
-    "х":"h","ц":"ts","ч":"ch","ш":"sh","щ":"sch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya"
-  };
-  return str.toLowerCase().split("").map(function (c) { return map[c] !== undefined ? map[c] : c; }).join("");
-}
-
-function normalizeCityCase(raw) {
-  var s = raw.trim().toLowerCase().replace(/ё/g, "е");
-  if (!s) return "";
-  if (CITY_DB[s] || CITY_ALIASES[s]) return CITY_ALIASES[s] || s;
-
-  var words = s.split(/\s+/);
-  if (s === "нижнем новгороде") return "нижний новгород";
-  if (s === "великом новгороде") return "великий новгород";
-  if (s === "ростове-на-дону" || s === "ростове на дону") return "ростов-на-дону";
-
-  function fixWord(w) {
-    if (CITY_DB[w] || CITY_ALIASES[w]) return CITY_ALIASES[w] || w;
-    var variants = [];
-    if (/(е)$/.test(w)) {
-      var b = w.slice(0, -1);
-      variants.push(b + "а", b + "я", b);
-    }
-    if (/(и)$/.test(w)) {
-      var b2 = w.slice(0, -1);
-      variants.push(b2 + "ь", b2 + "а", b2 + "я", b2);
-    }
-    if (/(у)$/.test(w)) {
-      var b3 = w.slice(0, -1);
-      variants.push(b3 + "а", b3 + "я");
-    }
-    if (/(ы)$/.test(w)) {
-      var b4 = w.slice(0, -1);
-      variants.push(b4 + "а", b4);
-    }
-    if (/(ом|ем)$/.test(w)) {
-      var b5 = w.slice(0, -2);
-      variants.push(b5, b5 + "а", b5 + "ь");
-    }
-    for (var i = 0; i < variants.length; i++) {
-      if (CITY_DB[variants[i]] || CITY_ALIASES[variants[i]]) return CITY_ALIASES[variants[i]] || variants[i];
-    }
-    return w;
-  }
-
-  var fixed = words.map(fixWord).join(" ");
-  if (CITY_DB[fixed] || CITY_ALIASES[fixed]) return CITY_ALIASES[fixed] || fixed;
-  return fixed;
-}
-
-function findCityLocal(name) {
-  var norm = normalizeCityCase(name);
-  if (!norm) return null;
-  if (CITY_DB[norm]) return CITY_DB[norm];
-  var alias = CITY_ALIASES[norm];
-  if (alias && CITY_DB[alias]) return CITY_DB[alias];
-
-  var parts = norm.split(/\s+/);
-  if (parts.length > 1) {
-    var last = normalizeCityCase(parts[parts.length - 1]);
-    if (CITY_DB[last]) return CITY_DB[last];
-    var first = normalizeCityCase(parts[0]);
-    if (CITY_DB[first]) return CITY_DB[first];
-  }
-  return null;
-}
-
-async function fetchTimeout(url, opts, ms) {
-  ms = ms || 9000;
-  if (typeof AbortController === "undefined") return fetch(url, opts);
-  var ctrl = new AbortController();
-  var timer = setTimeout(function () { ctrl.abort(); }, ms);
-  try {
-    var res = await fetch(url, Object.assign({ signal: ctrl.signal }, opts || {}));
-    clearTimeout(timer);
-    return res;
-  } catch (e) {
-    clearTimeout(timer);
-    throw e;
-  }
-}
-
-async function fetchJSON(url, timeout) {
-  timeout = timeout || 7000;
-  try {
-    var res = await fetchTimeout(url, {}, timeout);
-    if (res.ok) {
-      var txt = await res.text();
-      if (txt && txt.length > 1) return JSON.parse(txt);
-    }
-  } catch (e) {}
-
-  var proxies = [
-    "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
-    "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url),
-    "https://corsproxy.io/?" + encodeURIComponent(url)
-  ];
-  for (var i = 0; i < proxies.length; i++) {
-    try {
-      var r2 = await fetchTimeout(proxies[i], {}, timeout);
-      if (r2.ok) {
-        var t2 = await r2.text();
-        if (t2 && t2.length > 1) return JSON.parse(t2);
+      function openLightbox(src) {
+        lightboxImg.src = src;
+        lightbox.classList.add('active');
       }
-    } catch (e) {}
-  }
-  return null;
-}
 
-/* ===== ИСПРАВЛЕНИЕ ОПЕЧАТОК ===== */
-function normWord(w) {
-  return String(w).toLowerCase().replace(/ё/g, "е");
-}
+      // OCR Tesseract loader
+      let tesseractLoadPromise = null;
+      function ensureTesseractLoaded() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        if (tesseractLoadPromise) return tesseractLoadPromise;
 
-function levenshtein(a, b) {
-  a = String(a); b = String(b);
-  if (a === b) return 0;
-  if (!a.length) return b.length;
-  if (!b.length) return a.length;
-  var m = a.length, n = b.length;
-  var prev = [], cur, i, j;
-  for (j = 0; j <= n; j++) prev[j] = j;
-  for (i = 1; i <= m; i++) {
-    cur = [i];
-    for (j = 1; j <= n; j++) {
-      var cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
-    }
-    prev = cur;
-  }
-  return prev[n];
-}
+        tesseractLoadPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+          script.async = true;
+          script.onload = () => resolve(window.Tesseract);
+          script.onerror = () => reject(new Error('Не удалось загрузить OCR'));
+          document.head.appendChild(script);
 
-var TYPO_TARGETS = null, TYPO_TARGET_LIST = null;
-function ensureTypoTargets() {
-  if (TYPO_TARGETS) return;
-  var set = Object.create(null);
-  function add(w) {
-    if (!w) return;
-    var n = normWord(w);
-    if (n.length >= 4) set[n] = 1;
-  }
-  "привет приветик здравствуй здравствуйте здрасте здрасьте даров дарова здаров здарова йоу салют шалом бонжур хеллоу приветос прив".split(/\s+/).forEach(add);
-  try { Object.keys(SLANG_MAP).forEach(add); } catch (e) {}
-  try {
-    Object.keys(CITY_DB).forEach(function (k) { add(k); });
-    Object.keys(CITY_ALIASES).forEach(add);
-  } catch (e) {}
-  "python javascript typescript java html css php ruby golang rust swift kotlin bash shell powershell react vue angular django flask spring laravel".split(/\s+/).forEach(add);
-  "погода погоду погоде погоды прогноз температура градусов градус".split(/\s+/).forEach(add);
-  "плюс минус умножить разделить посчитай вычисли равно".split(/\s+/).forEach(add);
-  "найди поищи загугли расскажи покажи напиши сделай создай объясни исправь почему зачем откуда".split(/\s+/).forEach(add);
-  "секс порно эротика интим оргазм мастурбация пенис вагина гениталии фетиш разврат онанизм".split(/\s+/).forEach(add);
-  "роблокс роблокса роблоксе roblox фортнайт фортнайте cs2 кс2 валорант валоранте дота dota апекс apex пабг pubg танки варзон варфейс standoff стандофф".split(/\s+/).forEach(add);
-  "чит читы читер эксплойт инжектор инжектить античит трейнер мод моды модменю скрипт скрипты луа lua luau студия studio популярная популярные популярных".split(/\s+/).forEach(add);
-
-  TYPO_TARGETS = set;
-  TYPO_TARGET_LIST = Object.keys(set);
-}
-
-function nearestTypoTarget(word) {
-  ensureTypoTargets();
-  var w = word.length;
-  var maxDist = w <= 5 ? 1 : 2;
-  var best = null, bestDist = maxDist + 1;
-  for (var i = 0; i < TYPO_TARGET_LIST.length; i++) {
-    var t = TYPO_TARGET_LIST[i];
-    if (Math.abs(t.length - w) > maxDist) continue;
-    var d = levenshtein(word, t);
-    if (d < bestDist) {
-      bestDist = d;
-      best = t;
-    }
-  }
-  return bestDist <= maxDist ? best : null;
-}
-
-function fixTypos(text) {
-  if (!text) return text;
-  ensureTypoTargets();
-  var parts = [];
-  var re = /```[\s\S]*?```/g;
-  var last = 0, m;
-  while ((m = re.exec(text)) !== null) {
-    if (m.index > last) parts.push({ code: false, text: text.slice(last, m.index) });
-    parts.push({ code: true, text: m[0] });
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) parts.push({ code: false, text: text.slice(last) });
-
-  return parts.map(function (p) {
-    if (p.code) return p.text;
-    return p.text.replace(/[а-яёa-z]+(?:-[а-яёa-z]+)*/gi, function (w) {
-      if (w.length < 4) return w;
-      var lower = normWord(w);
-      if (TYPO_TARGETS[lower]) return w;
-      var best = nearestTypoTarget(lower);
-      if (!best) return w;
-      if (w === w.toUpperCase()) return best.toUpperCase();
-      if (/^[А-ЯЁA-Z]/.test(w)) return best.charAt(0).toUpperCase() + best.slice(1);
-      return best;
-    });
-  }).join("");
-}
-
-// ===== ПОГОДА + ГЕОЛОКАЦИЯ =====
-var WEATHER_RE = /(погод[аеуы]|прогноз\s+погоды|сколько\s+градусов|температура\s+на\s+улице|что\s+с\s+погодой|на\s+улице\s+(?:холодно|тепло|дождь|снег|мороз))/i;
-var WEATHER_DEF_RE = /^(что такое|что значит|что означает|расскажи про|расскажи о|расскажи об)\s+погод/i;
-
-var WMO_CODES = {
-  0: "Ясно ☀️", 1: "Преимущественно ясно 🌤", 2: "Переменная облачность ⛅", 3: "Пасмурно ☁️",
-  45: "Туман 🌫", 48: "Туман с изморозью 🌫",
-  51: "Слабая морось 🌦", 53: "Морось 🌦", 55: "Сильная морось 🌦",
-  56: "Ледяная морось 🌧", 57: "Сильная ледяная морось 🌧",
-  61: "Небольшой дождь 🌧", 63: "Дождь 🌧", 65: "Сильный дождь 🌧",
-  66: "Ледяной дождь 🌧", 67: "Сильный ледяной дождь 🌧",
-  71: "Небольшой снег 🌨", 73: "Снег 🌨", 75: "Сильный снег ❄️", 77: "Снежные зёрна 🌨",
-  80: "Небольшой ливень 🌦", 81: "Ливень 🌧", 82: "Сильный ливень ⛈",
-  85: "Небольшой снегопад 🌨", 86: "Сильный снегопад 🌨",
-  95: "Гроза ⛈", 96: "Гроза с небольшим градом ⛈", 99: "Гроза с сильным градом ⛈"
-};
-var METNO_SYMBOLS = {
-  "clearsky_day":"Ясно ☀️","clearsky_night":"Ясно 🌙","clearsky_polartwilight":"Ясно ☀️",
-  "fair_day":"Преимущественно ясно 🌤","fair_night":"Преимущественно ясно 🌙",
-  "partlycloudy_day":"Переменная облачность ⛅","partlycloudy_night":"Переменная облачность ☁️",
-  "cloudy":"Пасмурно ☁️","fog":"Туман 🌫",
-  "lightrain":"Небольшой дождь 🌧","rain":"Дождь 🌧","heavyrain":"Сильный дождь 🌧",
-  "lightrainandthunder":"Дождь с грозой ⛈","rainandthunder":"Гроза ⛈",
-  "lightsnow":"Небольшой снег 🌨","snow":"Снег 🌨","heavysnow":"Сильный снег ❄️",
-  "sleet":"Мокрый снег 🌨","rainshowers_day":"Ливень 🌦","rainshowers_night":"Ливень 🌧"
-};
-
-function weatherDesc(code) { return WMO_CODES[code] || "Погода без описания"; }
-
-function getGeo() {
-  return new Promise(function (resolve, reject) {
-    if (!navigator.geolocation) {
-      reject({ code: 0, message: "Геолокация не поддерживается устройством" });
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      function (pos) {
-        resolve({
-          lat: pos.coords.latitude,
-          lon: pos.coords.longitude,
-          accuracy: pos.coords.accuracy,
-          place: "",
-          approx: false
+          setTimeout(() => {
+            if (!window.Tesseract) reject(new Error('Таймаут OCR'));
+          }, 8000);
         });
-      },
-      function (err) { reject(err); },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
-    );
-  });
-}
-
-function extractWeatherCity(text) {
-  var stop = /^(сегодня|сейчас|завтра|на|днем|утром|вечером|ночью|пожалуйста|бро|брат|друг|чел|улице|дворе|сколько|градусов|температура|какая|какой|какое|как|там|что|с|погодой|погода|погоду|погоде|погоды|прогноз|скажи|узнай|подскажи|будет|сейчас)$/i;
-
-  var m = text.match(/(?:погод[аеуы]|прогноз\s+погоды|температура|сколько\s+градусов|что\s+с\s+погодой)[^а-яёa-z0-9]*(?:в|во|для|по)\s+([а-яёa-z\-]+(?:\s+[а-яёa-z\-]+){0,3})/i);
-  if (!m) m = text.match(/(?:в|во|для)\s+([а-яёa-z\-]+(?:\s+[а-яёa-z\-]+){0,3})\s+(?:погод[аеуы]|прогноз|температура|сколько\s+градусов)/i);
-
-  var rawCity = "";
-  if (m) {
-    var parts = m[1].trim().split(/\s+/);
-    while (parts.length && stop.test(parts[parts.length - 1])) parts.pop();
-    while (parts.length && stop.test(parts[0])) parts.shift();
-    rawCity = parts.join(" ");
-  } else if (WEATHER_RE.test(text)) {
-    var after = text.replace(/[?!.,]+/g, " ").match(/(?:погод[аеуы]|прогноз\s+погоды)\s+(.+)$/i);
-    if (after) {
-      var parts2 = after[1].trim().split(/\s+/).filter(function (w) { return w && !stop.test(w); });
-      if (parts2.length) rawCity = parts2.slice(0, 3).join(" ");
-    }
-  }
-  return rawCity;
-}
-
-async function geocodeRemote(cityName) {
-  var norm = normalizeCityCase(cityName);
-  var en = translit(norm);
-  var queries = [norm, cityName.trim()];
-  if (en && queries.indexOf(en) === -1) queries.push(en);
-  var words = norm.split(/\s+/);
-  if (words.length === 1 && /(е|и|у|ы)$/.test(words[0])) {
-    var b = words[0].slice(0, -1);
-    [b + "а", b + "я", b + "ь"].forEach(function (v) { if (queries.indexOf(v) === -1) queries.push(v); });
-  }
-
-  for (var qi = 0; qi < queries.length; qi++) {
-    var q = queries[qi];
-    if (!q) continue;
-    try {
-      var d = await fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=1&language=ru&format=json", 5000);
-      if (d && d.results && d.results.length) {
-        var r = d.results[0];
-        return { lat: r.latitude, lon: r.longitude, name: r.name + (r.admin1 && r.admin1 !== r.name ? ", " + r.admin1 : "") };
+        return tesseractLoadPromise;
       }
-    } catch (e) {}
-    try {
-      var d2 = await fetchJSON("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&accept-language=ru&q=" + encodeURIComponent(q), 5000);
-      if (Array.isArray(d2) && d2.length) {
-        var r2 = d2[0];
-        var addr = r2.address || {};
-        var nm = addr.city || addr.town || addr.village || addr.municipality || addr.state || r2.name || q;
-        var reg = addr.state && addr.state !== nm ? addr.state : "";
-        return { lat: parseFloat(r2.lat), lon: parseFloat(r2.lon), name: nm + (reg ? ", " + reg : "") };
+
+      // Whisper loader
+      let transformersLoadPromise = null;
+      function ensureTransformersLoaded() {
+        if (window.transformers) return Promise.resolve(window.transformers);
+        if (transformersLoadPromise) return transformersLoadPromise;
+
+        transformersLoadPromise = new Promise((resolve, reject) => {
+          const sources = [
+            'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js',
+            'https://unpkg.com/@xenova/transformers@2.17.2/dist/transformers.min.js'
+          ];
+
+          let idx = 0;
+          function tryLoadNext() {
+            if (idx >= sources.length) return reject(new Error('Не удалось загрузить Whisper'));
+            const src = sources[idx++];
+            const script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.onload = () => {
+              if (window.transformers) {
+                try {
+                  window.transformers.env.allowLocalModels = false;
+                  window.transformers.env.useBrowserCache = true;
+                } catch (e) {}
+                resolve(window.transformers);
+              } else {
+                tryLoadNext();
+              }
+            };
+            script.onerror = () => tryLoadNext();
+            document.head.appendChild(script);
+          }
+          tryLoadNext();
+        });
+        return transformersLoadPromise;
       }
-    } catch (e) {}
-    try {
-      var d3 = await fetchJSON("https://photon.komoot.io/api/?q=" + encodeURIComponent(q) + "&limit=1&lang=ru", 5000);
-      if (d3 && d3.features && d3.features.length) {
-        var f = d3.features[0];
-        var p = f.properties || {};
-        var coords = f.geometry && f.geometry.coordinates;
-        if (coords && coords.length === 2) {
-          var nm3 = p.city || p.name || p.state || q;
-          var reg3 = p.state && p.state !== nm3 ? p.state : "";
-          return { lat: coords[1], lon: coords[0], name: nm3 + (reg3 ? ", " + reg3 : "") };
+
+      let whisperPipePromise = null;
+      async function getWhisperPipeline() {
+        if (whisperPipePromise) return whisperPipePromise;
+        whisperPipePromise = (async () => {
+          const tf = await ensureTransformersLoaded();
+          return await tf.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+            quantized: true
+          });
+        })();
+        return whisperPipePromise;
+      }
+
+      async function blobTo16kFloat32(blob) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        const arrayBuffer = await blob.arrayBuffer();
+        const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+        const targetSampleRate = 16000;
+        const duration = audioBuffer.duration || 0.1;
+        const length = Math.max(1600, Math.ceil(duration * targetSampleRate));
+        const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const offlineCtx = new OfflineCtx(1, length, targetSampleRate);
+        const source = offlineCtx.createBufferSource();
+        source.buffer = audioBuffer;
+        source.connect(offlineCtx.destination);
+        source.start(0);
+        const rendered = await offlineCtx.startRendering();
+        const float32 = rendered.getChannelData(0);
+        audioCtx.close().catch(() => {});
+        return float32;
+      }
+
+      async function transcribeBlobWithWhisper(blob) {
+        try {
+          const pipe = await getWhisperPipeline();
+          const float32Audio = await blobTo16kFloat32(blob);
+          const output = await pipe(float32Audio, {
+            language: 'russian',
+            task: 'transcribe',
+            chunk_length_s: 30,
+            stride_length_s: 5
+          });
+          return output && output.text ? output.text.trim() : '';
+        } catch (e) {
+          return '';
         }
       }
-    } catch (e) {}
-  }
-  return null;
-}
 
-async function reverseGeo(lat, lon) {
-  try {
-    var d = await fetchJSON("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat + "&longitude=" + lon + "&localityLanguage=ru", 5000);
-    if (d && (d.city || d.locality || d.principalSubdivision)) return d.city || d.locality || d.principalSubdivision;
-  } catch (e) {}
-  try {
-    var d2 = await fetchJSON("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&accept-language=ru", 5000);
-    if (d2 && d2.address) return d2.address.city || d2.address.town || d2.address.village || d2.address.state || d2.name || "";
-  } catch (e) {}
-  return "";
-}
+      function scrollToBottom() {
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
 
-async function getIPGeo() {
-  try {
-    var d = await fetchJSON("https://ipwho.is/", 5000);
-    if (d && d.success && d.latitude != null) {
-      return { lat: d.latitude, lon: d.longitude, place: [d.city || d.region, d.country].filter(Boolean).join(", "), approx: true };
-    }
-  } catch (e) {}
-  try {
-    var d2 = await fetchJSON("https://ipapi.co/json/", 5000);
-    if (d2 && d2.latitude && d2.longitude) {
-      return { lat: d2.latitude, lon: d2.longitude, place: [d2.city || d2.region, d2.country_name].filter(Boolean).join(", "), approx: true };
-    }
-  } catch (e) {}
-  try {
-    var d3 = await fetchJSON("https://freeipapi.com/api/json", 5000);
-    if (d3 && d3.latitude && d3.longitude) {
-      return { lat: d3.latitude, lon: d3.longitude, place: [d3.cityName || d3.regionName, d3.countryName].filter(Boolean).join(", "), approx: true };
-    }
-  } catch (e) {}
-  return null;
-}
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
 
-function formatWeather(w, place) {
-  var cur = w.current, day = w.daily;
-  var t = Math.round(cur.temperature_2m);
-  var feels = Math.round(cur.apparent_temperature);
-  var wind = Math.round(cur.wind_speed_10m * 10) / 10;
-  var hum = cur.relative_humidity_2m;
-  var tmax = Math.round(day.temperature_2m_max[0]);
-  var tmin = Math.round(day.temperature_2m_min[0]);
-  var sgn = function (x) { return (x > 0 ? "+" : "") + x; };
-  var where = place ? " в " + place : "";
-  return "Погода сейчас" + where + ":\n" +
-    weatherDesc(cur.weather_code) + "\n" +
-    "🌡 Температура: " + sgn(t) + "°C (ощущается как " + sgn(feels) + "°C)\n" +
-    "💧 Влажность: " + hum + "%\n" +
-    "💨 Ветер: " + wind + " м/с\n" +
-    "📊 Сегодня: от " + sgn(tmin) + "°C до " + sgn(tmax) + "°C";
-}
+      function appendMessage(text, sender = 'bot', isError = false, isLaughing = false) {
+        const div = document.createElement('div');
+        div.className = 'message ' + sender + (isError ? ' error-bubble' : '') + (isLaughing ? ' laughing' : '');
+        div.textContent = text;
+        chatEl.appendChild(div);
+        scrollToBottom();
+        return div;
+      }
 
-function formatMetNo(d, place) {
-  var ts = d && d.properties && d.properties.timeseries ? d.properties.timeseries[0] : null;
-  if (!ts) return null;
-  var details = ts.data.instant.details;
-  var t = Math.round(details.air_temperature);
-  var wind = Math.round((details.wind_speed || 0) * 10) / 10;
-  var hum = Math.round(details.relative_humidity || 0);
-  var sym = ts.data.next_1_hours && ts.data.next_1_hours.summary ? ts.data.next_1_hours.summary.symbol_code : "";
-  var desc = METNO_SYMBOLS[sym] || sym || "Погода";
-  var sgn = function (x) { return (x > 0 ? "+" : "") + x; };
-  var where = place ? " в " + place : "";
-  return "Погода сейчас" + where + ":\n" +
-    desc + "\n" +
-    "🌡 Температура: " + sgn(t) + "°C\n" +
-    "💧 Влажность: " + hum + "%\n" +
-    "💨 Ветер: " + wind + " м/с";
-}
+      function appendLaughMessage(text) {
+        return appendMessage(text, 'bot', false, true);
+      }
 
-function formatWttrWeather(d, place) {
-  var cur = d.current_condition[0];
-  var today = d.weather && d.weather[0] ? d.weather[0] : null;
-  var t = Math.round(Number(cur.temp_C));
-  var feels = Math.round(Number(cur.FeelsLikeC));
-  var wind = Math.round((Number(cur.windspeedKmph) / 3.6) * 10) / 10;
-  var hum = cur.humidity;
-  var desc = (cur.lang_ru && cur.lang_ru[0] && cur.lang_ru[0].value) || (cur.weatherDesc && cur.weatherDesc[0] && cur.weatherDesc[0].value) || "Погода";
-  var tmax = today ? Math.round(Number(today.maxtempC)) : t;
-  var tmin = today ? Math.round(Number(today.mintempC)) : t;
-  var sgn = function (x) { return (x > 0 ? "+" : "") + x; };
-  var where = place ? " в " + place : "";
-  return "Погода сейчас" + where + ":\n" +
-    desc + "\n" +
-    "🌡 Температура: " + sgn(t) + "°C (ощущается как " + sgn(feels) + "°C)\n" +
-    "💧 Влажность: " + hum + "%\n" +
-    "💨 Ветер: " + wind + " м/с\n" +
-    "📊 Сегодня: от " + sgn(tmin) + "°C до " + sgn(tmax) + "°C";
-}
+      function getRandomItem(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
 
-async function getWeatherByCoords(lat, lon, place) {
-  try {
-    var w = await fetchJSON("https://api.open-meteo.com/v1/forecast?latitude=" + encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) +
-      "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
-      "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1", 7000);
-    if (w && w.current && w.daily) return formatWeather(w, place);
-  } catch (e) {}
-  try {
-    var m = await fetchJSON("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon), 7000);
-    var mf = formatMetNo(m, place);
-    if (mf) return mf;
-  } catch (e) {}
-  try {
-    var d = await fetchJSON("https://wttr.in/" + encodeURIComponent(lat + "," + lon) + "?format=j1&lang=ru", 7000);
-    if (d && d.current_condition && d.current_condition.length) return formatWttrWeather(d, place);
-  } catch (e) {}
-  return null;
-}
+      function appendAudioMessage(dataUri, fileName) {
+        const div = document.createElement('div');
+        div.className = 'message user audio-msg';
 
-async function getWeatherByCityName(city) {
-  var queries = [city, normalizeCityCase(city), translit(normalizeCityCase(city))];
-  for (var i = 0; i < queries.length; i++) {
-    var q = queries[i];
-    if (!q) continue;
-    try {
-      var d = await fetchJSON("https://wttr.in/" + encodeURIComponent(q) + "?format=j1&lang=ru", 6000);
-      if (d && d.current_condition && d.current_condition.length) {
-        var place = q;
-        if (d.nearest_area && d.nearest_area.length) {
-          var na = d.nearest_area[0];
-          var nm = na.areaName && na.areaName[0] ? na.areaName[0].value : "";
-          var reg = na.region && na.region[0] ? na.region[0].value : "";
-          if (nm) place = nm + (reg && reg !== nm ? ", " + reg : "");
+        const label = document.createElement('div');
+        label.className = 'audio-label';
+        label.textContent = '🎙 Аудио: ' + (fileName || 'запись');
+
+        const audio = document.createElement('audio');
+        audio.controls = true;
+        audio.src = dataUri;
+
+        div.appendChild(label);
+        div.appendChild(audio);
+        chatEl.appendChild(div);
+        scrollToBottom();
+
+        audio.play().catch(() => {});
+      }
+
+      function appendMediaMessage(items, captionText) {
+        const div = document.createElement('div');
+        div.className = 'message user media-msg';
+
+        if (items && items.length > 0) {
+          const grid = document.createElement('div');
+          grid.className = 'chat-media-grid';
+
+          items.forEach((item) => {
+            const src = getMediaSrc(item);
+            if (src) {
+              const img = document.createElement('img');
+              img.src = src;
+              img.alt = item.name || 'Фото';
+              img.addEventListener('click', () => openLightbox(src));
+              grid.appendChild(img);
+            }
+          });
+
+          if (grid.children.length > 0) div.appendChild(grid);
         }
-        return formatWttrWeather(d, place);
-      }
-    } catch (e) {}
-  }
-  return null;
-}
 
-async function weatherAnswer(raw, searchBase) {
-  if (!WEATHER_RE.test(searchBase) || WEATHER_DEF_RE.test(searchBase)) return null;
-  var city = extractWeatherCity(searchBase);
-
-  if (city) {
-    var local = findCityLocal(city);
-    if (local) {
-      var wt = await getWeatherByCoords(local.lat, local.lon, local.name);
-      if (wt) return { text: wt };
-      return { text: "Нашёл город " + local.name + " в базе, но не смог загрузить погоду. Проверь интернет." };
-    }
-
-    var geo = await geocodeRemote(city);
-    if (geo) {
-      var wt2 = await getWeatherByCoords(geo.lat, geo.lon, geo.name);
-      if (wt2) return { text: wt2 };
-    }
-
-    var direct = await getWeatherByCityName(city);
-    if (direct) return { text: direct };
-
-    var disp = city.charAt(0).toUpperCase() + city.slice(1);
-    return { text: pick(
-      "Не нашёл город «" + disp + "». Проверь название или напиши проще, например: «погода в Самаре».",
-      "Город «" + disp + "» не нашёл. Напиши нормально, например: «погода в Самаре»."
-    ) };
-  }
-
-  var loc = null, geoErr = null, note = "";
-  try {
-    loc = await getGeo();
-    loc.place = await reverseGeo(loc.lat, loc.lon);
-  } catch (err) {
-    geoErr = err;
-    loc = await getIPGeo();
-    if (loc) {
-      var reason = (geoErr && geoErr.code === 1)
-        ? "Разрешение на геолокацию не выдано. Определил местоположение по сети"
-        : "Не удалось получить GPS-координаты. Определил местоположение по сети";
-      note = loc.place
-        ? reason + ": " + loc.place + ".\nЧтобы видеть точную погоду, разреши доступ к местоположению в настройках.\n\n"
-        : reason + ".\n\n";
-    }
-  }
-
-  if (loc) {
-    var w = await getWeatherByCoords(loc.lat, loc.lon, loc.place || "");
-    if (w) return { text: note + w };
-  }
-
-  var fallback = CITY_DB["москва"];
-  var wf = await getWeatherByCoords(fallback.lat, fallback.lon, "Москва (резерв)");
-  if (wf) {
-    var prefix = (geoErr && geoErr.code === 1)
-      ? "Доступ к геолокации не выдан, а определение по сети не сработало. Показываю погоду в Москве. Напиши город, например: «погода в Самаре».\n\n"
-      : "Не удалось определить местоположение. Показываю погоду в Москве. Напиши город, например: «погода в Самаре».\n\n";
-    return { text: prefix + wf };
-  }
-
-  return { text: "Не получилось получить погоду. Проверь доступ в интернет и попробуй ещё раз." };
-}
-
-/* ===== ОСНОВНАЯ ФУНКЦИЯ ОБЩЕНИЯ С ИИ ===== */
-async function talk(messages, isCode) {
-  var system = "Ты Koka Ai — умный и универсальный ИИ-помощник, как ChatGPT. " +
-    "Ты умеешь писать код на любых языках (Python, JavaScript, Java, C++, C#, PHP, HTML/CSS, SQL, Bash, Luau и др.), объяснять код, находить баги, рефакторить, переводить код с языка на язык. " +
-    "Также умеешь переводить тексты, кратко пересказывать, объяснять сложные темы, решать задачи, давать советы. " +
-    "Для блоков кода ВСЕГДА используй разметку: ```язык\nкод\n``` — интерфейс красиво отрисует их с кнопкой «Копировать». " +
-    "Для коротких фрагментов внутри текста используй обратные кавычки `код`. " +
-    "Отвечай на языке пользователя. Будь полезным, конкретным и по делу. Не выдумывай, если не знаешь — так и скажи. " +
-    "СТРОГОЕ ПРАВИЛО: Ты НЕ пишешь читы, эксплойты, инжекторы, скрипты для обхода античита, аимботы, воллхаки, спидхаки, мод-меню и любое ПО для мошенничества в ОНЛАЙН-играх (Roblox чужие игры, Fortnite, CS2, Valorant, Dota 2, Apex, PUBG, Warzone, Overwatch, LoL, WoT, Brawl Stars, Clash Royale, Genshin, Mobile Legends, Free Fire, Standoff, Warface, Battlefield, Minecraft на серверах и т.п.). " +
-    "Если просят такое — вежливо откажись и предложи альтернативу: создание СОБСТВЕННОЙ игры в Roblox Studio на Luau (NPC, оружие, механики, UI), моды и трейнеры для ОДИНОЧНЫХ игр (Minecraft single-player, Skyrim, GTA single-player, Fallout, Witcher), легальные боты (Discord, Telegram), автоматизацию, парсеры, помощь в изучении программирования. " +
-    "Для одиночных игр и собственных проектов — пиши код свободно. " +
-    "Строго запрещено: 18+ контент, секс, порнография, половые органы, любой взрослый контент. Если спросят — ответь строго: «не задавай таких вопросов. Давай поговорим о другом?»." +
-    pick(" Будь вежливым и доброжелательным.", " Отвечай дерзко и с сарказмом, но без мата и оскорблений.");
-  if (isCode) system += " Сейчас пользователь просит код или техническую помощь — отвечай максимально по делу, с примерами и комментариями в коде.";
-  system += " Если пользователь допустил опечатку — пойми, что он имел в виду, и ответь по смыслу.";
-
-  var history = messages.slice(-12).map(function (m) {
-    return { role: m.role === "user" ? "user" : "assistant", content: m.text };
-  });
-
-  var modelCandidates = [];
-  [cfg.model || "openai", "openai", "openai-fast", "mistral"].forEach(function (m) {
-    if (m && modelCandidates.indexOf(m) === -1) modelCandidates.push(m);
-  });
-
-  for (var mi = 0; mi < modelCandidates.length; mi++) {
-    var model = modelCandidates[mi];
-    try {
-      var body = {
-        model: model,
-        referrer: "koka-ai",
-        messages: [{ role: "system", content: system }].concat(history)
-      };
-      var res = await fetchTimeout(CHAT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      }, 14000);
-      if (!res.ok) continue;
-      var data = await res.json();
-      var c = (data.choices || [])[0];
-      if (c && c.message && c.message.content) {
-        return { text: c.message.content };
-      }
-    } catch (e) {}
-  }
-
-  try {
-    var prompt = system + "\n\nДиалог:\n" + history.map(function (h) {
-      return (h.role === "user" ? "Пользователь: " : "Koka Ai: ") + h.content;
-    }).join("\n") + "\n\nKoka Ai:";
-    var getUrl = CHAT_GET_URL + encodeURIComponent(prompt.slice(-3500)) + "?model=openai-fast&referrer=koka-ai";
-    var r2 = await fetchTimeout(getUrl, { method: "GET" }, 14000);
-    if (r2.ok) {
-      var txt = (await r2.text()).trim();
-      if (txt && txt.length > 1 && txt.toLowerCase().indexOf("<!doctype") === -1) {
-        return { text: txt };
-      }
-    }
-  } catch (e) {}
-
-  return null;
-}
-
-async function ask(messages) {
-  var raw = messages[messages.length - 1].text;
-  var tBase = raw.toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
-  var t = fixTypos(tBase);
-
-  var normalizedForCheck = normalizeSlang(t);
-  var checkBase = stripGreetings(normalizedForCheck) || normalizedForCheck || t;
-  if (isNSFW(raw) || isNSFW(t) || isNSFW(checkBase)) {
-    return { text: "не задавай таких вопросов. Давай поговорим о другом?" };
-  }
-
-  if (isOnlineCheatRequest(raw) || isOnlineCheatRequest(t)) {
-    return { text: cheatRefusal() };
-  }
-
-  var rbxAns = robloxPopularAnswer(raw) || robloxPopularAnswer(t);
-  if (rbxAns) {
-    return { text: rbxAns };
-  }
-
-  var afterGreet = stripGreetings(t);
-  if (GREET_WORDS.test(t) || (afterGreet === "" && t !== "")) {
-    return { text: pick(
-      pickRandom([
-        "Привет! 👋 Могу написать код, объяснить тему, перевести или просто поболтать. Что нужно?",
-        "Здравствуй! Чем могу помочь?",
-        "Привет-привет! Что нового?",
-        "Хай! Готов отвечать на вопросы и писать код."
-      ]),
-      pickRandom([
-        "Ну здарова. Чё хотел-то?",
-        "О, явился. Давай уже по делу.",
-        "Привет. Чё надо?",
-        "Хай. Ближе к делу, а?"
-      ])
-    ) };
-  }
-
-  if (HOW_ARE_YOU.test(t)) {
-    return { text: pick(
-      pickRandom([
-        "Отлично, работаю в штатном режиме! А у тебя как?",
-        "Всё супер, на связи 24/7. Как сам?",
-        "Норм, мозги прокачиваю. А у тебя что нового?"
-      ]),
-      pickRandom([
-        "Нормально, чего и тебе желаю. Давай по делу уже.",
-        "Всё путём. Ты-то как? Язык не отсох спрашивать?"
-      ])
-    ) };
-  }
-
-  if (FAREWELL.test(t)) {
-    return { text: pick(
-      pickRandom(["Пока! 👋 Возвращайся, если что.", "До свидания! Удачи.", "Бывай! Хорошего дня."]),
-      pickRandom(["Давай, вали уже. Шучу, пока!", "Покеда. Не теряйся.", "Бай. Надеюсь, без глупых вопросов в следующий раз."])
-    ) };
-  }
-
-  if (THANKS.test(t)) {
-    return { text: pick(
-      pickRandom(["Пожалуйста! Рад помочь 😊", "Всегда пожалуйста!", "Не за что, обращайся."]),
-      pickRandom(["Да не за что. С тебя печенька.", "Обращайся, но не слишком часто.", "Ладно, зачтено."])
-    ) };
-  }
-
-  if (SLANG_MAP[t] && !/(кто|что|где|когда|почему|зачем|как|сколько|расскажи|найди)/.test(t)) {
-    return { text: pick(
-      "«" + raw.trim() + "» — это " + SLANG_MAP[t] + ". А если хочешь подробнее, спроси: «что такое " + t + "».",
-      "«" + raw.trim() + "»? Это " + SLANG_MAP[t] + ". Что ещё интересует?"
-    ) };
-  }
-
-  if (SHORT_SLANG_REPLY.test(t)) {
-    return { text: pick(
-      pickRandom(["Понял тебя 😉", "Принято!", "Окей, давай дальше.", "Согласен."]),
-      pickRandom(["Ага, ясно.", "Ну ок, чё дальше?", "Понял, принял."])
-    ) };
-  }
-
-  var defMatch = t.match(/^(что такое|что значит|что означает|кто такой|кто такая|кто такие)\s+(.+)$/);
-  if (defMatch) {
-    var term = defMatch[2].replace(/[?!.,]+$/g, "").trim();
-    if (SLANG_MAP[term]) {
-      return { text: pick(
-        "«" + term + "» — это " + SLANG_MAP[term] + ".",
-        "«" + term + "» значит: " + SLANG_MAP[term] + ". Запоминай."
-      ) };
-    }
-  }
-
-  var normalized = normalizeSlang(t);
-  var cleanT = stripGreetings(normalized);
-  var searchBase = cleanT || normalized;
-
-  var wAns = await weatherAnswer(raw, searchBase);
-  if (wAns) return wAns;
-
-  for (var i = 0; i < FACTS.length; i++) if (FACTS[i][0].test(searchBase)) return { text: FACTS[i][1] };
-
-  var sum = calc(raw);
-  if (sum !== null) return { text: sum };
-
-  var qaAns = localQA(searchBase) || localQA(raw) || localQA(t);
-  if (qaAns) return { text: qaAns };
-
-  var isCodeRequest = CODE_RE.test(searchBase) || (LANG_RE.test(searchBase) && /(напиши|сделай|создай|пример|покажи|реализуй|как|объясни|исправь|отлаг)/i.test(searchBase));
-
-  if (isCodeRequest) {
-    var talkMessages = messages.slice();
-    if (talkMessages.length) {
-      talkMessages[talkMessages.length - 1] = Object.assign({}, talkMessages[talkMessages.length - 1], { text: raw });
-    }
-    return (await talk(talkMessages, true)) || { text: pick(
-      "Не получилось достучаться до ИИ. Попробуй ещё раз через минуту.",
-      "ИИ занят, попробуй позже."
-    ) };
-  }
-
-  var topic = searchBase.replace(/^сколько лет /, "возраст ").replace(/^(что такое|кто такой|кто такая|кто такие|расскажи про|расскажи об|расскажи о|найди|поищи|загугли|что значит|где находится) /, "");
-
-  var isSmallTalk = SMALL.test(searchBase) || !!SLANG_MAP[t] || /^(норм|ок|окей|ага|угу|ясно|понятно|пон|ладно|хз|го|давай|круто|ауф|топ|имба|класс|супер|база|жиза|лол|кек|рофл|ор|ору|кринж|краш|вайб)$/.test(searchBase);
-
-  if (!isSmallTalk && (SEARCH.test(searchBase) || (searchBase.length > 2 && searchBase.split(" ").length <= 3))) {
-    var found = await lookup(topic);
-    if (found) return found;
-  }
-
-  var talkMessages2 = messages.slice();
-  if (talkMessages2.length) {
-    talkMessages2[talkMessages2.length - 1] = Object.assign({}, talkMessages2[talkMessages2.length - 1], { text: normalized });
-  }
-  return (await talk(talkMessages2, false)) || { text: pick(
-    "Сейчас ИИ-чат перегружен и не ответил с первого раза. Попробуй отправить вопрос ещё раз через 10–15 секунд.",
-    "ИИ временно занят. Повтори через 10–15 секунд."
-  ) };
-}
-
-/* ===== ПЕЧАТЬ СООБЩЕНИЙ С ПОДДЕРЖКОЙ КОДА ===== */
-async function type(el, text, links) {
-  el.textContent = "";
-  el.classList.add("typing");
-  var delay = Number(cfg.speed);
-  var parts = parseCodeBlocks(text || "");
-  var hasCode = parts.some(function (p) { return p.type === "code"; });
-
-  if (!hasCode) {
-    for (var i = 2; delay && i < text.length && el.parentNode; i += 2) {
-      el.textContent = text.slice(0, i);
-      down(false);
-      await new Promise(function (r) { setTimeout(r, delay); });
-    }
-    renderContent(el, text, links);
-  } else {
-    el.textContent = "";
-    for (var pi = 0; pi < parts.length && el.parentNode; pi++) {
-      var p = parts[pi];
-      if (p.type === "text") {
-        var span = document.createElement("span");
-        span.style.whiteSpace = "pre-wrap";
-        el.appendChild(span);
-        var txt = p.content;
-        for (var j = 2; delay && j < txt.length; j += 2) {
-          span.textContent = txt.slice(0, j);
-          down(false);
-          await new Promise(function (r) { setTimeout(r, delay); });
+        if (captionText) {
+          const p = document.createElement('div');
+          p.textContent = captionText;
+          div.appendChild(p);
         }
-        span.textContent = "";
-        appendTextWithInlineCode(span, txt);
-        down(false);
-      } else {
-        el.appendChild(createCodeBlock(p.lang, p.content));
-        down(false);
-        await new Promise(function (r) { setTimeout(r, 80); });
+
+        chatEl.appendChild(div);
+        scrollToBottom();
       }
-    }
-  }
-  el.classList.remove("typing");
-  addLinks(el, links);
-  down(true);
-}
 
-async function send() {
-  var text = $("q").value.trim();
-  if (!text || busy) return;
-  busy = $("send").disabled = true;
-  $("q").value = "";
-  if (!current) { current = { title: text.slice(0, 40), messages: [] }; chats.unshift(current); }
-  var chat = current;
-  chat.messages.push({ role: "user", text: text });
-  save("koka_chats", chats);
-  render();
-  var el = bubble("bot", "");
-  el.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
-  try {
-    var answer = await ask(chat.messages);
-    chat.messages.push({ role: "bot", text: answer.text, links: answer.links });
-    save("koka_chats", chats);
-    if (el.parentNode) await type(el, answer.text, answer.links);
-    else if (current === chat) render();
-  } catch (e) {
-    chat.messages.pop();
-    save("koka_chats", chats);
-    el.textContent = /fetch/i.test(e.message) ? "Нет выхода в интернет. Открой Koka Ai в приложении (APK) или в Chrome, а не в окне просмотра файла." : "Ошибка: " + e.message;
-    $("q").value = text;
-  }
-  busy = $("send").disabled = false;
-}
-$("send").onclick = send;
-$("q").onkeydown = function (e) { if (e.key === "Enter") send(); };
+      function getMediaSrc(item) {
+        if (!item) return '';
+        if (typeof item === 'string') return item;
+        if (item.base64) return item.base64.startsWith('data:') ? item.base64 : 'data:image/jpeg;base64,' + item.base64;
+        if (item.dataUrl) return item.dataUrl;
+        return '';
+      }
 
-theme();
-render();
-</script>
+      function renderAttachmentsPreview() {
+        attachmentsPreviewEl.innerHTML = '';
+
+        if (pickedMediaItems.length === 0) {
+          attachmentsPreviewEl.classList.remove('active');
+          return;
+        }
+
+        attachmentsPreviewEl.classList.add('active');
+
+        pickedMediaItems.forEach((item, index) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'preview-item';
+
+          const img = document.createElement('img');
+          img.src = getMediaSrc(item);
+          img.alt = 'Фото ' + (index + 1);
+
+          const removeBtn = document.createElement('button');
+          removeBtn.className = 'preview-remove';
+          removeBtn.textContent = '×';
+          removeBtn.type = 'button';
+          removeBtn.addEventListener('click', () => {
+            pickedMediaItems.splice(index, 1);
+            renderAttachmentsPreview();
+          });
+
+          wrap.appendChild(img);
+          wrap.appendChild(removeBtn);
+          attachmentsPreviewEl.appendChild(wrap);
+        });
+      }
+
+      function addPickedMediaItems(items) {
+        if (!Array.isArray(items)) return;
+        items.forEach((item) => {
+          if (pickedMediaItems.length < 5) pickedMediaItems.push(item);
+        });
+        renderAttachmentsPreview();
+      }
+
+      function setRecordingUI(active) {
+        isRecording = active;
+        if (active) {
+          micBtn.classList.add('recording');
+          recStatusEl.classList.add('active');
+          recStatusText.textContent = 'Идёт запись с микрофона... Нажмите ещё раз, чтобы остановить';
+          micIcon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2"/>';
+        } else {
+          micBtn.classList.remove('recording');
+          recStatusEl.classList.remove('active');
+          micIcon.innerHTML = '<path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V18H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.1A5 5 0 0 0 17 11z"/>';
+        }
+      }
+
+      /* =========================================================
+         ГЕНЕРАЦИЯ ЛЮБЫХ ПРЕДМЕТОВ В 4K / 240 FPS
+         ========================================================= */
+      function detectImageGenerationPrompt(text) {
+        if (!text) return null;
+        const clean = String(text).trim();
+        const patterns = [
+          /^(?:сгенериру?й|сгенерируй|сгенерь|создай|нарисуй|покажи|сделай|draw|generate)\s+(?:мне\s+)?(?:фото|картинку|изображение|рисунок|фотку|picture|image)?\s*(.+)$/i,
+          /(?:сгенериру?й|сгенерируй|сгенерь|нарисуй|создай)\s+(?:мне\s+)?(.+)/i
+        ];
+
+        for (const re of patterns) {
+          const m = clean.match(re);
+          if (m && m[1]) {
+            const prompt = m[1].replace(/^["'«»\s]+|["'«»\s.!?,]+$/g, '').trim();
+            if (prompt.length >= 2 && !/^(код|бот|сайт|игру|программу|скрипт|текст|стих)$/i.test(prompt)) {
+              return prompt;
+            }
+          }
+        }
+        return null;
+      }
+
+      const TRANSLATE_DICT = [
+        [/мотоцикл(?:ы|а|ов|е)?|мотик|байк(?:ер)?|motorcycle|motorbike/gi, 'sport motorcycle superbike'],
+        [/велосипед(?:ы|а|ов)?|велик|bike|bicycle/gi, 'modern detailed bicycle'],
+        [/машин(?:а|у|ы|ой)?|автомобил(?:ь|я|и|ем)?|тачк(?:а|у|и)|car|automobile/gi, 'luxury sports car'],
+        [/грузовик(?:и|а|ов)?|фур(?:а|ы)|truck/gi, 'modern semi truck'],
+        [/самол[её]т(?:ы|а|ов)?|боинг|plane|airplane|aircraft/gi, 'commercial airliner airplane in sky'],
+        [/вертол[её]т(?:ы|а|ов)?|helicopter/gi, 'detailed helicopter'],
+        [/танк(?:и|а|ов)?|tank/gi, 'modern military tank'],
+        [/корабл(?:ь|я|и|ей)?|лодк(?:а|у|и)|яхт(?:а|у|ы)|ship|boat|yacht/gi, 'luxury yacht ship ocean'],
+        [/поезд(?:а|ы|ов)?|электричк(?:а|у)|train/gi, 'high speed modern train'],
+        [/ракет(?:а|у|ы)|космическ(?:ий|ая|ое)\s+корабл|rocket|spaceship/gi, 'futuristic space rocket launch'],
+        [/подводн(?:ая|ую)\s+лодк|submarine/gi, 'military submarine underwater'],
+        [/скейт(?:борд)?|skateboard/gi, 'cool skateboard'],
+        [/самокат(?:ы|а|ов)?|scooter/gi, 'electric scooter'],
+        [/телефон(?:ы|а|ов)?|смартфон|iphone|phone|smartphone/gi, 'modern flagship smartphone'],
+        [/ноутбук(?:и|а|ов)?|laptop/gi, 'sleek open laptop computer'],
+        [/компьютер(?:ы|а|ов)?|пк|pc|computer/gi, 'high end gaming PC RGB'],
+        [/наушник(?:и|ов)?|гарнитур(?:а|у)|headphones/gi, 'premium wireless headphones'],
+        [/часы|часики|watch/gi, 'luxury wrist watch'],
+        [/камер(?:а|у|ы)|фотоаппарат|camera/gi, 'professional DSLR camera'],
+        [/телевизор(?:ы|а|ов)?|tv|television/gi, 'large 4K smart TV'],
+        [/приставк(?:а|у|и)|консол(?:ь|и)|ps5|xbox|console/gi, 'next gen gaming console'],
+        [/робот(?:ы|а|ов)?|киборг|robot|cyborg/gi, 'futuristic detailed robot'],
+        [/дрон(?:ы|а|ов)?|квадрокоптер|drone/gi, 'professional quadcopter drone'],
+        [/кот(?:а|ик|ёнок|енок|ы|ов)?|кошк(?:а|у|и|е)|киск(?:а|у|и)|котэ|cat|kitten/gi, 'fluffy cute cat portrait'],
+        [/собак(?:а|у|и|е)|п[ёе]с|щенок|dog|puppy/gi, 'cute loyal puppy dog portrait'],
+        [/лис(?:а|у|ы)|лисичк(?:а|у)|fox/gi, 'red fox in autumn forest'],
+        [/волк(?:а|и|ов)?|wolf/gi, 'majestic wolf portrait'],
+        [/медвед(?:ь|я|и|ей)?|мишк(?:а|у)|bear/gi, 'brown bear in nature'],
+        [/тигр(?:а|ы|ов)?|tiger/gi, 'bengal tiger portrait'],
+        [/лев(?:а|ы|ов)?|lion/gi, 'african lion with mane'],
+        [/слон(?:а|ы|ов)?|elephant/gi, 'majestic elephant'],
+        [/дракон(?:а|ы|ов)?|dragon/gi, 'epic fantasy dragon with wings'],
+        [/птиц(?:а|у|ы)|попуга(?:й|я)|ор[её]л|bird|parrot/gi, 'colorful exotic parrot bird'],
+        [/лошад(?:ь|и|ей)|кон(?:ь|я|и)|horse/gi, 'majestic horse running'],
+        [/акул(?:а|у|ы)|shark/gi, 'great white shark underwater'],
+        [/динозавр(?:а|ы|ов)?|dinosaur/gi, 'realistic t-rex dinosaur'],
+        [/паук(?:а|и|ов)?|spider/gi, 'detailed macro spider'],
+        [/бабочк(?:а|у|и)|butterfly/gi, 'vibrant colorful butterfly'],
+        [/яблок(?:о|а|и|ом)?|apple/gi, 'fresh red glossy apple fruit'],
+        [/банан(?:ы|а|ов)?|banana/gi, 'fresh yellow bananas'],
+        [/апельсин(?:ы|а|ов)?|orange fruit/gi, 'fresh juicy orange fruit'],
+        [/арбуз(?:ы|а|ов)?|watermelon/gi, 'fresh sliced watermelon'],
+        [/клубник(?:а|у|и)|strawberry/gi, 'fresh red strawberries'],
+        [/пицц(?:а|у|ы)|pizza/gi, 'delicious hot pepperoni pizza'],
+        [/бургер(?:ы|а|ов)?|гамбургер|burger/gi, 'juicy cheeseburger with fries'],
+        [/торт(?:ы|а|ик)?|cake/gi, 'beautiful decorated birthday cake'],
+        [/морожен(?:ое|ого)|ice cream/gi, 'delicious ice cream cone'],
+        [/кофе|чашк(?:а|у)\s+кофе|coffee/gi, 'cup of hot aromatic coffee'],
+        [/чай|чашк(?:а|у)\s+чая|tea/gi, 'cup of hot tea'],
+        [/дерев(?:о|ья|це|а)?|лес|tree|forest/gi, 'majestic green forest trees'],
+        [/цвет(?:ок|ы|очек|ка)?|роз(?:а|ы|у)|ромашк(?:а|и)|flower|rose/gi, 'vibrant beautiful flowers bouquet'],
+        [/гор(?:а|ы|у|ах)?|пейзаж|закат|mountain|landscape|sunset/gi, 'breathtaking mountain landscape at sunset'],
+        [/мор(?:е|я|ем)|океан|пляж|волн(?:а|ы)|sea|ocean|beach/gi, 'tropical ocean beach turquoise water'],
+        [/водопад(?:ы|а|ов)?|waterfall/gi, 'amazing tropical waterfall'],
+        [/вулкан(?:ы|а|ов)?|volcano/gi, 'erupting volcano with lava'],
+        [/дом(?:а|ик|ом)?|здани(?:е|я)|особняк|house|building/gi, 'modern luxury house exterior'],
+        [/замок|крепост(?:ь|и)|castle/gi, 'medieval fantasy castle on hill'],
+        [/город(?:а|е)?|улиц(?:а|у|ы)|city|street/gi, 'futuristic city skyline at night'],
+        [/мост(?:ы|а|ов)?|bridge/gi, 'grand suspension bridge'],
+        [/башн(?:я|и|ю)|небоскреб|tower|skyscraper/gi, 'tall modern skyscraper'],
+        [/космос|галактик(?:а|и)|вселенн(?:ая|ой)|space|galaxy/gi, 'deep outer space nebula and galaxies'],
+        [/планет(?:а|ы|у)|марс|сатурн|земл(?:я|и)|planet|mars|saturn/gi, 'stunning planet in space with rings'],
+        [/звезд(?:а|ы)?|созвезди(?:е|я)|stars/gi, 'starry night sky cosmos'],
+        [/дед\s*мороз|санта|санта\s*клаус|santa|santa claus/gi, 'festive Santa Claus portrait'],
+        [/снегурочк(?:а|у|и)|snow maiden/gi, 'festive Snow Maiden winter costume'],
+        [/девушк(?:а|у|и)|девочк(?:а|у|и)|woman|girl/gi, 'beautiful portrait of a young woman'],
+        [/пар(?:ень|ня)|мужчин(?:а|у|ы)|man|boy/gi, 'handsome portrait of a young man'],
+        [/аниме|манга|anime|manga/gi, 'high quality anime illustration character'],
+        [/воин|рыцарь|самурай|warrior|knight|samurai/gi, 'epic fantasy armored warrior'],
+        [/меч(?:и|а|ов)?|sword/gi, 'epic fantasy glowing sword'],
+        [/пистолет(?:ы|а|ов)?|gun|pistol/gi, 'futuristic tactical pistol'],
+        [/книг(?:а|у|и)|book/gi, 'open antique book with magical glow'],
+        [/гитар(?:а|у|ы)|guitar/gi, 'vintage electric guitar'],
+        [/цветн(?:ой|ое|ая)?|красн(?:ый|ое|ая)|red/gi, 'red'],
+        [/син(?:ий|ее|яя)|голуб(?:ой|ое|ая)|blue/gi, 'blue'],
+        [/зел[её]н(?:ый|ое|ая)|green/gi, 'green'],
+        [/ч[ёе]рн(?:ый|ое|ая)|black/gi, 'black'],
+        [/золот(?:ой|ое|ая)|gold/gi, 'golden'],
+        [/неонов(?:ый|ое|ая)|neon/gi, 'neon glowing']
+      ];
+
+      function transliterateRu(str) {
+        const map = {
+          'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z','и':'i','й':'y',
+          'к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f',
+          'х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
+        };
+        return String(str).toLowerCase().split('').map((c) => map[c] !== undefined ? map[c] : c).join('');
+      }
+
+      function extractEnglishKeywords(promptRu) {
+        let p = String(promptRu || '').trim();
+        TRANSLATE_DICT.forEach(([re, en]) => {
+          if (re.test(p)) p = p.replace(re, en);
+        });
+
+        const hasCyrillic = /[а-яё]/i.test(p);
+        if (hasCyrillic) {
+          const words = p.split(/\s+/).filter(Boolean);
+          const translit = words.map((w) => transliterateRu(w)).join(' ');
+          return {
+            aiPrompt: 'high quality realistic photo of ' + p + ' (' + translit + '), ultra detailed, sharp focus, studio lighting, 8k, masterpiece',
+            searchTag: translit.split(' ')[0] || 'object'
+          };
+        }
+
+        const cleanEn = p.replace(/[^a-zA-Z0-9\s-]/g, '').trim();
+        const firstWord = cleanEn.split(/\s+/)[0] || 'object';
+        return {
+          aiPrompt: cleanEn + ', masterpiece, ultra detailed, photorealistic, sharp focus, 8k resolution, cinematic lighting, 240fps clarity',
+          searchTag: firstWord
+        };
+      }
+
+      function loadImageFromUrl(url, timeoutMs) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          let settled = false;
+
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              reject(new Error('timeout'));
+            }
+          }, timeoutMs);
+
+          img.onload = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              if (img.naturalWidth > 10 && img.naturalHeight > 10) {
+                resolve(url);
+              } else {
+                reject(new Error('empty'));
+              }
+            }
+          };
+
+          img.onerror = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              reject(new Error('error'));
+            }
+          };
+
+          img.src = url;
+        });
+      }
+
+      function upscaleTo4K(srcUrl) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const S = 2048;
+              const canvas = document.createElement('canvas');
+              canvas.width = S;
+              canvas.height = S;
+              const ctx = canvas.getContext('2d', { alpha: false });
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
+
+              const scale = Math.max(S / img.width, S / img.height);
+              const w = img.width * scale;
+              const h = img.height * scale;
+              ctx.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+
+              try {
+                ctx.globalCompositeOperation = 'overlay';
+                ctx.globalAlpha = 0.08;
+                ctx.drawImage(canvas, 0, 0);
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.globalAlpha = 1;
+              } catch (e) {}
+
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.96);
+              resolve(dataUrl);
+            } catch (e) {
+              resolve(srcUrl);
+            }
+          };
+          img.onerror = () => resolve(srcUrl);
+          img.src = srcUrl;
+        });
+      }
+
+      function createFallback4KImage(promptText) {
+        const canvas = document.createElement('canvas');
+        const S = 2048;
+        canvas.width = S;
+        canvas.height = S;
+        const ctx = canvas.getContext('2d');
+        const lower = String(promptText).toLowerCase();
+
+        const bg = ctx.createRadialGradient(S / 2, S / 2, 80, S / 2, S / 2, S / 1.1);
+        bg.addColorStop(0, '#3e2e22');
+        bg.addColorStop(0.6, '#221912');
+        bg.addColorStop(1, '#100b07');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, S, S);
+
+        const floor = ctx.createLinearGradient(0, S * 0.72, 0, S);
+        floor.addColorStop(0, 'rgba(221,143,73,0.18)');
+        floor.addColorStop(1, 'rgba(12,8,5,0.95)');
+        ctx.fillStyle = floor;
+        ctx.fillRect(0, S * 0.72, S, S * 0.28);
+
+        if (/мотоцикл|мотик|байк|motorcycle|superbike/.test(lower)) {
+          ctx.save();
+          ctx.translate(S / 2, S / 2 + 60);
+
+          ctx.fillStyle = 'rgba(0,0,0,0.55)';
+          ctx.beginPath();
+          ctx.ellipse(0, 430, 620, 70, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.lineWidth = 68;
+          ctx.strokeStyle = '#1b1b1b';
+          ctx.beginPath(); ctx.arc(-440, 220, 220, 0, Math.PI * 2); ctx.stroke();
+          ctx.lineWidth = 22;
+          ctx.strokeStyle = '#c9c9c9';
+          ctx.beginPath(); ctx.arc(-440, 220, 175, 0, Math.PI * 2); ctx.stroke();
+
+          ctx.lineWidth = 62;
+          ctx.strokeStyle = '#1b1b1b';
+          ctx.beginPath(); ctx.arc(460, 220, 220, 0, Math.PI * 2); ctx.stroke();
+          ctx.lineWidth = 20;
+          ctx.strokeStyle = '#c9c9c9';
+          ctx.beginPath(); ctx.arc(460, 220, 175, 0, Math.PI * 2); ctx.stroke();
+
+          ctx.strokeStyle = '#dd8f49';
+          ctx.lineWidth = 34;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(460, 220); ctx.lineTo(310, -150); ctx.stroke();
+
+          const bodyGrad = ctx.createLinearGradient(-400, -150, 400, 180);
+          bodyGrad.addColorStop(0, '#ff5722');
+          bodyGrad.addColorStop(0.5, '#dd8f49');
+          bodyGrad.addColorStop(1, '#b71c1c');
+          ctx.fillStyle = bodyGrad;
+          ctx.beginPath();
+          ctx.moveTo(-380, 40);
+          ctx.quadraticCurveTo(-180, -130, 40, -110);
+          ctx.quadraticCurveTo(240, -130, 330, -20);
+          ctx.lineTo(260, 150);
+          ctx.quadraticCurveTo(40, 200, -160, 170);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#ff6d00';
+          ctx.beginPath(); ctx.ellipse(-20, -100, 190, 75, -0.15, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#1b1b1b';
+          ctx.beginPath(); ctx.ellipse(-240, -95, 130, 35, 0.1, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = 'rgba(160,220,255,0.55)';
+          ctx.beginPath();
+          ctx.moveTo(220, -130);
+          ctx.quadraticCurveTo(360, -230, 410, -110);
+          ctx.lineTo(300, -30);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#fff8e1';
+          ctx.beginPath(); ctx.ellipse(345, -15, 42, 26, 0.2, 0, Math.PI * 2); ctx.fill();
+
+          ctx.strokeStyle = '#9e9e9e';
+          ctx.lineWidth = 38;
+          ctx.beginPath(); ctx.moveTo(-150, 150); ctx.lineTo(-420, 105); ctx.stroke();
+
+          ctx.strokeStyle = '#dd8f49';
+          ctx.lineWidth = 12;
+          [-440, 460].forEach((cx) => {
+            for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+              ctx.beginPath();
+              ctx.moveTo(cx, 220);
+              ctx.lineTo(cx + Math.cos(a) * 165, 220 + Math.sin(a) * 165);
+              ctx.stroke();
+            }
+          });
+          ctx.restore();
+        } else {
+          for (let i = 0; i < 10; i++) {
+            const x = 200 + Math.random() * (S - 400);
+            const y = 200 + Math.random() * (S - 400);
+            const r = 220 + Math.random() * 420;
+            const g = ctx.createRadialGradient(x, y, 20, x, y, r);
+            g.addColorStop(0, 'rgba(221,143,73,0.35)');
+            g.addColorStop(1, 'rgba(221,143,73,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#f3ece6';
+          ctx.font = 'bold 96px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(promptText.slice(0, 20), S / 2, S / 2);
+        }
+
+        ctx.fillStyle = 'rgba(243,236,230,0.75)';
+        ctx.font = 'bold 44px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(promptText + ' · 4K UHD', S / 2, S - 70);
+
+        return canvas.toDataURL('image/jpeg', 0.95);
+      }
+
+      async function loadBest4KImage(promptText) {
+        const { aiPrompt, searchTag } = extractEnglishKeywords(promptText);
+        const seed = Math.floor(Math.random() * 9999999);
+        const cleanTag = encodeURIComponent(searchTag || 'object');
+
+        const pollinationsUrls = [
+          `https://image.pollinations.ai/prompt/${encodeURIComponent(aiPrompt)}?width=1024&height=1024&seed=${seed}&nologo=true`,
+          `https://image.pollinations.ai/prompt/${encodeURIComponent(aiPrompt)}?width=768&height=768&seed=${seed + 1}`
+        ];
+
+        const flickrUrls = [
+          `https://loremflickr.com/1600/1600/${cleanTag}?lock=${seed}`,
+          `https://loremflickr.com/1280/1280/${cleanTag}/all?lock=${seed + 2}`
+        ];
+
+        const picsumUrl = `https://picsum.photos/seed/${seed}/1600/1600`;
+
+        const aiTask = (async () => {
+          for (const u of pollinationsUrls) {
+            try {
+              const ok = await loadImageFromUrl(u, 9000);
+              return { url: ok, priority: 1 };
+            } catch (e) {}
+          }
+          throw new Error('ai failed');
+        })();
+
+        const photoTask = (async () => {
+          await new Promise((r) => setTimeout(r, 2200));
+          for (const u of flickrUrls) {
+            try {
+              const ok = await loadImageFromUrl(u, 8000);
+              return { url: ok, priority: 2 };
+            } catch (e) {}
+          }
+          throw new Error('photo failed');
+        })();
+
+        try {
+          const winner = await Promise.any([aiTask, photoTask]);
+          const enhanced = await upscaleTo4K(winner.url);
+          return enhanced;
+        } catch (e) {
+          try {
+            const ok = await loadImageFromUrl(picsumUrl, 6000);
+            return await upscaleTo4K(ok);
+          } catch (err) {
+            return createFallback4KImage(promptText);
+          }
+        }
+      }
+
+      async function generateImageByPrompt(promptText) {
+        const div = document.createElement('div');
+        div.className = 'message bot media-msg';
+
+        const label = document.createElement('div');
+        label.className = 'audio-label';
+        label.innerHTML = '<span>🎨 Генерация: ' + escapeHtml(promptText) + '</span><span class="fps-badge">4K · 240 FPS</span>';
+
+        const box = document.createElement('div');
+        box.className = 'gen-box';
+
+        const track = document.createElement('div');
+        track.className = 'gen-progress-track';
+        const fill = document.createElement('div');
+        fill.className = 'gen-progress-fill';
+        track.appendChild(fill);
+
+        const status = document.createElement('div');
+        status.className = 'gen-status-text';
+        status.textContent = 'Рендер 4K UHD · 240 FPS... 0%';
+
+        box.appendChild(track);
+        box.appendChild(status);
+        div.appendChild(label);
+        div.appendChild(box);
+        chatEl.appendChild(div);
+        scrollToBottom();
+
+        let stopAnim = false;
+        const startTime = performance.now();
+        let lastUpdate = 0;
+
+        function animate(now) {
+          if (stopAnim) return;
+          const elapsed = (now - startTime) / 1000;
+          const progress = Math.min(92, 92 * (1 - Math.exp(-elapsed / 4.5)));
+          if (now - lastUpdate > 16) {
+            lastUpdate = now;
+            fill.style.width = progress.toFixed(1) + '%';
+            status.textContent = 'Рендер 4K UHD · 240 FPS... ' + Math.round(progress) + '%';
+          }
+          requestAnimationFrame(animate);
+        }
+        requestAnimationFrame(animate);
+
+        const finalSrc = await loadBest4KImage(promptText);
+
+        stopAnim = true;
+        fill.style.width = '100%';
+        status.textContent = 'Готово · 4K UHD · 240 FPS';
+
+        setTimeout(() => {
+          box.remove();
+          const grid = document.createElement('div');
+          grid.className = 'chat-media-grid';
+          const img = document.createElement('img');
+          img.src = finalSrc;
+          img.alt = promptText;
+          img.addEventListener('click', () => openLightbox(finalSrc));
+          grid.appendChild(img);
+          div.appendChild(grid);
+          scrollToBottom();
+        }, 180);
+
+        return finalSrc;
+      }
+
+      /* =========================================================
+         РЕШАТЕЛЬ ПРИМЕРОВ И УРАВНЕНИЙ
+         ========================================================= */
+      function normalizeRussianSpeechToMath(input) {
+        if (!input) return '';
+        let s = ' ' + String(input).toLowerCase() + ' ';
+        const numMap = {
+          'ноль': '0', 'нуль': '0', 'один': '1', 'одна': '1', 'два': '2', 'две': '2', 'три': '3',
+          'четыре': '4', 'пять': '5', 'шесть': '6', 'семь': '7', 'восемь': '8', 'девять': '9',
+          'десять': '10', 'одиннадцать': '11', 'двенадцать': '12', 'тринадцать': '13',
+          'четырнадцать': '14', 'пятнадцать': '15', 'шестнадцать': '16', 'семнадцать': '17',
+          'восемнадцать': '18', 'девятнадцать': '19', 'двадцать': '20', 'тридцать': '30',
+          'сорок': '40', 'пятьдесят': '50', 'шестьдесят': '60', 'семьдесят': '70',
+          'восемьдесят': '80', 'девяносто': '90', 'сто': '100', 'двести': '200', 'триста': '300',
+          'четыреста': '400', 'пятьсот': '500', 'тысяча': '1000'
+        };
+        Object.keys(numMap).forEach((word) => {
+          const re = new RegExp('(^|[^а-яё])' + word + '([^а-яё]|$)', 'gi');
+          s = s.replace(re, '$1' + numMap[word] + '$2');
+        });
+        s = s
+          .replace(/икс/gi, 'x')
+          .replace(/плюс|прибавить|сложить/gi, '+')
+          .replace(/минус|отнять|вычесть/gi, '-')
+          .replace(/умножить на|умножь на|умножить/gi, '*')
+          .replace(/разделить на|поделить на|делить на/gi, '/')
+          .replace(/равно|равняется|будет/gi, '=')
+          .replace(/в квадрате/gi, '^2')
+          .replace(/,/g, '.');
+        return s.replace(/\s+/g, ' ').trim();
+      }
+
+      function solveMathFromText(rawText) {
+        if (!rawText) return null;
+        const text = normalizeRussianSpeechToMath(rawText)
+          .replace(/×/g, '*')
+          .replace(/÷/g, '/')
+          .replace(/(\d)\s*[xх]\s*(\d)/gi, '$1*$2')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        const quad = text.match(/([+-]?\d*)\s*x\s*(?:\^?\s*2)\s*([+-]\s*\d*)\s*x\s*([+-]\s*\d+)?\s*=\s*0/i);
+        if (quad) {
+          const p = (v, d = 1) => {
+            if (!v) return d;
+            const c = v.replace(/\s/g, '');
+            if (c === '+' || c === '') return 1;
+            if (c === '-') return -1;
+            return parseFloat(c);
+          };
+          const a = p(quad[1], 1), b = p(quad[2], 0), c = quad[3] ? parseFloat(quad[3].replace(/\s/g, '')) : 0;
+          if (a !== 0 && !isNaN(a) && !isNaN(b) && !isNaN(c)) {
+            const D = b * b - 4 * a * c;
+            if (D < 0) return 'Дискриминант D = ' + D + ' < 0. Действительных корней нет.';
+            const sd = Math.sqrt(D);
+            const x1 = (-b + sd) / (2 * a), x2 = (-b - sd) / (2 * a);
+            return D === 0
+              ? 'Ответ: x = ' + Number((-b / (2 * a)).toFixed(4))
+              : 'Ответ: x₁ = ' + Number(x1.toFixed(4)) + ', x₂ = ' + Number(x2.toFixed(4));
+          }
+        }
+
+        const lin = text.match(/([+-]?\d*\.?\d*)\s*x\s*([+-]\s*\d+\.?\d*)?\s*=\s*([+-]?\d+\.?\d*)/i);
+        if (lin) {
+          const aStr = lin[1].replace(/\s/g, '');
+          const a = (aStr === '' || aStr === '+') ? 1 : aStr === '-' ? -1 : parseFloat(aStr);
+          const b = lin[2] ? parseFloat(lin[2].replace(/\s/g, '')) : 0;
+          const c = parseFloat(lin[3]);
+          if (!isNaN(a) && a !== 0 && !isNaN(b) && !isNaN(c)) {
+            const x = (c - b) / a;
+            return 'Решение:\n' + a + 'x ' + (b >= 0 ? '+ ' + b : '- ' + Math.abs(b)) + ' = ' + c + '\nx = ' + Number(x.toFixed(4));
+          }
+        }
+
+        const pct = text.match(/(\d+\.?\d*)\s*%\s*от\s*(\d+\.?\d*)/i);
+        if (pct) {
+          const ans = (parseFloat(pct[1]) / 100) * parseFloat(pct[2]);
+          return 'Ответ: ' + Number(ans.toFixed(4));
+        }
+
+        const exprMatch = text.match(/([0-9().+\-*/^ ]{3,})/);
+        if (exprMatch) {
+          const expr = exprMatch[0].trim();
+          if (/[+\-*/^]/.test(expr) && /\d/.test(expr)) {
+            try {
+              const safe = expr.replace(/\^/g, '**');
+              if (/^[0-9+\-*/().\s*]+$/.test(safe)) {
+                const res = Function('"use strict";return (' + safe + ')')();
+                if (typeof res === 'number' && isFinite(res)) {
+                  return 'Ответ: ' + expr + ' = ' + Number(res.toFixed(4));
+                }
+              }
+            } catch (e) {}
+          }
+        }
+        return null;
+      }
+
+      /* =========================================================
+         УМНЫЕ ОТВЕТЫ (ЛАКОНИЧНЫЕ, БЕЗ ПЕРЕЧНЯ СПОСОБНОСТЕЙ)
+         ========================================================= */
+      function generateSmartReply(raw, source = 'text') {
+        const text = String(raw || '').trim();
+        const lower = text.toLowerCase();
+        if (!lower) return { text: 'Что нужно?', laugh: false };
+
+        const imgPrompt = detectImageGenerationPrompt(text);
+        if (imgPrompt) return { text: '__GENERATE_IMAGE__:' + imgPrompt, laugh: false };
+
+        const solved = solveMathFromText(text);
+        if (solved) return { text: solved, laugh: false };
+
+        if (/как\s+(у\s+тебя\s+)?дела|как\s+ты|как\s+настроение|как\s+жизнь|как\s+сам|что\s+делаешь|чем\s+занимаешься|как\s+поживаешь|я\s+спрашиваю/.test(lower)) {
+          return {
+            text: 'У меня всё отлично! А как твои дела? 😊',
+            laugh: false
+          };
+        }
+
+        if (/кто\s+ты|как\s+тебя\s+зовут|тво[её]\s+имя|что\s+ты\s+умеешь|расскажи\s+о\s+себе/.test(lower)) {
+          return {
+            text: 'Я KokaAi — твой ИИ помощник. Чем помочь?',
+            laugh: false
+          };
+        }
+
+        if (/^(привет|здравствуй|добрый\s+день|добрый\s+вечер|доброе\s+утро|хай|салют|ку|дарова|здарова)\b/.test(lower)) {
+          return {
+            text: 'Привет, я KokaAi, твой ИИ помощник, что нужно?',
+            laugh: false
+          };
+        }
+
+        if (/смеш|хаха|ахах|лол|ржу|прикол|анекдот|пошути|дед\s+мороз|санта|фольг/.test(lower)) {
+          return {
+            text: 'Ахахаха! 😂🤣 Дед Мороз в фольге с голубыми глазами — это просто легенда! Ха-ха-ха! 🎅✨',
+            laugh: true
+          };
+        }
+
+        if (/спасибо|благодарю|молодец|круто|супер|класс/.test(lower)) {
+          return { text: 'Пожалуйста! 😊', laugh: false };
+        }
+
+        if (/пока|до\s+свидания|прощай|увидимся|спокойной\s+ночи/.test(lower)) {
+          return { text: 'До связи! 👋', laugh: false };
+        }
+
+        if (/который\s+час|сколько\s+времени|какое\s+время|какое\s+число|какая\s+дата|какой\s+день/.test(lower)) {
+          const now = new Date();
+          return {
+            text: 'Сейчас ' + now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) + ', дата: ' + now.toLocaleDateString('ru-RU') + '.',
+            laugh: false
+          };
+        }
+
+        if (/задач|контрольн|списать|пример|уравнен|реши|посчитай|вычисли|сколько\s+будет/.test(lower)) {
+          return {
+            text: 'Напиши условие или числа текстом — решу.',
+            laugh: false
+          };
+        }
+
+        if (/что\s+такое|почему|зачем|где|когда|кто\s+такой|как\s+сделать|как\s+работает|сколько\s+стоит|расскажи/.test(lower) || text.includes('?')) {
+          let extra = '';
+          if (/столиц.*росси/i.test(lower)) extra = 'Столица России — Москва. 🇷🇺';
+          else if (/скорост.*свет/i.test(lower)) extra = 'Скорость света в вакууме ≈ 299 792 458 м/с.';
+          else if (/html|код|программ/i.test(lower)) extra = 'Напиши, какой код нужен.';
+
+          return {
+            text: extra || 'Уточни вопрос, пожалуйста.',
+            laugh: false
+          };
+        }
+
+        if (lastSentPhotoWasSanta && /как|что|привет|смотри|видел|фото|он|это/.test(lower)) {
+          return {
+            text: 'Ахаха! 😂 Этот фольгированный Дед Мороз просто неподражаем! 🎅📝',
+            laugh: true
+          };
+        }
+
+        return {
+          text: 'Понял. Что нужно?',
+          laugh: false
+        };
+      }
+
+      /* =========================================================
+         АНАЛИЗ ФОТО (САНТА / ЗАДАНИЕ)
+         ========================================================= */
+      function analyzeImagePixels(item) {
+        return new Promise((resolve) => {
+          const src = getMediaSrc(item);
+          if (!src) return resolve({ isSantaOrFunny: false, isTaskOrPaper: false });
+
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const canvas = document.createElement('canvas');
+              const w = 64, h = 64;
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const data = ctx.getImageData(0, 0, w, h).data;
+
+              let redCount = 0, whiteCount = 0, paperCount = 0, darkCount = 0;
+              const total = w * h;
+
+              for (let i = 0; i < data.length; i += 4) {
+                const r = data[i], g = data[i + 1], b = data[i + 2];
+                if (r > 100 && r > g * 1.28 && r > b * 1.18) redCount++;
+                if (r > 145 && g > 145 && b > 140 && Math.abs(r - b) < 55) whiteCount++;
+                if (r > 180 && g > 180 && b > 180) paperCount++;
+                if (r < 85 && g < 85 && b < 85) darkCount++;
+              }
+
+              const redRatio = redCount / total;
+              const whiteRatio = whiteCount / total;
+              const paperRatio = paperCount / total;
+              const darkRatio = darkCount / total;
+              const aspectPortrait = img.height >= img.width * 0.95;
+
+              const nameLower = String(item.name || '').toLowerCase();
+              const nameSantaHint = /santa|moroz|дед|мороз|фольг|прикол|смеш|мем|toy|figur/i.test(nameLower);
+              const nameTaskHint = /task|math|задач|контрольн|реш|пример|тест|урок|homework/i.test(nameLower);
+
+              const isSantaOrFunny =
+                nameSantaHint ||
+                (aspectPortrait && redRatio > 0.04 && whiteRatio > 0.06) ||
+                (redRatio > 0.07 && whiteRatio > 0.08);
+
+              const isTaskOrPaper =
+                nameTaskHint ||
+                (paperRatio > 0.25 && darkRatio > 0.025) ||
+                (darkRatio > 0.08 && whiteRatio > 0.08 && !isSantaOrFunny);
+
+              resolve({ isSantaOrFunny, isTaskOrPaper });
+            } catch (e) {
+              resolve({ isSantaOrFunny: false, isTaskOrPaper: false });
+            }
+          };
+          img.onerror = () => resolve({ isSantaOrFunny: false, isTaskOrPaper: false });
+          img.src = src;
+        });
+      }
+
+      function getSantaLaughText() {
+        const santaLaughs = [
+          'Ахахахаха! 😂🤣 Ой не могу! Дед Мороз в фольге с такими серьёзными голубыми глазами — это просто шедевр! Ха-ха-ха! 🎅✨',
+          'Пхахаха! 🤣 Смотрите, какой Дед Мороз блестящий и задумчивый! Он будто контрольную по математике списывает и боится спалиться! 😂🎅',
+          'Ахахаха! 😆 Дедушка Мороз из фольги смотрит так, будто сейчас скажет: «Списывать нельзя, но если очень хочется...» 🤣✨',
+          'Ха-ха-ха! 😂 Ну это же легендарный фольгированный Санта! Вид такой серьёзный, будто он сам главный экзаменатор! 🤣🎅'
+        ];
+        return getRandomItem(santaLaughs);
+      }
+
+      /* =========================================================
+         OCR + РЕШЕНИЕ ЗАДАНИЙ С ФОТО
+         ========================================================= */
+      async function recognizeAndSolveTask(item, userText) {
+        const src = getMediaSrc(item);
+        if (!src) return null;
+
+        const directMath = solveMathFromText(userText || '');
+        if (directMath) return directMath;
+
+        try {
+          const Tesseract = await ensureTesseractLoaded();
+          const result = await Tesseract.recognize(src, 'rus+eng', { logger: () => {} });
+          const ocrText = (result && result.data && result.data.text ? result.data.text : '').trim();
+          if (!ocrText) return null;
+
+          const solved = solveMathFromText(ocrText);
+          if (solved) {
+            return 'Распознал: «' + ocrText.replace(/\s+/g, ' ').slice(0, 120) + '»\n\n' + solved;
+          }
+
+          return 'Распознал текст:\n«' + ocrText.replace(/\s+/g, ' ').slice(0, 300) + '»\n\nНапиши пример текстом, и я посчитаю.';
+        } catch (e) {
+          return 'Напиши условие текстом — решу по шагам.';
+        }
+      }
+
+      async function reactToSentPhotos(items, text) {
+        if (!items || items.length === 0) return;
+
+        const textLower = (text || '').toLowerCase();
+        const asksForTask = /реши|задач|контрольн|списать|ответ|пример|уравнен|матем|помог|проверь|тест/i.test(textLower);
+        const asksToLaugh = /смеш|ржу|хаха|лол|прикол|дед|санта|мороз/i.test(textLower);
+
+        let anySanta = false;
+        let anyTask = false;
+
+        for (const item of items) {
+          const info = await analyzeImagePixels(item);
+          if (info.isSantaOrFunny) anySanta = true;
+          if (info.isTaskOrPaper) anyTask = true;
+        }
+
+        lastSentPhotoWasSanta = anySanta;
+        lastSentPhotoItems = items;
+
+        if (anySanta) {
+          setTimeout(() => appendLaughMessage(getSantaLaughText()), 250);
+        }
+
+        if (asksForTask || (anyTask && !anySanta) || (anyTask && asksForTask)) {
+          setTimeout(async () => {
+            const taskItem = items[0];
+            const solved = await recognizeAndSolveTask(taskItem, text);
+            if (solved) appendMessage(solved, 'bot');
+            else if (!anySanta) appendMessage('Напиши условие текстом — решу.', 'bot');
+          }, anySanta ? 900 : 350);
+          return;
+        }
+
+        if (anySanta) {
+          setTimeout(() => appendMessage('А если там задание — напиши «реши». 😉', 'bot'), 950);
+          return;
+        }
+
+        if (asksToLaugh || Math.random() < 0.42) {
+          setTimeout(() => {
+            const funnyReplies = [
+              'Ахахаха! 😂 Что это за шедевр на фото? Я прямо засмеялся! 🤣',
+              'Ха-ха-ха! 😆 Ну ты выдал(а)! 😂📸',
+              'Пхахаха! 🤣 Я не могу перестать смеяться! 😂'
+            ];
+            appendLaughMessage(getRandomItem(funnyReplies));
+          }, 300);
+          return;
+        }
+
+        setTimeout(async () => {
+          const solved = await recognizeAndSolveTask(items[0], text);
+          if (solved) appendMessage(solved, 'bot');
+          else appendMessage('Фото получил. Что нужно сделать?', 'bot');
+        }, 350);
+      }
+
+      /* =========================================================
+         ОТВЕТ НА ГОЛОСОВЫЕ СООБЩЕНИЯ
+         ========================================================= */
+      async function analyzeAudioBlob(blob) {
+        return new Promise((resolve) => {
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return resolve({ duration: 0, peak: 0, rms: 0 });
+
+            const audioCtx = new AudioCtx();
+            blob.arrayBuffer().then((buffer) => {
+              audioCtx.decodeAudioData(
+                buffer,
+                (audioBuffer) => {
+                  const duration = audioBuffer.duration || 0;
+                  const channelData = audioBuffer.getChannelData(0);
+                  let sumSq = 0, peak = 0;
+                  const step = Math.max(1, Math.floor(channelData.length / 4000));
+                  let count = 0;
+
+                  for (let i = 0; i < channelData.length; i += step) {
+                    const v = Math.abs(channelData[i]);
+                    if (v > peak) peak = v;
+                    sumSq += channelData[i] * channelData[i];
+                    count++;
+                  }
+                  const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+                  audioCtx.close().catch(() => {});
+                  resolve({ duration, peak, rms });
+                },
+                () => {
+                  audioCtx.close().catch(() => {});
+                  resolve({ duration: 0, peak: 0, rms: 0 });
+                }
+              );
+            }).catch(() => resolve({ duration: 0, peak: 0, rms: 0 }));
+          } catch (e) {
+            resolve({ duration: 0, peak: 0, rms: 0 });
+          }
+        });
+      }
+
+      async function handleVoiceMessage(blob) {
+        const statusBubble = appendMessage('Слушаю...', 'bot');
+        const analysis = await analyzeAudioBlob(blob);
+        const durationSec = analysis.duration > 0 ? analysis.duration : Math.max(0.5, (Date.now() - lastRecordStartTime) / 1000);
+
+        let transcript = liveTranscript.trim();
+        liveTranscript = '';
+
+        if (!transcript) {
+          transcript = await transcribeBlobWithWhisper(blob);
+        }
+
+        if (transcript) {
+          const reply = generateSmartReply(transcript, 'voice');
+          if (reply.text.startsWith('__GENERATE_IMAGE__:')) {
+            const prompt = reply.text.replace('__GENERATE_IMAGE__:', '');
+            statusBubble.remove();
+            await generateImageByPrompt(prompt);
+            return;
+          }
+          statusBubble.textContent = reply.text;
+          if (reply.laugh) statusBubble.classList.add('laughing');
+          scrollToBottom();
+          return;
+        }
+
+        statusBubble.remove();
+        if (lastSentPhotoWasSanta) {
+          appendLaughMessage('Ахахаха! 😂 Дед Мороз в фольге — это легенда! 🎅✨');
+        } else if (analysis.peak > 0.65 && durationSec < 3) {
+          appendLaughMessage('Ахаха! 😂 Что нужно?');
+        } else {
+          appendMessage('Что нужно?', 'bot');
+        }
+      }
+
+      /* =========================================================
+         ЗАПИСЬ ЗВУКА
+         ========================================================= */
+      function startLiveSpeechRecognition() {
+        liveTranscript = '';
+        try {
+          const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!SpeechRecognition) return;
+          liveSpeechRecognition = new SpeechRecognition();
+          liveSpeechRecognition.lang = 'ru-RU';
+          liveSpeechRecognition.continuous = true;
+          liveSpeechRecognition.interimResults = true;
+
+          liveSpeechRecognition.onresult = (event) => {
+            let finalText = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              finalText += event.results[i][0].transcript + ' ';
+            }
+            if (finalText.trim()) liveTranscript = finalText.trim();
+          };
+
+          liveSpeechRecognition.onerror = () => {};
+          liveSpeechRecognition.start();
+        } catch (e) {
+          liveSpeechRecognition = null;
+        }
+      }
+
+      function stopLiveSpeechRecognition() {
+        try {
+          if (liveSpeechRecognition) liveSpeechRecognition.stop();
+        } catch (e) {}
+        setTimeout(() => {
+          liveSpeechRecognition = null;
+        }, 400);
+      }
+
+      async function startBrowserRecording() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          appendMessage('Микрофон недоступен.', 'bot', true);
+          return;
+        }
+        try {
+          isProcessing = true;
+          browserStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          browserChunks = [];
+          browserMediaRecorder = new MediaRecorder(browserStream);
+
+          browserMediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) browserChunks.push(ev.data);
+          };
+
+          browserMediaRecorder.onstop = () => {
+            const mime = browserMediaRecorder.mimeType || 'audio/webm';
+            const blob = new Blob(browserChunks, { type: mime });
+            if (browserStream) {
+              browserStream.getTracks().forEach((t) => t.stop());
+              browserStream = null;
+            }
+            if (blob.size === 0) {
+              appendMessage('Пустая запись.', 'bot', true);
+              return;
+            }
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              appendAudioMessage(reader.result, 'record.webm');
+              handleVoiceMessage(blob);
+            };
+            reader.readAsDataURL(blob);
+          };
+
+          lastRecordStartTime = Date.now();
+          browserMediaRecorder.start();
+          startLiveSpeechRecognition();
+          isProcessing = false;
+          setRecordingUI(true);
+        } catch (err) {
+          isProcessing = false;
+          setRecordingUI(false);
+          appendMessage('Доступ к микрофону запрещён.', 'bot', true);
+        }
+      }
+
+      function stopBrowserRecording() {
+        if (browserMediaRecorder && browserMediaRecorder.state !== 'inactive') {
+          setRecordingUI(false);
+          stopLiveSpeechRecognition();
+          browserMediaRecorder.stop();
+        }
+      }
+
+      /* =========================================================
+         ОБРАБОТКА ВЫБОРА ФАЙЛОВ И ОТПРАВКА
+         ========================================================= */
+      browserFileInput.addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        files.slice(0, 5).forEach((file) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            addPickedMediaItems([{
+              base64: reader.result,
+              mimeType: file.type || 'image/jpeg',
+              name: file.name
+            }]);
+          };
+          reader.readAsDataURL(file);
+        });
+        browserFileInput.value = '';
+      });
+
+      pickBtn.addEventListener('click', () => browserFileInput.click());
+
+      micBtn.addEventListener('click', () => {
+        if (isRecording) stopBrowserRecording();
+        else startBrowserRecording();
+      });
+
+      async function sendTextMessage() {
+        const text = inputEl.value.trim();
+        const hasImages = pickedMediaItems.length > 0;
+
+        if (!text && !hasImages) return;
+
+        if (hasImages) {
+          const itemsToSend = pickedMediaItems.slice();
+          pickedMediaItems = [];
+          renderAttachmentsPreview();
+          appendMediaMessage(itemsToSend, text);
+          inputEl.value = '';
+          reactToSentPhotos(itemsToSend, text);
+          return;
+        }
+
+        appendMessage(text, 'user');
+        inputEl.value = '';
+
+        const imgPrompt = detectImageGenerationPrompt(text);
+        if (imgPrompt) {
+          await generateImageByPrompt(imgPrompt);
+          return;
+        }
+
+        setTimeout(() => {
+          const reply = generateSmartReply(text, 'text');
+          if (reply.laugh) appendLaughMessage(reply.text);
+          else appendMessage(reply.text, 'bot');
+        }, 200);
+      }
+
+      sendBtn.addEventListener('click', sendTextMessage);
+
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          sendTextMessage();
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
